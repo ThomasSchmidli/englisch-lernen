@@ -9,7 +9,8 @@
   - Reine Logik ohne Anzeige, geprüft von `scripts/test.js`: `js/logic.js` (Spielstand, Wiederholung, Sprachvergleich, Auswertung, «Heute üben»),
     `js/mathgen.js` (Mathe-Aufgaben erzeugen und prüfen, englische Zahlwörter), `js/pianologic.js` (Noten, Notenlinien, Lieder, Rhythmus- und Lied-Bewertung)
   - Anzeige: `js/app.js` (Grundgerüst, Englisch, Tests, Sprechen, Eltern-Bereich), `js/math.js`, `js/piano.js`
-  - Fächer melden sich in `js/app.js` an: `SUBJECTS` (Kachel), `ROUTES` (Seiten), `PRACTICE_SOURCES` («Heute üben»),
+  - Fächer melden sich in `js/app.js` an: `SUBJECTS` (Kachel mit `color`/`shade`, `pages` für Farbwelt und `body.dataset.subject`,
+    `resume`/`resumeName` für «Weiter:» auf der Startseite), `ROUTES` (Seiten), `PRACTICE_SOURCES` («Heute üben»),
     `PARENT_TABS` (Reiter im Eltern-Bereich), `CLEANUP` (beim Seitenwechsel), `EXTRA_END` (Hinweise auf dem Ergebnis-Bildschirm).
 - Inhalte:
   - Levels: `LEVELS=[{n, icon, name, sub}]` (zurzeit 1–7), jedes Thema, jede Geschichte und jedes Gespräch hat `level`
@@ -33,7 +34,8 @@
     `stickers` (freigeschaltete Emojis), `earned` (alle je verdienten Sterne; `stars` ist der Rest nach Sticker-Käufen),
     `speak` (`{n, ok}`: Sprechversuche und davon erkannt),
     `log` (letzte 500 Antworten `{d, t, e, k, ok, a}` für die Fehler-Auswertung: Übungsart k, gewählte/gehörte Antwort a;
-    t mit `math:`/`piano:`/`song:` gehört zu Mathe bzw. Klavier, siehe `subjectOf`), `prefs` (Einstellungen wie Klavier-Aufnahme und Tempo).
+    t mit `math:`/`piano:`/`song:` gehört zu Mathe bzw. Klavier, siehe `subjectOf`), `prefs` (Einstellungen wie Klavier-Aufnahme und Tempo),
+    `days` (Übungstage, letzte 14, für den Wochenweg `weekPath`; alte Stände aus der Serie), `resume` (pro Fach zuletzt geöffnete Seite).
 - Jede Bewertung mit Übungsart und Antwort aufrufen: `grade(tid, en, ok, kind, antwort)`; Geschichten/Gespräche über `logAnswer`.
   Auswertung in `errorStats`/`lastMistake` (js/logic.js), Anzeige in `overviewHTML()`; «Gezielt üben» ist `practice:hard`.
 - Mathe: Themen in `MATH_TOPICS` (id, level = Klasse), Erzeuger in `MATH_GEN` (js/mathgen.js). Aufgaben mit Schlüssel (Plus/Minus bis 20,

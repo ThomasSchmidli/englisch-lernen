@@ -3,6 +3,9 @@
 :root{
   --bg:#CDEBFF; --ink:#1B2559; --muted:#4F5A85; --card:#FFFFFF; --line:#1B2559; --soft:#E6F4FF;
   --sun:#FFC93C; --grass:#2FB26A; --berry:#FF5C8A; --sky:#3E9BFF; --grape:#9B6BFF; --tang:#FF8A3D;
+  /* Fach-Farben (Kacheln mit weisser Schrift) und ihr dunkler Sockel */
+  --c-en:#2F86E8; --c-en-d:#1B5FB0; --c-ma:#1E9E57; --c-ma-d:#12713C; --c-pi:#8456F0; --c-pi-d:#5A2FC0;
+  --c-alb:#E8467A; --c-alb-d:#B02452; --c-day:#F06C1A; --c-day-d:#B04A08;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
@@ -272,10 +275,57 @@ h1,h2,h3,p{margin:0}
 details.more{margin-top:1.1rem;border-top:2px dashed var(--soft);padding-top:.6rem}
 details.more summary{font-weight:800;cursor:pointer;font-size:1.1rem}
 
-/* ---------- Startseite: Fächer ---------- */
-.list.subjects{gap:.9rem}
-.tile.subject .name{font-size:1.6rem}
-.icon.big{width:4.2rem;height:4.2rem;font-size:2.3rem}
+/* ---------- Startseite: Heute üben mit Wochenweg, Fächer als farbige Kacheln ---------- */
+body[data-page="home"]{--bg:#FFF3DC; --soft:#FFE7B8}
+.home-top{margin-bottom:.2rem}
+.home-top .hello{margin-top:0;font-size:clamp(2.4rem,11vw,3.6rem)}
+.home-top + .lead{margin-bottom:1rem}
+.today-card,.subj .tile,.subj .resume{font:inherit;color:#fff;border:0;background:none;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.today-card{display:block;width:100%;background:var(--c-day);border-radius:24px;box-shadow:0 6px 0 var(--c-day-d);padding:1rem 1rem .9rem;margin-bottom:1.4rem;transition:transform .08s,box-shadow .08s}
+.today-card:active{transform:translateY(4px);box-shadow:0 2px 0 var(--c-day-d)}
+.today-card:focus-visible,.subj .tile:focus-visible,.subj .resume:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+.tc-head{display:flex;align-items:center;gap:.8rem}
+.tc-icon{flex:none;width:3.4rem;height:3.4rem;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:1.9rem}
+.today-card .name{font-size:1.8rem;font-weight:800;line-height:1.05}
+.today-card .meta{color:#fff;font-weight:700;font-size:1.05rem}
+.week{display:flex;justify-content:space-between;gap:.3rem;margin-top:.8rem}
+.wd{flex:1;display:flex;flex-direction:column;align-items:center;gap:.15rem;min-width:0}
+.wd .dot{width:min(2.3rem,100%);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.28);display:grid;place-items:center;font-weight:800;font-size:1.15rem;color:var(--c-day)}
+.wd.done .dot{background:#fff}
+.wd.now .dot{box-shadow:0 0 0 3px #fff}
+.wd.future .dot{background:rgba(255,255,255,.14)}
+.wd .wn{font-size:.85rem;font-weight:800}
+.subj-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem .8rem}
+.subj{display:flex;flex-direction:column;background:var(--c);border-radius:22px;box-shadow:0 6px 0 var(--cd);overflow:hidden;min-width:0}
+.subj .tile{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;padding:.8rem .9rem .6rem;flex:1;width:100%;transition:transform .08s}
+.subj .tile:active,.subj .resume:active{transform:translateY(3px)}
+.subj .se{font-size:2.6rem;line-height:1.1}
+.subj .name{font-size:1.5rem;font-weight:800;line-height:1.05}
+.subj .meta{color:#fff;opacity:.92;font-size:.95rem;font-weight:700;line-height:1.2}
+.subj .resume{display:block;width:100%;background:var(--cd);font-weight:800;font-size:.95rem;line-height:1.2;padding:.5rem .9rem;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.subj .resume.info{cursor:default;font-weight:700}
+@media (min-width:760px){
+  body[data-page="home"] #app{max-width:880px}
+  .subj-grid{grid-template-columns:repeat(4,1fr)}
+}
+/* Jedes Fach hat seine Farbwelt: Hintergrund der Fach-Seiten in der Farbe des Fachs */
+body[data-subject="english"]{--bg:#D3E7FF; --soft:#E8F2FF}
+body[data-subject="math"]{--bg:#CFEFDC; --soft:#E6F8EC}
+body[data-subject="piano"]{--bg:#E2D8FF; --soft:#F0EBFF}
+body[data-subject="album"]{--bg:#FFD9E5; --soft:#FFECF2}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body[data-page="home"]{--bg:#1E1A33; --soft:#2E2850}
+  :root:not([data-theme="light"]) body[data-subject="english"]{--bg:#0F2148; --soft:#1C3468}
+  :root:not([data-theme="light"]) body[data-subject="math"]{--bg:#0D2C22; --soft:#184536}
+  :root:not([data-theme="light"]) body[data-subject="piano"]{--bg:#1F1744; --soft:#302563}
+  :root:not([data-theme="light"]) body[data-subject="album"]{--bg:#33122A; --soft:#4A1D3E}
+}
+:root[data-theme="dark"] body[data-page="home"]{--bg:#1E1A33; --soft:#2E2850}
+:root[data-theme="dark"] body[data-subject="english"]{--bg:#0F2148; --soft:#1C3468}
+:root[data-theme="dark"] body[data-subject="math"]{--bg:#0D2C22; --soft:#184536}
+:root[data-theme="dark"] body[data-subject="piano"]{--bg:#1F1744; --soft:#302563}
+:root[data-theme="dark"] body[data-subject="album"]{--bg:#33122A; --soft:#4A1D3E}
 .center{text-align:center}
 
 /* ---------- Mathe ---------- */

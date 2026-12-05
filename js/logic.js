@@ -11,15 +11,17 @@ function addDays(s,n){const [y,m,d]=s.split('-').map(Number); return fmt(new Dat
    bonus (Datum der letzten Extra-Sterne), tests (bestes Ergebnis pro Test, z. B. 'theme:animals' oder 'level:1'),
    stickers (freigeschaltete Sticker-Emojis), earned (alle je verdienten Sterne; stars ist das, was noch übrig ist),
    speak (Sprechversuche n und davon erkannt ok, für die Übersicht der Eltern),
-   log (letzte Antworten für die Fehler-Auswertung der Eltern, siehe addLog) */
-const fresh=()=>({stars:0,known:{},srs:{},streak:{n:0,last:''},bonus:'',tests:{},stickers:[],earned:0,speak:{n:0,ok:0},log:[],prefs:{}});
+   log (letzte Antworten für die Fehler-Auswertung der Eltern, siehe addLog), prefs (Einstellungen),
+   days (Übungstage für den Wochenweg), resume (pro Fach die zuletzt geöffnete Seite für «Weiter:») */
+const fresh=()=>({stars:0,known:{},srs:{},streak:{n:0,last:''},bonus:'',tests:{},stickers:[],earned:0,speak:{n:0,ok:0},log:[],prefs:{},days:[],resume:{}});
 /* Gespeicherte Daten (auch ältere Formate und Sicherungen) in die aktuelle Form bringen */
 function normalize(d,day=today()){
   if(!d||typeof d!=='object'||typeof d.stars!=='number'||typeof (d.known||{})!=='object') return null;
   const x={stars:d.stars||0,known:d.known||{},srs:d.srs||{},streak:d.streak||{n:0,last:''},bonus:d.bonus||'',tests:d.tests||{},
     stickers:Array.isArray(d.stickers)?d.stickers:[],earned:typeof d.earned==='number'?d.earned:d.stars||0,
     speak:d.speak&&typeof d.speak.n==='number'?d.speak:{n:0,ok:0},log:Array.isArray(d.log)?d.log:[],
-    prefs:d.prefs&&typeof d.prefs==='object'?d.prefs:{}};
+    prefs:d.prefs&&typeof d.prefs==='object'?d.prefs:{},
+    days:Array.isArray(d.days)?d.days:streakDays(d.streak),resume:d.resume&&typeof d.resume==='object'?d.resume:{}};
   // Übernahme aus v1 ohne Wiederholung: Gelerntes kommt heute zum ersten Mal wieder
   for(const tid in x.known) for(const en of x.known[tid]){const k=tid+'|'+en; if(!x.srs[k]) x.srs[k]={l:1,d:day};}
   return x;
@@ -40,6 +42,22 @@ function nextStreak(st,day){
   return {n:st.last===addDays(day,-1)?st.n+1:1,last:day};
 }
 const streakValue=(st,day)=>(st.last===day||st.last===addDays(day,-1))?st.n:0;
+
+/* Übungstage für den Wochenweg (days: die letzten 14 Tage mit Üben).
+   Ältere Spielstände ohne days: aus der Serie zurückrechnen. */
+const DAYS_MAX=14;
+function streakDays(st){
+  if(!st||!st.last||!st.n) return [];
+  const out=[]; for(let i=Math.min(st.n,DAYS_MAX)-1;i>=0;i--) out.push(addDays(st.last,-i));
+  return out;
+}
+function addDay(days,day){return days.includes(day)?days:[...days,day].sort().slice(-DAYS_MAX);}
+/* Woche Montag bis Sonntag rund um day: [{d, name, done, today, future}] */
+const WEEKDAYS=['Mo','Di','Mi','Do','Fr','Sa','So'];
+function weekPath(days,day){
+  const [y,m,dd]=day.split('-').map(Number), wd=(new Date(y,m-1,dd).getDay()+6)%7, mon=addDays(day,-wd);
+  return WEEKDAYS.map((name,i)=>{const d=addDays(mon,i); return {d,name,done:days.includes(d),today:d===day,future:d>day};});
+}
 
 /* Vergleich von Gesprochenem mit dem Ziel. SOUNDS: gleich klingende Wörter und amerikanische Varianten */
 const SOUNDS={one:['won'],two:['to','too'],four:['for'],eight:['ate'],eye:['i','aye'],ear:['year','here'],

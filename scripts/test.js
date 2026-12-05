@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
 for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/logic.js','js/mathgen.js','js/pianologic.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -78,7 +78,28 @@ test('Spielstand aus Version 1 wird übernommen',()=>{
 test('ungültige Sicherungen werden abgelehnt',()=>{
   for(const bad of [null,'x',{},{stars:'5'},{foo:1}]) assert.strictEqual(L.normalize(bad),null);
 });
-test('neuer Spielstand hat alle Felder',()=>assert.deepStrictEqual(Object.keys(L.fresh()).sort(),['bonus','earned','known','log','prefs','speak','srs','stars','stickers','streak','tests']));
+test('neuer Spielstand hat alle Felder',()=>assert.deepStrictEqual(Object.keys(L.fresh()).sort(),['bonus','days','earned','known','log','prefs','resume','speak','srs','stars','stickers','streak','tests']));
+
+/* Wochenweg */
+test('alte Spielstände: Übungstage aus der Serie',()=>{
+  eq(L.normalize({stars:1,known:{},streak:{n:3,last:'2026-12-05'}}).days,['2026-12-03','2026-12-04','2026-12-05']);
+  eq(L.normalize({stars:1,known:{}}).days,[]);
+  eq(L.normalize({stars:1,known:{},days:['2026-12-01']}).days,['2026-12-01']);
+});
+test('addDay: ohne Doppel, sortiert, höchstens 14',()=>{
+  eq(L.addDay(['2026-12-01'],'2026-12-01'),['2026-12-01']);
+  let d=[]; for(let i=0;i<20;i++) d=L.addDay(d,L.addDays('2026-11-01',i));
+  assert.strictEqual(d.length,14); assert.strictEqual(d[13],'2026-11-20');
+});
+test('weekPath: Montag bis Sonntag, heute und Zukunft',()=>{
+  const w=L.weekPath(['2026-11-30','2026-12-02','2026-11-29'],'2026-12-03'); // Donnerstag
+  eq(w.map(x=>x.name),['Mo','Di','Mi','Do','Fr','Sa','So']);
+  assert.strictEqual(w[0].d,'2026-11-30'); assert.strictEqual(w[6].d,'2026-12-06');
+  eq(w.map(x=>x.done),[true,false,true,false,false,false,false]);
+  assert.ok(w[3].today&&!w[3].future&&w[4].future);
+  assert.strictEqual(L.weekPath([],'2026-12-06')[6].today,true);  // Sonntag
+  assert.strictEqual(L.weekPath([],'2026-11-30')[0].today,true);  // Montag
+});
 
 /* Tests und Medaillen */
 test('Medaillen',()=>{

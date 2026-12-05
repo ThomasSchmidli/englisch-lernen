@@ -1,7 +1,7 @@
 /* Anzeige und Ablauf der App: Navigation, Spiele, Tests, Sprachausgabe, Aufnahme, Spielstand.
    Reine Logik (Datum, Wiederholung, Sprachvergleich, Auswertung) liegt in js/logic.js. */
 /* Bei jeder Veröffentlichung erhöhen: wird unten auf der Startseite angezeigt */
-const VERSION='17';
+const VERSION='18';
 const PRAISE=['Super!','Toll!','Richtig!','Grossartig!','Genau!','Yes!'];
 
 /* Spielstand im Browser (Schlüssel nicht ändern, sonst beginnt der Spielstand bei null) */
@@ -26,7 +26,7 @@ function grade(tid,en,ok,kind,answer){
   if(kind) logAnswer(tid,en,kind,ok,answer);
   if(ok) learn(tid,en); else save();
 }
-function markDay(){data.streak=nextStreak(data.streak,today()); save();}
+function markDay(){data.streak=nextStreak(data.streak,today()); data.days=addDay(data.days,today()); save();}
 const streakNow=()=>streakValue(data.streak,today());
 function knownCount(t){const k=data.known[t.id]||[]; return t.items.filter(i=>k.includes(i.en)).length;}
 function addStars(n){data.stars+=n; data.earned+=n; save(); document.querySelectorAll('.stars').forEach(s=>{s.textContent='⭐ '+data.stars; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop');});}
@@ -101,16 +101,13 @@ function levelTestTile(l){
 
 /* Sticker-Album */
 const ALL_STICKERS=STICKER_PACKS.flatMap(p=>p.items.map(([e,name])=>({e,name,cost:p.cost,pack:p})));
-function albumTile(){
+function albumInfo(){
   const have=data.stickers.length, total=ALL_STICKERS.length+Object.keys(LEVEL_STICKERS).length+Object.keys(MATH_LEVEL_STICKERS).length+1;
   const left=ALL_STICKERS.filter(x=>!data.stickers.includes(x.e));
   const next=left.filter(x=>packOpen(data,x.pack)).sort((a,b)=>a.cost-b.cost)[0];
-  const meta=next?(data.stars>=next.cost?'Du kannst einen neuen Sticker aussuchen! 🎉':`Noch ${next.cost-data.stars} ⭐ bis zum nächsten Sticker`)
-    :left.length?'Besteh den nächsten Level-Test, dann öffnet sich ein neues Pack!':'Alle Sticker gesammelt!';
-  return `<button class="btn tile album" data-go="album">
-    <span class="icon" style="background:var(--berry)">📒</span>
-    <span class="tx"><span class="name">Sticker-Album <span class="small">${have} von ${total}</span></span><span class="meta">${meta}</span></span>
-  </button>`;
+  const meta=next?(data.stars>=next.cost?'Neuer Sticker bereit! 🎉':`Noch ${next.cost-data.stars} ⭐ bis zum nächsten`)
+    :left.length?'Nächster Level-Test öffnet ein Pack':'Alle gesammelt!';
+  return {have,total,meta};
 }
 function album(msg){
   const own=e=>data.stickers.includes(e);
@@ -326,39 +323,65 @@ function dialogPlay(id,pro){
 
 /* Fächer: Englisch (dieses Skript), Mathe (js/math.js), Klavier (js/piano.js).
    Weitere Fächer melden ihre Kachel in SUBJECTS und ihre Seiten in ROUTES an. */
-const SUBJECTS=[{id:'english',icon:'🇬🇧',name:'Englisch',color:'var(--sky)',meta:()=>{
+const SUBJECTS=[{id:'english',icon:'🇬🇧',name:'Englisch',color:'var(--c-en)',shade:'var(--c-en-d)',
+  pages:['english','theme','explore','quiz','memory','build','speak','ttest','ltest','story','storyq','dialog','dialogmenu'],
+  /* «Weiter:» auf der Startseite: welche Seite zählt als zuletzt geübt, und wie heisst sie */
+  resume:(s,id)=>['theme','explore','quiz','memory','build','speak','ttest'].includes(s)?'theme:'+id
+    :s==='story'||s==='storyq'?'story:'+id:s==='dialog'||s==='dialogmenu'?'dialogmenu:'+id:null,
+  resumeName:r=>{const [s,id]=r.split(':'), x=s==='theme'?T(id):s==='story'?S_(id):D_(id);
+    return x&&(s==='theme'?x.name:x.title);},
+  meta:()=>{
   const n=Object.values(data.known).reduce((a,x)=>a+x.length,0);
-  return n?`${n} ${n===1?'Wort':'Wörter und Sätze'} gelernt`:'Wörter, Sätze, Geschichten und Gespräche';}}];
+  return n?`${n} ${n===1?'Wort':'Wörter und Sätze'} gelernt`:'Wörter, Sätze, Geschichten';}}];
 const ROUTES={};      // weitere Seiten: ROUTES.math=(id,arg)=>…
 const CLEANUP=[];     // wird bei jedem Seitenwechsel aufgerufen (z. B. Klavier-Töne stoppen)
 const PRACTICE_SOURCES=[]; // weitere Fächer für «Heute üben»: {pick(n), step(item,head,next)}
 
 function home(){
   const p=dailyInfo(), n=streakNow(), doneToday=data.streak.last===today();
-  const pmeta=doneToday?'Heute schon geübt ✓ Du kannst gern nochmal.'
+  const pmeta=doneToday?'Heute geschafft ✓ Du kannst gern nochmal.'
     :!p.total?'Lerne zuerst etwas in einem Fach, dann kannst du hier wiederholen.'
     :p.due?`${p.due} ${p.due===1?'Aufgabe wartet':'Aufgaben warten'} auf dich.`
     :`Wiederhole ${Math.min(p.total,PRACTICE_N)} Sachen, die du schon kannst.`;
-  const smsg=doneToday?(n>1?`Du übst schon ${n} Tage hintereinander. Super!`:'Heute hast du schon geübt. Bis morgen! 🔥')
+  const smsg=doneToday?(n>1?`Schon ${n} Tage hintereinander. Super!`:'Heute hast du schon geübt. Bis morgen!')
     :n?`Schon ${n} ${n===1?'Tag':'Tage'} hintereinander! Übe heute, damit es weitergeht.`
-    :'Übe jeden Tag ein bisschen und sammle Flammen 🔥';
-  app.innerHTML=`<div class="top">${streakBadge()||'<span></span>'}${starBadge()}</div>
-  <h1 class="hello">Hallo! <span class="wave">👋</span></h1>
+    :'Übe jeden Tag ein bisschen und füll deinen Wochenweg.';
+  app.innerHTML=`<div class="top home-top"><h1 class="hello">Hallo! <span class="wave">👋</span></h1>${starBadge()}</div>
   <p class="lead">${smsg}</p>
-  <button class="btn tile today" data-go="practice">
-    <span class="icon" style="background:var(--sun)">⭐</span>
-    <span class="tx"><span class="name">Heute üben</span><span class="meta">${pmeta}</span></span>
+  <button class="today-card${doneToday?' done':''}" data-go="practice">
+    <span class="tc-head"><span class="tc-icon">${doneToday?'✅':'⭐'}</span>
+    <span class="tx"><span class="name">Heute üben</span><span class="meta">${pmeta}</span></span></span>
+    ${weekHTML()}
   </button>
-  ${albumTile()}
-  <h3 class="sec">Was möchtest du lernen?</h3>
-  <div class="list subjects">${SUBJECTS.map(x=>`<button class="btn tile subject" data-go="${x.id}">
-    <span class="icon big" style="background:${x.color}">${x.icon}</span>
-    <span class="tx"><span class="name">${x.name}</span><span class="meta">${x.meta()}</span></span></button>`).join('')}</div>
+  <div class="subj-grid">${SUBJECTS.map(subjectCard).join('')}${albumCard()}</div>
   ${speechOK?'':'<p class="note">Dieses Gerät kann leider nichts vorlesen. Öffne die App am besten in Safari oder Chrome.</p>'}
   ${standalone?'':`<p class="note small">Tipp für Eltern: ${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'In Safari auf «Teilen» und dann «Zum Home-Bildschirm» tippen.':'Im Browser-Menü «App installieren» oder «Zum Startbildschirm hinzufügen» wählen.'} Dann startet die App wie eine richtige App und läuft auch ohne Internet.</p>`}
   <button class="reset" data-go="parents">Für Eltern: Übersicht, Spielstand sichern, Sprechen einstellen</button>
   <p class="ver">Version ${VERSION}</p>`;
   schedulePreload();
+}
+/* Wochenweg: Montag bis Sonntag, geübte Tage gefüllt, heute mit Rahmen */
+function weekHTML(){
+  const w=weekPath(data.days,today()), n=w.filter(x=>x.done).length;
+  return `<span class="week" role="img" aria-label="Diese Woche an ${n} ${n===1?'Tag':'Tagen'} geübt">${w.map(x=>
+    `<span class="wd${x.done?' done':''}${x.today?' now':''}${x.future?' future':''}"><span class="dot">${x.done?'✓':''}</span><span class="wn">${x.name}</span></span>`).join('')}</span>`;
+}
+/* Fach-Kachel: Farbe des Fachs, darunter «Weiter:» zur zuletzt geöffneten Seite */
+function subjectCard(x){
+  const r=data.resume[x.id], rn=r&&x.resumeName&&x.resumeName(r);
+  return `<div class="subj" style="--c:${x.color};--cd:${x.shade}">
+    <button class="tile subject" data-go="${x.id}"><span class="se">${x.icon}</span>
+    <span class="name">${x.name}</span><span class="meta">${x.meta()}</span></button>
+    ${rn?`<button class="resume" data-go="${r}" aria-label="Weiter mit ${rn.replace(/"/g,'')}">▶ Weiter: <span class="rn">${rn}</span></button>`:''}
+  </div>`;
+}
+function albumCard(){
+  const {have,total,meta}=albumInfo();
+  return `<div class="subj" style="--c:var(--c-alb);--cd:var(--c-alb-d)">
+    <button class="tile subject album" data-go="album"><span class="se">📒</span>
+    <span class="name">Album</span><span class="meta">${have} von ${total} Stickern</span></button>
+    <span class="resume info">${meta}</span>
+  </div>`;
 }
 
 /* Englisch: Levels mit Themen, Geschichten, Gespräche */
@@ -1250,6 +1273,9 @@ function go(route){
   if(speechOK) speechSynthesis.cancel();
   window.scrollTo(0,0);
   document.body.dataset.page=s;
+  const sub=SUBJECTS.find(x=>x.pages.includes(s));
+  document.body.dataset.subject=sub?sub.id:s==='album'?'album':'';
+  if(sub&&sub.resume){const r=sub.resume(s,id); if(r&&data.resume[sub.id]!==r){data.resume[sub.id]=r; save();}}
   if(s==='home') home();
   else if(s==='english') english();
   else if(ROUTES[s]) ROUTES[s](id,arg);

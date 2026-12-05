@@ -465,9 +465,15 @@ EXTRA_END.push(key=>{
   return `<p class="newstk">Alle Weihnachtslieder gespielt! Spezial-Sticker: <span class="big">${XMAS_STICKER[0]}</span> ${XMAS_STICKER[1]}</p>`;
 });
 
-SUBJECTS.push({id:'piano',icon:'🎹',name:'Klavier',color:'var(--grape)',meta:()=>{
+SUBJECTS.push({id:'piano',icon:'🎹',name:'Klavier',color:'var(--c-pi)',shade:'var(--c-pi-d)',
+  pages:['piano','pfree','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay'],
+  resume:(s,id)=>s==='psong'||s==='psongplay'?'psong:'+id:s!=='piano'?s:null,
+  resumeName:r=>{const [s,id]=r.split(':');
+    if(s==='psong'){const x=SG(id); return x&&x.title;}
+    const x=PA(s.slice(1)); return x&&x.name;},
+  meta:()=>{
   const n=SONGS.filter(s=>['light','notes','beat'].some(m=>bestOf(`song:${s.id}:${m}`)>=75)).length;
-  return n?`${n} von ${SONGS.length} Liedern gespielt`:'Tasten, Noten, Rhythmus und Weihnachtslieder';}});
+  return n?`${n} von ${SONGS.length} Liedern gespielt`:'Tasten, Noten und Lieder';}});
 Object.assign(ROUTES,{
   piano:()=>pianoHome(), pfree:x=>pianoFree(x),
   pfind:()=>pianoFind('find'), pfind2:()=>pianoFind('find2'), phigh:()=>pianoHigh(),

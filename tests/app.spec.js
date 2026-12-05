@@ -42,7 +42,7 @@ async function playUntilEnd(page,max=60){
 
 test('Startseite: drei Fächer, Heute üben, Album, Version; Englisch-Seite mit Levels, Themen, Geschichten, Gesprächen',async({page})=>{
   await start(page);
-  await expect(page.locator('.tile.subject')).toHaveCount(3);
+  await expect(page.locator('.tile.subject')).toHaveCount(4); // drei Fächer und das Album
   for(const id of ['english','math','piano']) await expect(page.locator(`.tile.subject[data-go="${id}"]`)).toBeVisible();
   await expect(page.locator('[data-go="practice"]')).toBeVisible();
   await page.locator('[data-go="english"]').click();
@@ -55,6 +55,25 @@ test('Startseite: drei Fächer, Heute üben, Album, Version; Englisch-Seite mit 
   await page.locator('.top [data-go="home"]').click();
   await expect(page.locator('[data-go="album"]')).toBeVisible();
   await expect(page.locator('.ver')).toContainText('Version');
+});
+
+test('Startseite: Wochenweg, «Weiter:» zur zuletzt geöffneten Seite, Farbe pro Fach',async({page})=>{
+  await start(page);
+  await expect(page.locator('.week .wd')).toHaveCount(7);
+  await expect(page.locator('.week .wd.done')).toHaveCount(0);
+  await expect(page.locator('.week .wd.now')).toHaveCount(1);
+  await expect(page.locator('.resume[data-go]')).toHaveCount(0);   // noch nichts geöffnet
+  await page.locator('.tile.subject[data-go="english"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-subject','english');
+  await page.locator('[data-go="theme:animals"]').click();
+  await page.goto('/');
+  await expect(page.locator('.resume[data-go="theme:animals"]')).toContainText('Weiter: Tiere');
+  await page.locator('.resume[data-go="theme:animals"]').click();
+  await expect(page.locator('.top h2')).toContainText('Tiere');
+  // Übungstage aus einem alten Spielstand (nur Serie) erscheinen im Wochenweg
+  const st=await page.evaluate(()=>({stars:0,known:{},streak:{n:1,last:today()}}));
+  await start(page,st);
+  await expect(page.locator('.week .wd.now.done')).toHaveCount(1);
 });
 
 test('jedes Thema: Menü, Entdecken, Hör-Quiz und Memory bzw. Satz bauen',async({page})=>{

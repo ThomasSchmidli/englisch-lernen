@@ -272,9 +272,13 @@ function mathEnglish(n){
   round();
 }
 
-SUBJECTS.push({id:'math',icon:'🔢',name:'Mathe',color:'var(--grass)',meta:()=>{
+SUBJECTS.push({id:'math',icon:'🔢',name:'Mathe',color:'var(--c-ma)',shade:'var(--c-ma-d)',
+  pages:['math','mtopic','mpractice','mtest','mltest','mblitz','men'],
+  resume:(s,id)=>['mtopic','mpractice','mtest'].includes(s)?'mtopic:'+id:null,
+  resumeName:r=>{const x=MT(r.split(':')[1]); return x&&x.name;},
+  meta:()=>{
   const n=Object.keys(data.srs).filter(k=>k.startsWith('math:')).length;
-  return n?`${n} Rechnungen geübt`:'1. bis 3. Klasse: Plus, Minus, Einmaleins, Uhr, Geld …';}});
+  return n?`${n} Rechnungen geübt`:'Plus, Minus, Einmaleins, Uhr, Geld';}});
 Object.assign(ROUTES,{
   math:()=>mathHome(),
   mtopic:id=>mathTopic(id),
