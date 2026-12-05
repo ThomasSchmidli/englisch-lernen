@@ -187,7 +187,7 @@ const LOG_MAX=500;
 const KINDS={hear:'Hören',read:'Lesen',translate:'Übersetzen',build:'Satz bauen',
   say:'Selbst sagen',speak:'Nachsprechen',story:'Geschichten',dialog:'Gespräche',
   'math-practice':'Üben','math-test':'Tests','math-blitz':'Blitzrechnen','math-en':'Auf Englisch',
-  'p-find':'Tasten finden','p-read':'Noten lesen','p-ear':'Gehör','p-rhythm':'Rhythmus','p-chord':'Akkorde','p-song':'Lieder'};
+  'p-find':'Tasten finden','p-name':'Noten benennen','p-read':'Noten lesen','p-ear':'Gehör','p-rhythm':'Rhythmus','p-chord':'Akkorde','p-song':'Lieder'};
 /* Fach eines Protokoll-Eintrags */
 const subjectOf=t=>t.startsWith('math:')?'math':t.startsWith('piano:')||t.startsWith('song:')?'piano':'english';
 function addLog(log,e){

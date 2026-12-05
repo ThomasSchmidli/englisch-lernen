@@ -199,7 +199,7 @@ function pianoRounds(act,n,makeRound){
 }
 function logPiano(act,e,ok,a,srsKey){
   if(srsKey) data.srs[srsKey]=review(data.srs[srsKey],ok,today());
-  logAnswer('piano:'+act,e,act==='high'||act==='echo'?'p-ear':act.startsWith('read')?'p-read':act.startsWith('find')?'p-find':'p-'+act,ok,a);
+  logAnswer('piano:'+act,e,act==='high'||act==='echo'?'p-ear':act.startsWith('read')?'p-read':act.startsWith('find')||act==='learn'?'p-find':'p-'+act,ok,a);
   save();
 }
 const WHITE_NAMES=['C','D','E','F','G','A','H'], BLACK_NAMES=['Cis','Dis','Fis','Gis','B'];
@@ -215,13 +215,83 @@ function findStep(act,name,head,onDone){
     if(deName(m)===name){done=true; logPiano(act,name,tries===0,null,`piano:find|${name}`); kb.flash(m,'good');
       if(tries===0){addStars(1); starFly(app.querySelector('.ptask'));}
       fb.textContent=pick(PRAISE)+` Das ist ${name}.`; later(()=>onDone(tries===0),1200);}
-    else{if(tries===0) logPiano(act,name,false,deName(m),`piano:find|${name}`); tries++; kb.flash(m,'bad'); fb.textContent=`Das ist ${deName(m)}. Such weiter!`;
+    else{if(tries===0) logPiano(act,name,false,deName(m),`piano:find|${name}`); tries++; kb.flash(m,'bad'); fb.textContent=`Das ist ${deName(m)}. Such weiter! ${KEY_TIPS[name]||''}`;
       if(tries>=2){kb.unmark('hintk'); for(let x=60;x<=whitesFrom(60,n);x++) if(deName(x)===name) kb.mark(x,'hintk');}}
   }});
 }
 function pianoFind(act){
-  pianoPage('p'+act); const names=act==='find2'?BLACK_NAMES:WHITE_NAMES;
-  pianoRounds(act,10,(r,next)=>findStep(act,pick(names),topbar('piano',PA(act).icon+' '+PA(act).name)+dots(10,r),next));
+  pianoPage('p'+act);
+  // klein anfangen: weisse Tasten zuerst C D E, dann bis G, dann alle; schwarze zuerst die zwei, dann alle fünf
+  const pool=r=>act==='find2'?BLACK_NAMES.slice(0,r<4?2:5):WHITE_NAMES.slice(0,r<4?3:r<7?5:7);
+  let last='';
+  pianoRounds(act,10,(r,next)=>{let n; do n=pick(pool(r)); while(n===last); last=n;
+    findStep(act,n,topbar('piano',PA(act).icon+' '+PA(act).name)+dots(10,r),next);});
+}
+
+/* Tasten kennenlernen: eine Taste nach der anderen zeigen (leuchtet, mit Merkhilfe),
+   danach jeweils eine kurze Frage ohne Namen und ohne Leuchten. Gezählt werden nur die Fragen. */
+function pianoLearn(){
+  pianoPage('plearn');
+  const head=i=>topbar('piano','🌱 Tasten kennenlernen')+dots(LEARN_KEYS.length,i);
+  let i=0, got=0;
+  const kbd=()=>keyboardHTML(60,72,false);
+  const label=(kb,upto)=>LEARN_KEYS.slice(0,upto).forEach(m=>{const k=kb.keyEl(m); if(k) k.querySelector('.kl').textContent=deName(m);});
+  function intro(){
+    const m=LEARN_KEYS[i], name=deName(m); let done=false;
+    app.innerHTML=`${head(i)}<div class="pstage"><p class="ptask">Das ist <b>${name}</b></p><p class="lead small">${KEY_TIPS[name]}</p>
+    <p class="fb" aria-live="polite">Tipp auf die leuchtende Taste.</p></div>${kbd()}`;
+    const fb=app.querySelector('.fb');
+    const kb=attachKeyboard(app,{onDown:x=>{
+      if(done) return;
+      if(x===m){done=true; kb.unmark('hintk'); kb.flash(x,'good'); label(kb,i+1); fb.textContent=`Genau, so klingt ${name}!`; later(check,1300);}
+      else fb.textContent=`Das ist ${deName(x)}. Die Taste ${name} leuchtet.`;
+    }});
+    label(kb,i); kb.mark(m,'hintk');
+  }
+  function check(){
+    const learned=LEARN_KEYS.slice(0,i+1), m=i<2?LEARN_KEYS[i]:pick(learned.slice(0,-1).concat(LEARN_KEYS[i],LEARN_KEYS[i])), name=deName(m);
+    let tries=0, done=false;
+    app.innerHTML=`${head(i)}<div class="pstage"><p class="ptask">Wo ist <b>${name}</b>?</p>
+    <p class="fb" aria-live="polite">Diesmal ohne Leuchten. Du schaffst das!</p></div>${kbd()}`;
+    const fb=app.querySelector('.fb');
+    const kb=attachKeyboard(app,{onDown:x=>{
+      if(done) return;
+      if(deName(x)===name){done=true; kb.flash(x,'good'); logPiano('learn',name,tries===0,null,`piano:find|${name}`);
+        if(tries===0){got++; addStars(1); starFly(app.querySelector('.ptask'));}
+        fb.textContent=pick(PRAISE)+` Das ist ${name}.`;
+        later(()=>{i++; if(i>=LEARN_KEYS.length) return testEnd('piano:learn','Tasten kennenlernen','piano',got,LEARN_KEYS.length,'plearn'); intro();},1300);}
+      else{if(tries===0) logPiano('learn',name,false,deName(x),`piano:find|${name}`); tries++; kb.flash(x,'bad');
+        fb.textContent=`Das ist ${deName(x)}. ${KEY_TIPS[name]}`; if(tries>=2) kb.mark(m,'hintk');}
+    }});
+  }
+  intro();
+}
+
+/* Noten benennen: Note sehen, Namen wählen (noch ohne Tastatur) */
+function nameStep(act,m,head,onDone){
+  const names=['C','D','E','F','G','A','H'], max=act==='name'?5:7;
+  const wrong=shuffle(names.slice(0,max).filter(n=>n!==deName(m))).slice(0,2);
+  const opts=names.filter(n=>n===deName(m)||wrong.includes(n));   // in Reihenfolge C D E …, wie auf der Tastatur
+  let tries=0, done=false;
+  app.innerHTML=`${head}<div class="pstage">${staffSVG([{m,d:4}],{width:160,x0:96})}<p class="ptask">Welche Note ist das?</p>
+  <div class="ctrl">${opts.map(n=>`<button class="btn big opt" data-n="${n}">${n}</button>`).join('')}</div>
+  <p class="fb" aria-live="polite"></p></div>`;
+  loadPiano();
+  const fb=app.querySelector('.fb'), key=`piano:name|${m}`;
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{
+    if(done) return; const n=b.dataset.n;
+    if(n===deName(m)){done=true; b.classList.add('right'); PLAYING.add(playNote(m,.8));
+      logPiano(act,deName(m),tries===0,null,key);
+      if(tries===0){addStars(1); starFly(b);}
+      fb.textContent=`${pick(PRAISE)} Das ist ${n}.`; later(()=>onDone(tries===0),1300);}
+    else{if(tries===0) logPiano(act,deName(m),false,n,key); tries++; b.classList.add('wrong'); b.disabled=true;
+      fb.textContent=`Nein, nicht ${n}. ${NOTE_TIPS[m]||''}`;}
+  });
+}
+function pianoName(){
+  const pool=[60,62,64,65,67]; let last=0;
+  pianoRounds('name',10,(r,next)=>{let m; do m=pick(r<4?pool.slice(0,3):pool); while(m===last); last=m;
+    nameStep('name',m,topbar('piano','🔤 Noten benennen')+dots(10,r),next);});
 }
 
 /* Hoch oder tief? */
@@ -262,14 +332,15 @@ function readStep(act,m,head,onDone){
       if(tries===0){addStars(1); starFly(app.querySelector('.staff'));}
       fb.textContent=`${pick(PRAISE)} Das ist ${deName(m)}.`; later(()=>onDone(tries===0),1200);}
     else{if(tries===0) logPiano(act,deName(m)+midiOctave(m),false,deName(x)+midiOctave(x),key); tries++; kb.flash(x,'bad');
-      fb.textContent=deName(x)===deName(m)?'Richtiger Name, aber andere Oktave!':`Das ist ${deName(x)}. Schau nochmal genau.`;
+      fb.textContent=deName(x)===deName(m)?'Richtiger Name, aber andere Oktave!':`Das ist ${deName(x)}. Die Note heisst ${deName(m)}. Wo ist ${deName(m)}?`;
       if(tries>=2) kb.mark(m,'hintk');}
   }});
 }
 function pianoRead(act){
   pianoPage('p'+act);
-  const pool=act==='read'?[60,62,64,65,67]:[60,62,64,65,67,69,71,72,74,76,77,79,81];
-  pianoRounds(act,10,(r,next)=>readStep(act,pick(pool),topbar('piano',PA(act).icon+' '+PA(act).name)+dots(10,r),next));
+  const pool=act==='read'?[60,62,64,65,67]:[60,62,64,65,67,69,71,72,74,76,77,79,81]; let last=0;
+  pianoRounds(act,10,(r,next)=>{let m; do m=pick(act==='read'&&r<4?pool.slice(0,3):pool); while(m===last); last=m;
+    readStep(act,m,topbar('piano',PA(act).icon+' '+PA(act).name)+dots(10,r),next);});
 }
 
 /* Rhythmus: hören, dann im Takt auf die Trommel tippen */
@@ -373,8 +444,16 @@ function songMenu(id){
   ${Object.entries(SONG_MODES).map(([m,x])=>`<button class="btn tile" data-go="psongplay:${id}:${m}"><span class="icon" style="background:var(--grape)">${x.icon}</span>
     <span class="tx"><span class="name">${x.name} ${medalBadge(`song:${id}:${m}`)}</span><span class="meta">${x.sub}${bestOf(`song:${id}:${m}`)?` · Bestes Ergebnis: ${bestOf(`song:${id}:${m}`)} %`:''}</span></span></button>`).join('')}
   </div>`;
-  document.getElementById('listen').onclick=()=>{
-    loadPiano().then(()=>{stopAllNotes(); const notes=parseSong(s.notes), spb=60/s.tempo, t0=pianoCtx().currentTime+.15;
+  /* Anhören: der Knopf wird während des Lieds zu «Stopp» */
+  const lb=document.getElementById('listen'), lIcon=lb.querySelector('.icon'), lName=lb.querySelector('.name'), lMeta=lb.querySelector('.meta');
+  let playing=0;
+  const reset=()=>{clearTimeout(playing); playing=0; lIcon.textContent='👂'; lName.textContent='Anhören'; lMeta.textContent='So klingt das Lied';};
+  lb.onclick=()=>{
+    if(playing){stopAllNotes(); reset(); return;}
+    lIcon.textContent='⏹'; lName.textContent='Stopp'; lMeta.textContent='Tippe hier, um das Lied anzuhalten';
+    const notes=parseSong(s.notes), spb=60/s.tempo;
+    playing=later(reset,(songLength(notes)*spb+.5)*1000);
+    loadPiano().then(()=>{if(!playing) return; stopAllNotes(); const t0=pianoCtx().currentTime+.15;
       notes.forEach(n=>PLAYING.add(playNote(n.m,n.d*spb*.95,t0+n.t*spb)));});
   };
 }
@@ -466,7 +545,7 @@ EXTRA_END.push(key=>{
 });
 
 SUBJECTS.push({id:'piano',icon:'🎹',name:'Klavier',color:'var(--c-pi)',shade:'var(--c-pi-d)',
-  pages:['piano','pfree','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay'],
+  pages:['piano','pfree','plearn','pname','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay'],
   resume:(s,id)=>s==='psong'||s==='psongplay'?'psong:'+id:s!=='piano'?s:null,
   resumeName:r=>{const [s,id]=r.split(':');
     if(s==='psong'){const x=SG(id); return x&&x.title;}
@@ -476,6 +555,7 @@ SUBJECTS.push({id:'piano',icon:'🎹',name:'Klavier',color:'var(--c-pi)',shade:'
   return n?`${n} von ${SONGS.length} Liedern gespielt`:'Tasten, Noten und Lieder';}});
 Object.assign(ROUTES,{
   piano:()=>pianoHome(), pfree:x=>pianoFree(x),
+  plearn:()=>pianoLearn(), pname:()=>{pianoPage('pname'); pianoName();},
   pfind:()=>pianoFind('find'), pfind2:()=>pianoFind('find2'), phigh:()=>pianoHigh(),
   pread:()=>pianoRead('read'), pread2:()=>pianoRead('read2'),
   prhythm:()=>pianoRhythm(), pecho:()=>pianoEcho(), pchord:()=>pianoChord(),
@@ -485,8 +565,9 @@ Object.assign(ROUTES,{
 PRACTICE_SOURCES.push({id:'piano',share:2,
   info:()=>pickPrefix(data,'piano:',today(),PRACTICE_N),
   pick:n=>pickPrefix(data,'piano:',today(),n,shuffle).list.map(x=>{const [kind,v]=x.key.slice(6).split('|'); return {kind,v};}),
-  label:t=>t.kind==='read'?'🎹 Klavier · Noten lesen':'🎹 Klavier · Tasten finden',
-  step:(t,head,next)=>t.kind==='read'?readStep('read2',+t.v,head,next):findStep(BLACK_NAMES.includes(t.v)?'find2':'find',t.v,head,next)});
+  label:t=>t.kind==='read'?'🎹 Klavier · Note → Taste':t.kind==='name'?'🎹 Klavier · Noten benennen':'🎹 Klavier · Tasten finden',
+  step:(t,head,next)=>t.kind==='read'?readStep('read2',+t.v,head,next):t.kind==='name'?nameStep('name',+t.v,head,next)
+    :findStep(BLACK_NAMES.includes(t.v)?'find2':'find',t.v,head,next)});
 
 /* Eltern: Lieder pro Modus, Übungen, verwechselte Tasten und Noten */
 function pianoParentsHTML(){

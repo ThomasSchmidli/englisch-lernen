@@ -168,7 +168,7 @@ test('Klavier: Startseite mit Weihnachtsliedern, Levels und Übungen',async({pag
   const n=await page.evaluate(()=>({x:SONGS.filter(s=>s.xmas).length,songs:SONGS.length,acts:PIANO_ACTS.length}));
   expect(n.x).toBeGreaterThanOrEqual(5);
   await expect(page.locator('[data-go^="psong:"]')).toHaveCount(n.songs);
-  await expect(page.locator('[data-go^="p"][data-go*="find"], [data-go^="pfree"], [data-go^="phigh"], [data-go^="pread"], [data-go^="prhythm"], [data-go^="pecho"], [data-go^="pchord"]')).toHaveCount(n.acts);
+  await expect(page.locator('[data-go^="p"][data-go*="find"], [data-go^="pfree"], [data-go^="plearn"], [data-go^="pname"], [data-go^="phigh"], [data-go^="pread"], [data-go^="prhythm"], [data-go^="pecho"], [data-go^="pchord"]')).toHaveCount(n.acts);
 });
 
 test('Frei spielen: Tasten, Aufnahme und Abspielen',async({page})=>{
@@ -208,6 +208,47 @@ test('Tasten finden und Noten lesen: richtige Taste, falsche Taste',async({page}
     await wait(page,1300);
   }
   await expect(page.locator('.end')).toContainText('10 von 10');
+});
+
+test('Tasten kennenlernen: Taste leuchtet, dann Frage ohne Leuchten; Noten benennen',async({page})=>{
+  await page.setViewportSize({width:1024,height:768});
+  await start(page);
+  await page.evaluate(()=>go('plearn'));
+  const keys=await page.evaluate(()=>LEARN_KEYS);
+  for(let i=0;i<keys.length;i++){
+    await expect(page.locator('.ptask b')).toHaveText(await page.evaluate(m=>deName(m),keys[i]));
+    await expect(page.locator(`.key[data-m="${keys[i]}"]`)).toHaveClass(/hintk/);
+    await press(page,keys[i]); await wait(page,1400);
+    await expect(page.locator('.ptask')).toContainText('Wo ist');
+    await expect(page.locator('.key.hintk')).toHaveCount(0);
+    const name=await page.locator('.ptask b').textContent();
+    const m=await page.evaluate(n=>LEARN_KEYS.find(x=>deName(x)===n),name);
+    if(i===3){await press(page,m===60?62:60); await expect(page.locator('.fb')).toContainText('Das ist');}
+    await press(page,m); await wait(page,1400);
+  }
+  await expect(page.locator('.end')).toContainText('6 von 7');
+  await page.evaluate(()=>go('pname'));
+  for(let i=0;i<10;i++){
+    await expect(page.locator('[data-n]')).toHaveCount(3);
+    const m=await noteOfStaff(page), n=await page.evaluate(m=>deName(m),m);
+    if(i===0){const w=await page.locator('[data-n]').evaluateAll((b,n)=>b.map(x=>x.dataset.n).find(x=>x!==n),n);
+      await page.locator(`[data-n="${w}"]`).click(); await expect(page.locator('.fb')).toContainText('Nein');}
+    await page.locator(`[data-n="${n}"]`).click(); await wait(page,1400);
+  }
+  await expect(page.locator('.end')).toContainText('9 von 10');
+});
+
+test('Lied anhören lässt sich stoppen',async({page})=>{
+  await start(page);
+  await page.evaluate(()=>go('psong:jingle'));
+  await page.locator('#listen').click();
+  await expect(page.locator('#listen .name')).toHaveText('Stopp');
+  await page.locator('#listen').click();
+  await expect(page.locator('#listen .name')).toHaveText('Anhören');
+  expect(await page.evaluate(()=>PLAYING.size)).toBe(0);
+  await page.locator('#listen').click();
+  await wait(page,60000);   // nach dem Lied wieder «Anhören»
+  await expect(page.locator('#listen .name')).toHaveText('Anhören');
 });
 
 test('Lied mit Leuchttasten: Weihnachts-Sticker, wenn alle Weihnachtslieder gespielt sind',async({page})=>{

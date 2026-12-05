@@ -1,6 +1,6 @@
 /* Offline-Betrieb: eigene Dateien zuerst aus dem Netz (damit Updates sofort ankommen),
    ohne Internet aus dem Zwischenspeicher. */
-const CACHE='englisch-lernen-v18';
+const CACHE='englisch-lernen-v19';
 const LIBS='englisch-lernen-libs'; // Spracherkennung von cdn.jsdelivr.net (feste Version)
 const FILES=['./','index.html','css/style.css','js/data.js','js/data-math.js','js/data-piano.js','js/logic.js',
   'js/mathgen.js','js/pianologic.js','js/app.js','js/math.js','js/piano.js','js/main.js','manifest.webmanifest',

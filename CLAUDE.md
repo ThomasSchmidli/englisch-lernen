@@ -46,6 +46,9 @@
   Töne dazwischen per Tonhöhe der Nachbaraufnahme. Noten als MIDI-Zahlen, Anzeige deutsch (C D E F G A H, B = Bb).
   Lieder in `SONGS` («C4:1 D4:2 R:1», Schläge), nur gemeinfreie Melodien; `xmas:true` für Weihnachtslieder (alle gespielt → Sticker `XMAS_STICKER`).
   Modi: Leuchttasten, Noten (beide warten), Im Takt (fallende Noten, `scoreSong`); Ergebnis `tests['song:<id>:<modus>']`.
+  Lernweg in kleinen Schritten: «Tasten kennenlernen» (`plearn`, Taste leuchtet mit Merkhilfe `KEY_TIPS`, dann Frage ohne Leuchten),
+  «Noten benennen» (`pname`, Note → Name, `NOTE_TIPS`, Wiederholung `piano:name|<midi>`), dann «Note → Taste» (`pread`).
+  Übungen beginnen mit wenigen Tönen (C D E) und nehmen weitere dazu. «Anhören» wird während des Lieds zu «Stopp».
   Zeit immer über `pnow()`/`ctxAt()` (die Bedienungs-Tests ersetzen `pnow`, weil die Audio-Uhr in Playwright stillsteht).
   Klavierseiten nutzen die volle Breite (`pianoPage`), die Tastatur steht unten; passt ein Lied nicht, kommt der Hinweis «Gerät drehen».
 - Tests: pro Thema 10, pro Level 12 Aufgaben (hören → Bild, Bild → Wort, Deutsch → Englisch, Satz bauen, selbst sagen), ein Versuch pro Aufgabe (sagen: zwei).

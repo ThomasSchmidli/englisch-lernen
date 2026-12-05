@@ -11,11 +11,13 @@ const PIANO_LEVELS=[
 /* Übungen: route = Seite in js/piano.js */
 const PIANO_ACTS=[
   {id:'free',level:1,icon:'🎹',name:'Frei spielen',sub:'Probier alle Tasten aus und nimm dein Lied auf'},
-  {id:'find',level:1,icon:'👆',name:'Tasten finden',sub:'Finde C, D, E, F, G, A und H'},
+  {id:'learn',level:1,icon:'🌱',name:'Tasten kennenlernen',sub:'Schritt für Schritt: welche Taste ist welcher Ton?'},
+  {id:'find',level:1,icon:'👆',name:'Tasten finden',sub:'Zuerst C, D, E, dann immer mehr'},
   {id:'high',level:1,icon:'↕️',name:'Hoch oder tief?',sub:'Welcher Ton ist höher?'},
   {id:'find2',level:2,icon:'⚫',name:'Schwarze Tasten',sub:'Finde Cis, Dis, Fis, Gis und B'},
-  {id:'read',level:3,icon:'🎼',name:'Noten lesen',sub:'Note sehen, Taste drücken (C bis G)'},
-  {id:'read2',level:3,icon:'📖',name:'Noten lesen 2',sub:'Alle Noten von C4 bis A5'},
+  {id:'name',level:3,icon:'🔤',name:'Noten benennen',sub:'Welche Note ist das? C, D, E, F oder G'},
+  {id:'read',level:3,icon:'🎼',name:'Note → Taste',sub:'Note sehen, Taste drücken (C bis G)'},
+  {id:'read2',level:3,icon:'📖',name:'Note → Taste 2',sub:'Alle Noten von C4 bis A5'},
   {id:'rhythm',level:4,icon:'🥁',name:'Rhythmus klopfen',sub:'Hören, dann im Takt tippen'},
   {id:'echo',level:5,icon:'🦜',name:'Nachspielen',sub:'Hör zu und spiel die Töne nach'},
   {id:'chord',level:5,icon:'🎶',name:'Akkorde',sub:'Drei Tasten gleichzeitig'}
@@ -48,3 +50,15 @@ const CHORDS=[
 ];
 /* Klavierklang: Salamander Grand Piano von Alexander Holm, CC BY 3.0 (Dateien in audio/piano/) */
 const PIANO_SAMPLES=['C4','Ds4','Fs4','A4','C5','Ds5','Fs5','A5','C6'];
+
+/* Merkhilfen für kleine Lernschritte: wo liegt die Taste, wo steht die Note? */
+const KEY_TIPS={C:'C wohnt links von den zwei schwarzen Tasten.',D:'D steckt zwischen den zwei schwarzen Tasten.',
+  E:'E ist rechts von den zwei schwarzen Tasten.',F:'F ist links von den drei schwarzen Tasten.',
+  G:'G kommt nach F, wie im Alphabet: C D E F G.',A:'A kommt nach G.',H:'H ist die letzte weisse Taste vor dem nächsten C.',
+  Cis:'Cis ist die linke der zwei schwarzen Tasten.',Dis:'Dis ist die rechte der zwei schwarzen Tasten.',
+  Fis:'Fis ist die erste der drei schwarzen Tasten.',Gis:'Gis ist die mittlere der drei schwarzen Tasten.',B:'B ist die letzte der drei schwarzen Tasten.'};
+const NOTE_TIPS={60:'C hängt unter den Linien an einer eigenen kleinen Linie.',62:'D sitzt direkt unter der untersten Linie.',
+  64:'E liegt auf der untersten Linie.',65:'F liegt im untersten Zwischenraum.',67:'G liegt auf der zweiten Linie, dort ringelt sich der Notenschlüssel.',
+  69:'A liegt im zweiten Zwischenraum.',71:'H liegt auf der mittleren Linie.',72:'Das hohe C liegt im dritten Zwischenraum.'};
+/* Tasten kennenlernen: Reihenfolge der weissen Tasten */
+const LEARN_KEYS=[60,62,64,65,67,69,71];
