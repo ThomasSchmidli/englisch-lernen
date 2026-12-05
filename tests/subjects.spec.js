@@ -238,6 +238,28 @@ test('Tasten kennenlernen: Taste leuchtet, dann Frage ohne Leuchten; Noten benen
   await expect(page.locator('.end')).toContainText('9 von 10');
 });
 
+test('Lied Stück für Stück: Teil hören, nachspielen, am Schluss das ganze Lied',async({page})=>{
+  await page.setViewportSize({width:1024,height:768});
+  await start(page);
+  await page.evaluate(()=>go('psongplay:entchen:parts'));
+  const parts=await page.evaluate(()=>{const s=SG('entchen'); return splitSong(parseSong(s.notes),s.beats||4).map(p=>p.map(n=>n.m));});
+  for(let i=0;i<parts.length;i++){
+    await expect(page.locator('#pt')).toContainText('Hör zu');
+    await page.locator(`.key[data-m="${parts[i][0]}"]`).waitFor();
+    await wait(page,8000);
+    await expect(page.locator('#pt')).toContainText('Jetzt du');
+    if(i===0){await press(page,parts[0][0]+2); await expect(page.locator('.fb')).toContainText('leuchtende Taste');}
+    for(const m of parts[i]){await expect(page.locator(`.key[data-m="${m}"]`)).toHaveClass(/next/); await press(page,m);}
+    await wait(page,1500);
+  }
+  await expect(page.locator('#pt')).toContainText('ganze Lied');
+  for(const m of parts.flat()) await press(page,m);
+  await wait(page,1500);
+  await expect(page.locator('.end')).toBeVisible();
+  const d=await page.evaluate(()=>JSON.parse(localStorage.getItem('englisch-lernen-v1')));
+  expect(d.tests['song:entchen:parts'].best).toBeGreaterThanOrEqual(95);
+});
+
 test('Lied anhören lässt sich stoppen',async({page})=>{
   await start(page);
   await page.evaluate(()=>go('psong:jingle'));

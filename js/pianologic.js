@@ -90,3 +90,17 @@ function scoreSong(expected,presses,perfect=.15,good=.3){
   const pct=expected.length?Math.max(0,Math.min(100,Math.round((p+.7*g-.2*extra)/expected.length*100))):0;
   return {res,perfect:p,good:g,miss:res.filter(x=>x==='miss').length,extra,pct};
 }
+
+/* Lied in kurze Teile zum Nachspielen teilen: ganze Takte zusammennehmen, höchstens maxNotes Töne pro Teil
+   (ein einzelner längerer Takt bleibt ganz); ein zu kurzer letzter Teil (unter 3 Tönen) kommt zum vorherigen. */
+function splitSong(notes,beats,maxNotes=8){
+  const bars=[];
+  notes.forEach(n=>{const b=Math.floor(n.t/beats+1e-9); if(!bars.length||bars[bars.length-1].b!==b) bars.push({b,notes:[]}); bars[bars.length-1].notes.push(n);});
+  const parts=[]; let cur=[];
+  for(const bar of bars){
+    if(cur.length&&cur.length+bar.notes.length>maxNotes){parts.push(cur); cur=[];}
+    cur=cur.concat(bar.notes);
+  }
+  if(cur.length){if(cur.length<3&&parts.length) parts[parts.length-1]=parts[parts.length-1].concat(cur); else parts.push(cur);}
+  return parts;
+}

@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
 for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/logic.js','js/mathgen.js','js/pianologic.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -79,6 +79,21 @@ test('ungültige Sicherungen werden abgelehnt',()=>{
   for(const bad of [null,'x',{},{stars:'5'},{foo:1}]) assert.strictEqual(L.normalize(bad),null);
 });
 test('neuer Spielstand hat alle Felder',()=>assert.deepStrictEqual(Object.keys(L.fresh()).sort(),['bonus','days','earned','known','log','prefs','resume','speak','srs','stars','stickers','streak','tests']));
+
+/* Lieder in Teile */
+test('splitSong: ganze Takte, höchstens 8 Töne, kein Rest unter 3 Tönen',()=>{
+  const n=L.parseSong('C4 D4 E4 F4 G4:2 G4:2 A4 A4 A4 A4 G4:4 F4 F4 F4 F4 E4:2 E4:2 C4:4');
+  const p=L.splitSong(n,4);
+  assert.strictEqual(p.flat().length,n.length);
+  assert.ok(p.every(x=>x.length<=8&&x.length>=3));
+  assert.strictEqual(p[0].length,6);   // Takt 1 (4) + Takt 2 (2); Takt 3 hätte zu viele
+});
+for(const s of L.SONGS) test(`Lied «${s.title}» lässt sich in Teile teilen`,()=>{
+  const n=L.parseSong(s.notes), p=L.splitSong(n,s.beats||4);
+  assert.strictEqual(p.flat().length,n.length);
+  assert.ok(p.length>=2,'mindestens zwei Teile');
+  assert.ok(p.every(x=>x.length>=3),'jeder Teil hat mindestens 3 Töne');
+});
 
 /* Wochenweg */
 test('alte Spielstände: Übungstage aus der Serie',()=>{

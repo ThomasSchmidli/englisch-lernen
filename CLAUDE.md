@@ -45,7 +45,8 @@
 - Klavier: Bildschirm-Tastatur (`attachKeyboard`, mehrere Finger), Klang aus `audio/piano/` (Salamander Grand Piano, CC BY 3.0, Quelle in LICENSE.txt),
   Töne dazwischen per Tonhöhe der Nachbaraufnahme. Noten als MIDI-Zahlen, Anzeige deutsch (C D E F G A H, B = Bb).
   Lieder in `SONGS` («C4:1 D4:2 R:1», Schläge), nur gemeinfreie Melodien; `xmas:true` für Weihnachtslieder (alle gespielt → Sticker `XMAS_STICKER`).
-  Modi: Leuchttasten, Noten (beide warten), Im Takt (fallende Noten, `scoreSong`); Ergebnis `tests['song:<id>:<modus>']`.
+  Modi: Stück für Stück (`parts`: Teile aus `splitSong` vorspielen und nachspielen, dann das ganze Lied), Leuchttasten, Noten (beide warten),
+  Im Takt (fallende Noten, `scoreSong`); Ergebnis `tests['song:<id>:<modus>']`, Modi-Liste ist `Object.keys(SONG_MODES)`.
   Lernweg in kleinen Schritten: «Tasten kennenlernen» (`plearn`, Taste leuchtet mit Merkhilfe `KEY_TIPS`, dann Frage ohne Leuchten),
   «Noten benennen» (`pname`, Note → Name, `NOTE_TIPS`, Wiederholung `piano:name|<midi>`), dann «Note → Taste» (`pread`).
   Übungen beginnen mit wenigen Tönen (C D E) und nehmen weitere dazu. «Anhören» wird während des Lieds zu «Stopp».

@@ -384,6 +384,7 @@ body.wide #app{max-width:1100px;padding-bottom:0;display:flex;flex-direction:col
 .kl small{color:var(--berry)}
 .key.down.white,.key.lit.white{background:#cfe5ff;box-shadow:inset 0 -2px 0 #dfe6ee}
 .key.down.black,.key.lit.black{background:#3E9BFF}
+.key.lit.white{background:#8EC2FF}
 .key.next.white,.key.hintk.white{background:var(--sun)}
 .key.next.black,.key.hintk.black{background:var(--tang)}
 .key.next{animation:pulse 1s ease-in-out infinite}
