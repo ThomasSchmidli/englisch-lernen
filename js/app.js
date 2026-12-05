@@ -1,7 +1,7 @@
 /* Anzeige und Ablauf der App: Navigation, Spiele, Tests, Sprachausgabe, Aufnahme, Spielstand.
    Reine Logik (Datum, Wiederholung, Sprachvergleich, Auswertung) liegt in js/logic.js. */
 /* Bei jeder Veröffentlichung erhöhen: wird unten auf der Startseite angezeigt */
-const VERSION='16';
+const VERSION='17';
 const PRAISE=['Super!','Toll!','Richtig!','Grossartig!','Genau!','Yes!'];
 
 /* Spielstand im Browser (Schlüssel nicht ändern, sonst beginnt der Spielstand bei null) */
@@ -102,7 +102,7 @@ function levelTestTile(l){
 /* Sticker-Album */
 const ALL_STICKERS=STICKER_PACKS.flatMap(p=>p.items.map(([e,name])=>({e,name,cost:p.cost,pack:p})));
 function albumTile(){
-  const have=data.stickers.length, total=ALL_STICKERS.length+Object.keys(LEVEL_STICKERS).length;
+  const have=data.stickers.length, total=ALL_STICKERS.length+Object.keys(LEVEL_STICKERS).length+Object.keys(MATH_LEVEL_STICKERS).length+1;
   const left=ALL_STICKERS.filter(x=>!data.stickers.includes(x.e));
   const next=left.filter(x=>packOpen(data,x.pack)).sort((a,b)=>a.cost-b.cost)[0];
   const meta=next?(data.stars>=next.cost?'Du kannst einen neuen Sticker aussuchen! 🎉':`Noch ${next.cost-data.stars} ⭐ bis zum nächsten Sticker`)
@@ -124,8 +124,10 @@ function album(msg){
   <div class="stks">${p.items.map(([e,name])=>cell(e,name,open
     ?`<button class="stk lock${data.stars>=p.cost?' can':''}" data-buy="${e}" data-cost="${p.cost}" aria-label="${name} für ${p.cost} Sterne freischalten"><span class="se">?</span><span class="sn">${p.cost} ⭐</span></button>`
     :`<button class="stk lock closed" data-go="ltest:${p.need}" aria-label="Erst Test ${L(p.need).name} bestehen"><span class="se">🔒</span><span class="sn">${L(p.need).name}</span></button>`)).join('')}</div>`;}).join('')}
-  <h3 class="sec">Spezial-Sticker <span class="sub">für bestandene Level-Tests</span></h3>
-  <div class="stks">${LEVELS.map(l=>{const [e,name]=LEVEL_STICKERS[l.n]; return cell(e,name,`<button class="stk lock" data-go="ltest:${l.n}" aria-label="Test ${l.name} bestehen"><span class="se">🔒</span><span class="sn">Test ${l.name}</span></button>`);}).join('')}</div>`;
+  <h3 class="sec">Spezial-Sticker <span class="sub">für bestandene Tests</span></h3>
+  <div class="stks">${LEVELS.map(l=>{const [e,name]=LEVEL_STICKERS[l.n]; return cell(e,name,`<button class="stk lock" data-go="ltest:${l.n}" aria-label="Test ${l.name} bestehen"><span class="se">🔒</span><span class="sn">Englisch ${l.name}</span></button>`);}).join('')}
+  ${MATH_LEVELS.map(l=>{const [e,name]=MATH_LEVEL_STICKERS[l.n]; return cell(e,name,`<button class="stk lock" data-go="mltest:${l.n}" aria-label="Mathe-Test ${l.name} bestehen"><span class="se">🔒</span><span class="sn">Mathe ${l.name}</span></button>`);}).join('')}
+  ${cell(XMAS_STICKER[0],XMAS_STICKER[1],`<button class="stk lock" data-go="piano" aria-label="Alle Weihnachtslieder spielen"><span class="se">🔒</span><span class="sn">Alle Weihnachts&shy;lieder</span></button>`)}</div>`;
   let armed=null;
   app.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
     const e=b.dataset.buy, cost=+b.dataset.cost, st=ALL_STICKERS.find(x=>x.e===e);
@@ -150,7 +152,7 @@ function storyTile(st){
 const readStars=new Set(); // Seiten, für die es in dieser Sitzung schon einen Stern fürs Vorlesen gab
 function story(id,i){
   const st=S_(id), n=st.pages.length; i=Math.max(0,Math.min(n-1,i)); const p=st.pages[i], last=i===n-1;
-  app.innerHTML=`${topbar('home',st.title)}
+  app.innerHTML=`${topbar('english',st.title)}
   ${dots(n,i)}
   <button class="stage story" id="say" aria-label="Vorlesen">${vis({e:p.e,s:true},'lg')}<span class="word sent">${p.en}</span><span class="de" id="sde" hidden>${p.de}</span></button>
   <div class="ctrl">
@@ -189,10 +191,10 @@ function story(id,i){
 function storyQuiz(id){
   const st=S_(id), qs=st.questions; let r=0, got=0;
   function round(){
-    if(r>=qs.length) return testEnd('story:'+id,'Fragen zu «'+st.title+'»','home',got,qs.length);
+    if(r>=qs.length) return testEnd('story:'+id,'Fragen zu «'+st.title+'»','english',got,qs.length);
     const q=qs[r], opts=shuffle(q.options.map((o,k)=>({o,ok:k===q.a})));
     let done=false;
-    app.innerHTML=`${topbar('home',st.title)}
+    app.innerHTML=`${topbar('english',st.title)}
     ${dots(qs.length,r)}
     <div class="bcard"><span class="emo md" aria-hidden="true">${st.icon}</span><p class="qde">${q.q}</p><p class="de">${q.de}</p>
     <button class="btn small sun" id="again">🔊 Anhören</button></div>
@@ -230,7 +232,7 @@ function dialogTile(d){
 }
 function dialogMenu(id){
   const d=D_(id), b1=bestOf('dialog:'+id), b2=bestOf('dialogpro:'+id);
-  app.innerHTML=`${topbar('home',d.title)}
+  app.innerHTML=`${topbar('english',d.title)}
   <div class="bcard"><span class="emo md" aria-hidden="true">${d.face}</span><p class="qde">${d.who}</p>
   <p class="de">${d.who} möchte mit dir reden. Wähle, wie viel Hilfe du willst.</p></div>
   <div class="list" style="margin-top:1rem">
@@ -250,7 +252,7 @@ function dialogPlay(id,pro){
   const d=D_(id), n=d.turns.length, slots={}; let r=0, got=0;
   const key=(pro?'dialogpro:':'dialog:')+id;
   const local=canSpeak();
-  app.innerHTML=`${topbar('home',d.title)}
+  app.innerHTML=`${topbar('english',d.title)}
   <div class="chat" id="chat" aria-live="polite"></div>
   <div class="turn" id="turn"></div>`;
   const chat=document.getElementById('chat'), turnEl=document.getElementById('turn');
@@ -322,29 +324,36 @@ function dialogPlay(id,pro){
   turn();
 }
 
+/* Fächer: Englisch (dieses Skript), Mathe (js/math.js), Klavier (js/piano.js).
+   Weitere Fächer melden ihre Kachel in SUBJECTS und ihre Seiten in ROUTES an. */
+const SUBJECTS=[{id:'english',icon:'🇬🇧',name:'Englisch',color:'var(--sky)',meta:()=>{
+  const n=Object.values(data.known).reduce((a,x)=>a+x.length,0);
+  return n?`${n} ${n===1?'Wort':'Wörter und Sätze'} gelernt`:'Wörter, Sätze, Geschichten und Gespräche';}}];
+const ROUTES={};      // weitere Seiten: ROUTES.math=(id,arg)=>…
+const CLEANUP=[];     // wird bei jedem Seitenwechsel aufgerufen (z. B. Klavier-Töne stoppen)
+const PRACTICE_SOURCES=[]; // weitere Fächer für «Heute üben»: {pick(n), step(item,head,next)}
+
 function home(){
-  const p=practiceInfo(), n=streakNow(), doneToday=data.streak.last===today();
+  const p=dailyInfo(), n=streakNow(), doneToday=data.streak.last===today();
   const pmeta=doneToday?'Heute schon geübt ✓ Du kannst gern nochmal.'
-    :!p.learned?'Lerne zuerst ein paar Wörter in einem Thema, dann kannst du hier wiederholen.'
-    :p.due?`${p.due} ${p.due===1?'gelerntes Wort wartet':'gelernte Wörter und Sätze warten'} auf dich.`
-    :`Wiederhole ${Math.min(p.learned,PRACTICE_N)} Wörter, die du schon kannst.`;
+    :!p.total?'Lerne zuerst etwas in einem Fach, dann kannst du hier wiederholen.'
+    :p.due?`${p.due} ${p.due===1?'Aufgabe wartet':'Aufgaben warten'} auf dich.`
+    :`Wiederhole ${Math.min(p.total,PRACTICE_N)} Sachen, die du schon kannst.`;
   const smsg=doneToday?(n>1?`Du übst schon ${n} Tage hintereinander. Super!`:'Heute hast du schon geübt. Bis morgen! 🔥')
     :n?`Schon ${n} ${n===1?'Tag':'Tage'} hintereinander! Übe heute, damit es weitergeht.`
     :'Übe jeden Tag ein bisschen und sammle Flammen 🔥';
   app.innerHTML=`<div class="top">${streakBadge()||'<span></span>'}${starBadge()}</div>
-  <h1 class="hello">Hello! <span class="wave">👋</span></h1>
+  <h1 class="hello">Hallo! <span class="wave">👋</span></h1>
   <p class="lead">${smsg}</p>
   <button class="btn tile today" data-go="practice">
     <span class="icon" style="background:var(--sun)">⭐</span>
     <span class="tx"><span class="name">Heute üben</span><span class="meta">${pmeta}</span></span>
   </button>
   ${albumTile()}
-  ${LEVELS.map(l=>`<h3 class="sec">${l.icon} ${l.name} <span class="sub">${l.sub}</span></h3>
-  <div class="list two">${levelThemes(l.n).map(tileHTML).join('')}${levelTestTile(l)}</div>`).join('')}
-  <h3 class="sec">📚 Geschichten <span class="sub">Hören und verstehen</span></h3>
-  <div class="list two">${STORIES.map(storyTile).join('')}</div>
-  <h3 class="sec">💬 Gespräche <span class="sub">Selbst reden</span></h3>
-  <div class="list two">${DIALOGS.map(dialogTile).join('')}</div>
+  <h3 class="sec">Was möchtest du lernen?</h3>
+  <div class="list subjects">${SUBJECTS.map(x=>`<button class="btn tile subject" data-go="${x.id}">
+    <span class="icon big" style="background:${x.color}">${x.icon}</span>
+    <span class="tx"><span class="name">${x.name}</span><span class="meta">${x.meta()}</span></span></button>`).join('')}</div>
   ${speechOK?'':'<p class="note">Dieses Gerät kann leider nichts vorlesen. Öffne die App am besten in Safari oder Chrome.</p>'}
   ${standalone?'':`<p class="note small">Tipp für Eltern: ${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'In Safari auf «Teilen» und dann «Zum Home-Bildschirm» tippen.':'Im Browser-Menü «App installieren» oder «Zum Startbildschirm hinzufügen» wählen.'} Dann startet die App wie eine richtige App und läuft auch ohne Internet.</p>`}
   <button class="reset" data-go="parents">Für Eltern: Übersicht, Spielstand sichern, Sprechen einstellen</button>
@@ -352,9 +361,23 @@ function home(){
   schedulePreload();
 }
 
+/* Englisch: Levels mit Themen, Geschichten, Gespräche */
+function english(){
+  app.innerHTML=`${topbar('home','🇬🇧 Englisch')}
+  ${LEVELS.map(l=>`<h3 class="sec">${l.icon} ${l.name} <span class="sub">${l.sub}</span></h3>
+  <div class="list two">${levelThemes(l.n).map(tileHTML).join('')}${levelTestTile(l)}</div>`).join('')}
+  <h3 class="sec">📚 Geschichten <span class="sub">Hören und verstehen</span></h3>
+  <div class="list two">${STORIES.map(storyTile).join('')}</div>
+  <h3 class="sec">💬 Gespräche <span class="sub">Selbst reden</span></h3>
+  <div class="list two">${DIALOGS.map(dialogTile).join('')}</div>`;
+}
+
 /* Für Eltern: Fortschritt pro Level und Thema, schwierige Wörter */
 /* Name eines Themas, einer Geschichte oder eines Gesprächs aus dem Schlüssel im Protokoll */
 function placeName(t){
+  if(t.startsWith('math:')){const x=MT(t.slice(5)); return x?`${x.icon} ${x.name}`:t;}
+  if(t.startsWith('piano:')){const x=PA(t.slice(6)); return x?`${x.icon} ${x.name}`:t;}
+  if(t.startsWith('song:')){const x=SG(t.slice(5)); return x?`${x.icon} ${x.title}`:t;}
   if(t.startsWith('story:')){const x=S_(t.slice(6)); return x?`📚 ${x.title}`:t;}
   if(t.startsWith('dialogpro:')){const x=D_(t.slice(10)); return x?`💬 ${x.title} (Profi)`:t;}
   if(t.startsWith('dialog:')){const x=D_(t.slice(7)); return x?`💬 ${x.title}`:t;}
@@ -367,7 +390,7 @@ const rateBar=(x,label)=>{const p=rate(x); return `<div class="erow"><span class
 
 /* Für Eltern: wo passieren Fehler? (Übungsart, Thema, Verwechslungen, Wörter, Verlauf) und Fortschritt */
 function overviewHTML(){
-  const t0=today(), all=Object.entries(data.srs), st=errorStats(data.log,t0,14);
+  const t0=today(), all=Object.entries(data.srs).filter(([k])=>!k.startsWith('math:')&&!k.startsWith('piano:')), st=errorStats(data.log.filter(x=>subjectOf(x.t)==='english'),t0,14);
   const due=practiceInfo().due, strong=all.filter(([,s])=>s.l>=4).length;
   const learned=Object.values(data.known).reduce((n,a)=>n+a.length,0);
   const few=st.total<20;
@@ -430,9 +453,30 @@ function overviewHTML(){
     <p class="small">Insgesamt ${data.earned} Sterne verdient, ${data.stickers.length} Sticker gesammelt.</p>
     </details>`;
 }
+/* Reiter im Eltern-Bereich: Englisch hier, Mathe und Klavier melden sich in ihren Dateien an */
+const PARENT_TABS=[{label:'🇬🇧 Englisch',html:()=>overviewHTML()}];
+let parentTab=0;
+/* Gemeinsame Bausteine für die Reiter der Fächer: Fehler nach Art und Ort, Verwechslungen, Verlauf */
+function subjectStatsHTML(subject,names){
+  const st=errorStats(data.log.filter(x=>subjectOf(x.t)===subject),today(),14);
+  if(!st.total) return '<p class="small">Noch keine Antworten in diesem Fach gespeichert.</p>';
+  const kinds=Object.entries(st.kinds).sort((a,b)=>rate(b[1])-rate(a[1]));
+  const places=Object.entries(st.themes).filter(([,x])=>x.n>=3).sort((a,b)=>rate(b[1])-rate(a[1])).slice(0,8);
+  const conf=st.confusions.slice(0,8).map(c=>`<li><b>${c.e}</b> → ${names&&names.answer?names.answer(c):`«${c.a}»`} <span class="small">${c.n>1?c.n+'× · ':''}${placeName(c.t)}</span></li>`).join('');
+  const maxN=Math.max(1,...st.days.map(d=>d.n));
+  return `<div class="kpis three"><div class="kpi"><b>${st.total}</b><span>Antworten</span></div>
+    <div class="kpi"><b>${100-Math.round(st.wrong/st.total*100)} %</b><span>richtig</span></div>
+    <div class="kpi"><b>${st.days.filter(d=>d.n).length}</b><span>Tage geübt (14)</span></div></div>
+    <p class="sub2">Nach Übungsart</p>${kinds.map(([k,x])=>rateBar(x,KINDS[k]||k)).join('')}
+    ${places.length?`<p class="sub2">Wo die meisten Fehler passieren</p>${places.map(([t,x])=>rateBar(x,placeName(t))).join('')}`:''}
+    ${conf?`<p class="sub2">Häufige Fehler</p><ul class="hard">${conf}</ul>`:''}
+    <p class="sub2">Verlauf (14 Tage)</p><div class="days">${st.days.map(d=>`<div class="day" title="${d.d}: ${d.n} Antworten, ${d.wrong} falsch"><span class="dcol">
+      <span class="dok" style="height:${Math.round((d.n-d.wrong)/maxN*100)}%"></span><span class="dwr" style="height:${Math.round(d.wrong/maxN*100)}%"></span></span>
+      <span class="dl">${['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(d.d+'T12:00').getDay()]}</span></div>`).join('')}</div>`;
+}
 /* Schwierigste Einträge: viele Fehler, tiefe Stufe */
 function hardItems(n){
-  return Object.entries(data.srs).filter(([,s])=>s.w>0)
+  return Object.entries(data.srs).filter(([k,s])=>s.w>0&&!k.startsWith('math:')&&!k.startsWith('piano:'))
     .sort((a,b)=>b[1].w-a[1].w||a[1].l-b[1].l)
     .map(([k,s])=>{const [tid,en]=k.split('|'), t=T(tid), it=t&&t.items.find(i=>i.en===en); return it?{t,it,s}:null;})
     .filter(Boolean).slice(0,n);
@@ -477,7 +521,8 @@ function parents(msg){
   app.innerHTML=`${topbar('home','Für Eltern')}
   <div class="panel">
     ${msg?`<p class="okmsg" role="status">${msg}</p>`:''}
-    ${overviewHTML()}
+    <div class="tabs" role="tablist">${PARENT_TABS.map((x,i)=>`<button class="btn small tab${i===parentTab?' sun':''}" role="tab" data-tab="${i}">${x.label}</button>`).join('')}</div>
+    <div id="tabbody">${PARENT_TABS[parentTab].html()}</div>
     <details class="more"><summary>Spielstand sichern und wiederherstellen</summary>
     <h3>Sichern</h3>
     <p class="small">Der Spielstand (${data.stars} Sterne, ${learned} gelernte Wörter und Sätze) ist nur auf diesem Gerät gespeichert. Sichere ihn ab und zu, zum Beispiel vor einem Gerätewechsel.</p>
@@ -509,7 +554,13 @@ function parents(msg){
     <p class="ver">Version ${VERSION}</p>
   </div>`;
   micTest();
-  app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say));
+  const bindTab=()=>app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say));
+  bindTab();
+  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+    parentTab=+b.dataset.tab;
+    app.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('sun',x===b));
+    document.getElementById('tabbody').innerHTML=PARENT_TABS[parentTab].html(); bindTab();
+  });
   const err=document.getElementById('err');
   const take=d=>{
     const x=normalize(d);
@@ -557,7 +608,7 @@ function theme(id){
   ];
   const best=bestOf('theme:'+id);
   modes.push(['ttest','📝','Test',best?`Bestes Ergebnis: ${best} % ${medalBadge('theme:'+id)}`:'Hören, lesen, übersetzen – ohne Hilfe']);
-  app.innerHTML=`${topbar('home',t.name)}
+  app.innerHTML=`${topbar('english',t.name)}
   <div class="list">${modes.map(m=>`<button class="btn tile" data-go="${m[0]}:${id}">
     <span class="icon" style="background:${t.color}">${m[1]}</span>
     <span class="tx"><span class="name">${m[2]}</span><span class="meta">${m[3]}</span></span>
@@ -678,22 +729,36 @@ function build(id){
 const PRACTICE_N=10;
 const practiceInfo=()=>practicePick(THEMES,data,today(),PRACTICE_N,shuffle);
 function practiceList(){return shuffle(practiceInfo().list);}
+/* Alle Fächer zusammen: Englisch bis 6, Mathe bis 4, Klavier bis 2 Aufgaben, Lücken aus den anderen auffüllen */
+function dailyInfo(){
+  const e=practiceInfo(); let total=e.learned, due=e.due;
+  PRACTICE_SOURCES.forEach(src=>{const x=src.info(); total+=x.total; due+=x.due;});
+  return {total,due};
+}
+function dailyList(){
+  const lists=[practiceInfo().list.map(x=>({...x,src:null}))].concat(PRACTICE_SOURCES.map(src=>src.pick(PRACTICE_N).map(x=>({...x,src}))));
+  return shuffle(mixDaily(lists,[6,...PRACTICE_SOURCES.map(s=>s.share)],PRACTICE_N));
+}
 function practice(mode){
   const hardMode=mode==='hard';
-  const rounds=hardMode?shuffle(hardItems(PRACTICE_N).map(x=>({...x}))):practiceList(); let r=0, got=0, skipped=0;
+  const rounds=hardMode?shuffle(hardItems(PRACTICE_N).map(x=>({...x}))):dailyList(); let r=0, got=0, skipped=0;
   if(!rounds.length){
     app.innerHTML=`${topbar('home','Heute üben')}
     <div class="end"><div class="trophy">🌱</div><h2>Noch nichts zum Üben</h2>
-    <p>Hier wiederholst du Wörter, die du schon gelernt hast. Spiel zuerst ein Thema, zum Beispiel das Hör-Quiz bei den Tieren.</p>
-    <div class="col"><button class="btn sun" data-go="theme:${THEMES[0].id}">${THEMES[0].icon} ${THEMES[0].name}</button>
+    <p>Hier wiederholst du, was du schon gelernt hast: Englisch-Wörter, Rechnungen und Noten. Spiel zuerst etwas in einem Fach.</p>
+    <div class="col">${SUBJECTS.map(x=>`<button class="btn" data-go="${x.id}">${x.icon} ${x.name}</button>`).join('')}
     <button class="btn" data-go="home">Zur Startseite</button></div></div>`;
     return;
   }
   function round(){
     if(r>=rounds.length) return hardMode?hardEnd(got,rounds.length-skipped):practiceEnd(got,rounds.length-skipped);
-    const {t,it,s:st}=rounds[r];
-    const head=topbar(hardMode?'parents':'home',hardMode?'Schwierige Wörter':'Heute üben')+dots(rounds.length,r)+`<p class="from">${t.icon} ${t.name}</p>`;
-    const next=ok=>{if(ok===null) skipped++; else if(ok) got++; r++; round();};
+    const item=rounds[r], next=ok=>{if(ok===null) skipped++; else if(ok) got++; r++; round();};
+    if(item.src){
+      const head=topbar('home','Heute üben')+dots(rounds.length,r)+`<p class="from">${item.src.label(item)}</p>`;
+      return item.src.step(item,head,next);
+    }
+    const {t,it,s:st}=item;
+    const head=topbar(hardMode?'parents':'home',hardMode?'Schwierige Wörter':'Heute üben')+dots(rounds.length,r)+`<p class="from">🇬🇧 ${t.icon} ${t.name}</p>`;
     if(canSpeak()&&st&&st.l>=2&&sayable(it)&&Math.random()<.35) sayStep(t.id,it,t.items,head,next);
     else if(it.s&&it.en.includes(' ')&&Math.random()<.5) buildStep(t.id,it,head,next);
     else quizStep(t.id,it,t.items,head,next);
@@ -777,19 +842,25 @@ function runTest(key,title,back,themes,n){
   }
   round();
 }
-function testEnd(key,title,back,got,n){
+const EXTRA_END=[]; // weitere Hinweise auf dem Ergebnis-Bildschirm (z. B. neuer Weihnachts-Sticker)
+/* Ergebnis eines Tests. again: Seite für «Nochmal» (Mathe, Klavier); sonst je nach Art des Tests */
+function testEnd(key,title,back,got,n,again,pctOnly){
   const prev=bestOf(key), res=testResult(got,n,prev);
   data.tests[key]={best:res.best,last:res.pct,date:today()};
-  const reward=key.startsWith('level:')?levelReward(data,+key.slice(6),res.passed,LEVEL_STICKERS):null;
+  const rewardSet=key.startsWith('level:')?LEVEL_STICKERS:key.startsWith('mathlevel:')?MATH_LEVEL_STICKERS:null;
+  const rewardLevel=key.split(':')[1];
+  const reward=rewardSet?levelReward(data,+rewardLevel,res.passed,rewardSet):null;
   if(res.bonus) addStars(res.bonus); else save();
   markDay();
   const big=res.pct===100?'Alles richtig!':res.passed?'Bestanden!':res.pct>=50?'Gut gemacht!':'Weiter üben!';
   const improved=res.pct>prev&&prev>0?` Besser als dein bisher bestes Ergebnis (${prev} %)!`:'';
   app.innerHTML=`${topbar(back,'')}
   <div class="end"><div class="trophy">${res.medal?res.medal.icon:'💪'}</div><h2>${big}</h2>
-  <p>${title}: ${got} von ${n} richtig (${res.pct} %).${res.medal?` Das ist ${res.medal.name}!`:' Ab 50 % gibt es eine Medaille.'}${improved}${res.bonus?` Dafür gibt es ${res.bonus===1?'einen Extra-Stern':res.bonus+' Extra-Sterne'}.`:''}</p>
-  ${reward?`<p class="newstk">Neuer Spezial-Sticker: <span class="big">${reward}</span> ${LEVEL_STICKERS[key.slice(6)][1]}!</p>`:''}
-  <div class="col">${key.startsWith('dialogpro:')?`<button class="btn sun" data-go="dialog:${key.slice(10)}:pro">Nochmal als Profi</button>`
+  <p>${pctOnly?`${title}: ${res.pct} %.`:`${title}: ${got} von ${n} richtig (${res.pct} %).`}${res.medal?` Das ist ${res.medal.name}!`:' Ab 50 % gibt es eine Medaille.'}${improved}${res.bonus?` Dafür gibt es ${res.bonus===1?'einen Extra-Stern':res.bonus+' Extra-Sterne'}.`:''}</p>
+  ${reward?`<p class="newstk">Neuer Spezial-Sticker: <span class="big">${reward}</span> ${rewardSet[rewardLevel][1]}!</p>`:''}
+  ${EXTRA_END.map(f=>f(key,res)).join('')}
+  <div class="col">${again?`<button class="btn sun" data-go="${again}">Nochmal</button>`
+  :key.startsWith('dialogpro:')?`<button class="btn sun" data-go="dialog:${key.slice(10)}:pro">Nochmal als Profi</button>`
   :key.startsWith('dialog:')?`<button class="btn sun" data-go="dialog:${key.slice(7)}">Nochmal reden</button>
   ${res.passed?`<button class="btn" data-go="dialog:${key.slice(7)}:pro">Jetzt als Profi 🌟🌟</button>`:''}`
   :key.startsWith('story:')?`<button class="btn sun" data-go="storyq:${key.slice(6)}">Fragen nochmal</button>
@@ -800,7 +871,7 @@ function testEnd(key,title,back,got,n){
   <button class="btn" data-go="${back}">Zurück</button></div></div>`;
 }
 function themeTest(id){const t=T(id); runTest('theme:'+id,'Test: '+t.name,'theme:'+id,[t],Math.min(10,t.items.length));}
-function levelTest(n){const l=L(n); runTest('level:'+n,'Test '+l.name,'home',levelThemes(n),12);}
+function levelTest(n){const l=L(n); runTest('level:'+n,'Test '+l.name,'english',levelThemes(n),12);}
 
 /* Sprechübungen */
 const SR_HINT='Das Mikrofon ist nicht freigegeben (Einstellungen → Safari → Mikrofon). Deshalb hört ein Erwachsener zu.';
@@ -1169,15 +1240,19 @@ function endScreen(id,big,msg,replay){
   <div class="end"><div class="trophy">🏆</div><h2>${big}</h2><p>${msg}</p>
   <div class="col"><button class="btn sun" data-go="${replay}">Nochmal spielen</button>
   <button class="btn" data-go="theme:${id}">Anderes Spiel wählen</button>
-  <button class="btn" data-go="home">Anderes Thema wählen</button></div></div>`;
+  <button class="btn" data-go="english">Anderes Thema wählen</button></div></div>`;
 }
 
 function go(route){
   stopRecording();
+  CLEANUP.forEach(f=>{try{f()}catch(e){}});
   const [s,id,arg]=route.split(':');
   if(speechOK) speechSynthesis.cancel();
   window.scrollTo(0,0);
+  document.body.dataset.page=s;
   if(s==='home') home();
+  else if(s==='english') english();
+  else if(ROUTES[s]) ROUTES[s](id,arg);
   else if(s==='practice') practice(id);
   else if(s==='parents') parents();
   else if(s==='album') album();
@@ -1195,9 +1270,4 @@ function go(route){
   else if(s==='dialogmenu') dialogMenu(id);
 }
 app.addEventListener('click',e=>{const b=e.target.closest('[data-go]'); if(b) go(b.dataset.go);});
-home();
-
-/* Offline-Betrieb und Installation (nur über https oder localhost) */
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-}
+// Start der App: js/main.js (nach Mathe und Klavier geladen)

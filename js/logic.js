@@ -12,13 +12,14 @@ function addDays(s,n){const [y,m,d]=s.split('-').map(Number); return fmt(new Dat
    stickers (freigeschaltete Sticker-Emojis), earned (alle je verdienten Sterne; stars ist das, was noch übrig ist),
    speak (Sprechversuche n und davon erkannt ok, für die Übersicht der Eltern),
    log (letzte Antworten für die Fehler-Auswertung der Eltern, siehe addLog) */
-const fresh=()=>({stars:0,known:{},srs:{},streak:{n:0,last:''},bonus:'',tests:{},stickers:[],earned:0,speak:{n:0,ok:0},log:[]});
+const fresh=()=>({stars:0,known:{},srs:{},streak:{n:0,last:''},bonus:'',tests:{},stickers:[],earned:0,speak:{n:0,ok:0},log:[],prefs:{}});
 /* Gespeicherte Daten (auch ältere Formate und Sicherungen) in die aktuelle Form bringen */
 function normalize(d,day=today()){
   if(!d||typeof d!=='object'||typeof d.stars!=='number'||typeof (d.known||{})!=='object') return null;
   const x={stars:d.stars||0,known:d.known||{},srs:d.srs||{},streak:d.streak||{n:0,last:''},bonus:d.bonus||'',tests:d.tests||{},
     stickers:Array.isArray(d.stickers)?d.stickers:[],earned:typeof d.earned==='number'?d.earned:d.stars||0,
-    speak:d.speak&&typeof d.speak.n==='number'?d.speak:{n:0,ok:0},log:Array.isArray(d.log)?d.log:[]};
+    speak:d.speak&&typeof d.speak.n==='number'?d.speak:{n:0,ok:0},log:Array.isArray(d.log)?d.log:[],
+    prefs:d.prefs&&typeof d.prefs==='object'?d.prefs:{}};
   // Übernahme aus v1 ohne Wiederholung: Gelerntes kommt heute zum ersten Mal wieder
   for(const tid in x.known) for(const en of x.known[tid]){const k=tid+'|'+en; if(!x.srs[k]) x.srs[k]={l:1,d:day};}
   return x;
@@ -166,7 +167,11 @@ function practicePick(themes,d,day,n,mix=x=>x){
    k: Übungsart, ok: 1/0, a: gewählte/gehörte Antwort bei Fehlern}. Nur die letzten LOG_MAX Einträge bleiben. */
 const LOG_MAX=500;
 const KINDS={hear:'Hören',read:'Lesen',translate:'Übersetzen',build:'Satz bauen',
-  say:'Selbst sagen',speak:'Nachsprechen',story:'Geschichten',dialog:'Gespräche'};
+  say:'Selbst sagen',speak:'Nachsprechen',story:'Geschichten',dialog:'Gespräche',
+  'math-practice':'Üben','math-test':'Tests','math-blitz':'Blitzrechnen','math-en':'Auf Englisch',
+  'p-find':'Tasten finden','p-read':'Noten lesen','p-ear':'Gehör','p-rhythm':'Rhythmus','p-chord':'Akkorde','p-song':'Lieder'};
+/* Fach eines Protokoll-Eintrags */
+const subjectOf=t=>t.startsWith('math:')?'math':t.startsWith('piano:')||t.startsWith('song:')?'piano':'english';
 function addLog(log,e){
   log.push(e);
   if(log.length>LOG_MAX) log.splice(0,log.length-LOG_MAX);
@@ -192,4 +197,19 @@ function errorStats(log,day,days=14){
 function lastMistake(log,t,e){
   for(let i=log.length-1;i>=0;i--){const x=log[i]; if(!x.ok&&x.t===t&&x.e===e) return x;}
   return null;
+}
+
+/* Heute üben über alle Fächer: Einträge eines Fachs aus srs (Schlüssel beginnt mit prefix), fällige zuerst */
+function pickPrefix(d,prefix,day,n,mix=x=>x){
+  const all=Object.entries(d.srs).filter(([k])=>k.startsWith(prefix)).map(([key,s])=>({key,s}));
+  const byNeed=(a,b)=>a.s.l-b.s.l||(a.s.d<b.s.d?-1:a.s.d>b.s.d?1:0);
+  const due=mix(all.filter(x=>x.s.d<=day)).sort(byNeed), rest=mix(all.filter(x=>x.s.d>day)).sort(byNeed);
+  return {total:all.length,due:due.length,list:due.concat(rest).slice(0,n)};
+}
+/* Listen mehrerer Fächer mischen: zuerst bis zum Anteil (shares) pro Fach, dann reihum auffüllen bis n */
+function mixDaily(lists,shares,n){
+  const out=[], rest=lists.map((l,i)=>{const take=l.slice(0,shares[i]); out.push(...take); return l.slice(take.length);});
+  let added=true;
+  while(out.length<n&&added){added=false; for(const r of rest){if(r.length&&out.length<n){out.push(r.shift()); added=true;}}}
+  return out.slice(0,n);
 }

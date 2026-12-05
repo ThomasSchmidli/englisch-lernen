@@ -271,3 +271,108 @@ h1,h2,h3,p{margin:0}
 .lg-ok{color:var(--grass)} .lg-wr{color:var(--berry)}
 details.more{margin-top:1.1rem;border-top:2px dashed var(--soft);padding-top:.6rem}
 details.more summary{font-weight:800;cursor:pointer;font-size:1.1rem}
+
+/* ---------- Startseite: Fächer ---------- */
+.list.subjects{gap:.9rem}
+.tile.subject .name{font-size:1.6rem}
+.icon.big{width:4.2rem;height:4.2rem;font-size:2.3rem}
+.center{text-align:center}
+
+/* ---------- Mathe ---------- */
+.mathcard{background:var(--card);border:3px solid var(--line);border-radius:24px;box-shadow:0 5px 0 var(--line);padding:1rem;display:flex;flex-direction:column;align-items:center;gap:.6rem}
+.mq{font-size:clamp(2.2rem,10vw,3.2rem);font-weight:800;line-height:1.1;text-align:center}
+.mq.long{font-size:clamp(1.2rem,5vw,1.5rem);line-height:1.3}
+.mq .box{display:inline-block;border:3px dashed var(--muted);border-radius:10px;padding:0 .5rem;color:var(--muted)}
+.mdots{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem;max-width:100%}
+.mgroup{display:flex;flex-wrap:wrap;gap:.15rem;max-width:11.5rem;justify-content:center;font-size:1.6rem;line-height:1}
+.mgroup .gone{opacity:.25;text-decoration:line-through}
+.mdots .plus{font-size:1.6rem;font-weight:800}
+.marray{display:grid;gap:5px;max-width:240px;width:100%}
+.marray span{aspect-ratio:1;border-radius:50%;background:var(--sky);border:2px solid var(--line)}
+.mtens{height:120px;max-width:100%}
+.mtens .ten rect{fill:var(--tang);stroke:var(--line);stroke-width:1.5}
+.mtens .one{fill:var(--sun);stroke:var(--line);stroke-width:1.5}
+.money{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem}
+.coin{width:3.3rem;height:3.3rem;border-radius:50%;background:linear-gradient(145deg,#eceff1,#b0bec5);border:3px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.25rem;color:#1B2559;line-height:1}
+.coin small{font-size:.65rem}
+.coin.c5{width:3.8rem;height:3.8rem}
+.bill{min-width:5rem;height:3rem;border-radius:8px;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;color:#1B2559}
+.bill::after{content:' Fr.';font-size:.8rem;margin-left:.2rem}
+.bill.b10{background:#FFD54F} .bill.b20{background:#EF5350} .bill.b50{background:#66BB6A}
+.mclock{width:180px;height:180px}
+.mclock .face{fill:var(--card);stroke:var(--line);stroke-width:3}
+.mclock text{font-size:9px;font-weight:700;fill:var(--ink)}
+.mclock .tick{stroke:var(--ink);stroke-width:1.5}
+.mline{width:100%;max-width:420px}
+.mline .axis{stroke:var(--ink);stroke-width:2}
+.mline .minor{stroke:var(--muted);stroke-width:1}
+.mline text{font-size:9px;fill:var(--ink)}
+.mline .arrow{fill:var(--berry)}
+.mshape{width:140px;height:140px}
+.mshape polygon,.mshape circle{fill:var(--sky);stroke:var(--line);stroke-width:3}
+.mruler{font-size:3rem}
+.padout{margin:1rem auto .6rem;max-width:280px;height:3.4rem;border:3px solid var(--line);border-radius:16px;background:var(--card);display:flex;align-items:center;justify-content:center;gap:.4rem;font-size:2rem;font-weight:800}
+.padout .unit{font-size:1.1rem;color:var(--muted)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;max-width:300px;margin:0 auto}
+.pk{font-size:1.7rem;padding:.5rem 0}
+.blitzbar{display:flex;justify-content:space-between;font-size:1.4rem;font-weight:800;margin-bottom:.6rem}
+.mchoices{margin-top:1rem}
+
+/* ---------- Klavier ---------- */
+body.wide #app{max-width:1100px;padding-bottom:0;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.pstage{text-align:center;min-height:6rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;margin-bottom:.8rem}
+.ptask{font-size:1.5rem;font-weight:700}
+.ptask b{font-size:2.2rem;color:var(--grape)}
+.pbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem;margin-bottom:.8rem}
+.btn.big{font-size:1.5rem;padding:.8rem 1.4rem}
+.kb{position:sticky;bottom:0;z-index:5;margin-top:auto;padding-bottom:env(safe-area-inset-bottom,0px);display:flex;height:clamp(140px,38vh,340px);user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+.key{position:relative;cursor:pointer}
+.key.white{flex:1;background:#fff;border:2px solid var(--line);border-radius:0 0 12px 12px;margin-right:-2px;box-shadow:inset 0 -6px 0 #dfe6ee;display:flex;align-items:flex-end;justify-content:center}
+.key.black{position:absolute;top:0;height:60%;background:#1B2559;border-radius:0 0 8px 8px;z-index:2;border:2px solid #070B24;display:flex;align-items:flex-end;justify-content:center}
+.kl{font-weight:800;font-size:1rem;color:#1B2559;padding-bottom:.5rem;pointer-events:none;display:flex;flex-direction:column;align-items:center;line-height:1}
+.key.black .kl{color:#fff;font-size:.7rem}
+.kl small{color:var(--berry)}
+.key.down.white,.key.lit.white{background:#cfe5ff;box-shadow:inset 0 -2px 0 #dfe6ee}
+.key.down.black,.key.lit.black{background:#3E9BFF}
+.key.next.white,.key.hintk.white{background:var(--sun)}
+.key.next.black,.key.hintk.black{background:var(--tang)}
+.key.next{animation:pulse 1s ease-in-out infinite}
+.key.good{background:var(--grass)!important}
+.key.bad{background:var(--berry)!important}
+.staff{width:100%;max-width:min(100%,760px);height:auto;max-height:28vh}
+.staff .sl{stroke:var(--ink);stroke-width:1.4}
+.staff .clef{font-size:56px;fill:var(--ink);font-family:"Apple Symbols","Noto Music","Segoe UI Symbol",serif}
+.staff .nh,.rhy .nh{fill:var(--ink);stroke:var(--ink);stroke-width:1.6}
+.staff .nh.open,.rhy .nh.open{fill:var(--card)}
+.staff .stem,.rhy .stem{stroke:var(--ink);stroke-width:1.6}
+.staff .flag,.rhy .flag{fill:none;stroke:var(--ink);stroke-width:2}
+.staff .acc{font-size:16px;fill:var(--ink)}
+.staff .dot{fill:var(--ink)}
+.staff .cur{fill:var(--grape);stroke:var(--grape)} .staff .nh.open.cur{fill:#e6dbff}
+.staff .past{opacity:.35}
+.rhy{width:100%;max-width:420px}
+.rhy .sl{stroke:var(--muted);stroke-width:1}
+.rhy .perfect{fill:var(--grass);stroke:var(--grass)} .rhy .good{fill:var(--sun);stroke:var(--sun)} .rhy .miss{fill:var(--berry);stroke:var(--berry)}
+.drum{font-size:4rem;width:8rem;height:8rem;border-radius:50%;border:4px solid var(--line);background:var(--sun);box-shadow:0 6px 0 var(--line);cursor:pointer;touch-action:manipulation}
+.progress{width:100%;max-width:520px;height:12px;border:2px solid var(--line);border-radius:999px;background:var(--soft);overflow:hidden}
+.progress span{display:block;height:100%;width:0;background:var(--grass);transition:width .2s}
+.lane{margin-top:auto;position:relative;height:clamp(160px,36vh,380px);background:linear-gradient(var(--soft),var(--card));border:2px solid var(--line);border-bottom:none;border-radius:14px 14px 0 0;overflow:hidden}
+.hitline{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--berry);z-index:2}
+.fnote{position:absolute;top:0;border-radius:8px;background:var(--sky);border:2px solid var(--line);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;will-change:transform}
+.fnote.blk{background:var(--grape)}
+.fnote.perfect{background:var(--grass)} .fnote.good{background:var(--sun)} .fnote.miss{background:var(--berry);opacity:.6}
+.lanehint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;font-weight:700;color:var(--muted);z-index:3;pointer-events:none}
+.rotate{text-align:center;padding:2rem 1rem}
+.rotate .big{font-size:4rem}
+
+/* ---------- Eltern: Reiter und Einmaleins-Tafel ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.4rem}
+.kpis.three{grid-template-columns:repeat(3,1fr)}
+.mtable{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;max-width:420px}
+.mt{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;border-radius:4px;color:#1B2559}
+.mt.head{background:none;color:var(--muted)}
+.mt.none{background:var(--soft);color:var(--muted)} .mt.good{background:#7ed6a0} .mt.mid{background:#ffd27a} .mt.bad{background:#ff8fab}
+.lg-good{color:#7ed6a0} .lg-mid{color:#ffd27a} .lg-bad{color:#ff8fab} .lg-none{color:var(--soft)}
+
+.lane + .kb{margin-top:0}
+#sw{width:100%;display:flex;justify-content:center}

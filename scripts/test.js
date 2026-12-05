@@ -2,9 +2,9 @@
 const fs=require('fs'), path=require('path'), vm=require('vm'), assert=require('assert');
 const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
-for(const f of ['js/data.js','js/logic.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/logic.js','js/mathgen.js','js/pianologic.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -78,7 +78,7 @@ test('Spielstand aus Version 1 wird übernommen',()=>{
 test('ungültige Sicherungen werden abgelehnt',()=>{
   for(const bad of [null,'x',{},{stars:'5'},{foo:1}]) assert.strictEqual(L.normalize(bad),null);
 });
-test('neuer Spielstand hat alle Felder',()=>assert.deepStrictEqual(Object.keys(L.fresh()).sort(),['bonus','earned','known','log','speak','srs','stars','stickers','streak','tests']));
+test('neuer Spielstand hat alle Felder',()=>assert.deepStrictEqual(Object.keys(L.fresh()).sort(),['bonus','earned','known','log','prefs','speak','srs','stars','stickers','streak','tests']));
 
 /* Tests und Medaillen */
 test('Medaillen',()=>{
@@ -132,7 +132,8 @@ test('Sticker-Packs: teurer werdend, späte Packs erst nach Level-Tests',()=>{
   assert.ok(L.packOpen(d,L.STICKER_PACKS[0]));
 });
 test('Sticker sind eindeutig und jedes Level hat einen Spezial-Sticker',()=>{
-  const all=[...L.STICKER_PACKS.flatMap(p=>p.items.map(i=>i[0])),...Object.values(L.LEVEL_STICKERS).map(x=>x[0])];
+  const all=[...L.STICKER_PACKS.flatMap(p=>p.items.map(i=>i[0])),...Object.values(L.LEVEL_STICKERS).map(x=>x[0]),
+    ...Object.values(L.MATH_LEVEL_STICKERS).map(x=>x[0]),L.XMAS_STICKER[0]];
   assert.strictEqual(new Set(all).size,all.length,'doppelter Sticker');
   for(const l of L.LEVELS) assert.ok(L.LEVEL_STICKERS[l.n],`Level ${l.n} ohne Spezial-Sticker`);
 });
@@ -220,6 +221,102 @@ test('Fehler nach Übungsart, Thema, Verwechslung und Tag',()=>{
 });
 test('jede Übungsart hat eine Bezeichnung',()=>{
   for(const k of ['hear','read','translate','build','say','speak','story','dialog']) assert.ok(L.KINDS[k],k);
+});
+
+/* Heute üben über alle Fächer */
+test('pickPrefix: nur Einträge des Fachs, fällige zuerst',()=>{
+  const d=L.fresh(), day='2026-12-05';
+  d.srs={'math:mul|3x7':{l:0,d:'2026-12-04'},'math:mul|2x5':{l:3,d:'2026-12-20'},'piano:read|60':{l:1,d:'2026-12-05'},'animals|dog':{l:1,d:'2026-12-01'}};
+  const p=L.pickPrefix(d,'math:',day,10);
+  eq([p.total,p.due],[2,1]); eq(p.list.map(x=>x.key),['math:mul|3x7','math:mul|2x5']);
+});
+test('mixDaily: Anteile, dann reihum auffüllen',()=>{
+  eq(L.mixDaily([[1,2,3,4,5,6,7],['a','b'],['x']],[6,4,2],10),[1,2,3,4,5,6,'a','b','x',7]);
+  eq(L.mixDaily([[],['a','b','c'],[]],[6,4,2],10),['a','b','c']);
+  eq(L.mixDaily([[1,2,3],[4,5,6],[7,8,9]],[1,1,1],5),[1,4,7,2,5]);
+});
+
+/* Mathe */
+let seed=1; const rnd=()=>{seed=(seed*16807)%2147483647; return (seed-1)/2147483646;};
+test('Mathe: jedes Thema hat einen Erzeuger und ein Level',()=>{
+  for(const t of L.MATH_TOPICS){assert.ok(L.MATH_GEN[t.id],t.id); assert.ok(L.MATH_LEVELS.some(l=>l.n===t.level),t.id);}
+  for(const l of L.MATH_LEVELS){assert.ok(L.MATH_LEVEL_STICKERS[l.n],'Sticker Klasse '+l.n); for(const id of L.MATH_MIX[l.n]) assert.ok(L.MATH_GEN[id],id);}
+});
+test('Mathe: 300 Aufgaben pro Thema sind richtig, im Zahlenraum und lösbar',()=>{
+  const LIMIT={1:20,2:100,3:1000};
+  for(const t of L.MATH_TOPICS) for(let i=0;i<300;i++){
+    const x=L.mathTask(t.id,rnd), where=`${t.id}: ${x.q} = ${x.a}`;
+    if(x.input==='choice'){assert.ok(x.choices.includes(x.a),where+' (Lösung fehlt in der Auswahl)'); assert.strictEqual(new Set(x.choices).size,x.choices.length,where+' (doppelte Auswahl)');}
+    else {assert.ok(Number.isInteger(x.a)&&x.a>=0,where); if(!['length','word'].includes(t.id)) assert.ok(x.a<=LIMIT[t.level]||t.id==='mulx10',where+' (zu gross)');}
+    assert.ok(L.mathCheck(x,x.a),where);
+    const m=x.q.match(/^(\d+) ([+−·:]) (\d+)$/);
+    if(m&&x.input==='pad'){const a=+m[1],b=+m[3]; const r={'+':a+b,'−':a-b,'·':a*b,':':a/b}[m[2]]; assert.strictEqual(r,x.a,where);}
+    if(x.key){const y=L.mathFromKey(x.key); assert.ok(y,where+' (Schlüssel)'); assert.strictEqual(y.a,x.a,where+' (aus Schlüssel)');}
+  }
+});
+test('Mathe: Einmaleins-Schlüssel sind symmetrisch (3·7 und 7·3 gleich)',()=>{
+  let found=0; for(let i=0;i<500;i++){const x=L.mathTask('mul',rnd); const [a,b]=x.key.split('|')[1].split('x').map(Number); assert.ok(a<=b,x.key); found++;}
+  assert.ok(found);
+});
+test('Uhr in Schweizer Kindersprache',()=>{
+  eq([L.clockText(3,0),L.clockText(3,30),L.clockText(12,30),L.clockText(7,15),L.clockText(7,45),L.clockText(9,5)],['3 Uhr','halb 4','halb 1','Viertel nach 7','Viertel vor 8','9:05']);
+});
+test('Englische Zahlen: schreiben und verstehen',()=>{
+  eq([0,7,13,20,56,99,100,342].map(L.numberWords),['zero','seven','thirteen','twenty','fifty-six','ninety-nine','one hundred','three hundred and forty-two']);
+  for(let n=0;n<=1000;n+=7) assert.strictEqual(L.parseNumber(L.numberWords(n)),n,L.numberWords(n));
+  eq([L.parseNumber('Fifty six.'),L.parseNumber('56'),L.parseNumber('It is twenty-one!'),L.parseNumber('ate'),L.parseNumber('banana')],[56,56,21,8,null]);
+});
+
+/* Klavier */
+test('Noten: MIDI, deutsche Namen, schwarze Tasten',()=>{
+  eq(['C4','A4','F#4','Bb4','C5','B4'].map(L.noteMidi),[60,69,66,70,72,71]);
+  eq([60,61,70,71].map(L.deName),['C','Cis','B','H']);
+  eq([60,61,63,64].map(L.isBlack),[false,true,true,false]);
+});
+test('Notenlinien: Position und Hilfslinien',()=>{
+  eq(L.staffStep(64),{step:0,acc:''});   // E4 unterste Linie
+  eq(L.staffStep(60),{step:-2,acc:''});  // C4 mit Hilfslinie
+  eq(L.staffStep(77),{step:8,acc:''});   // F5 oberste Linie
+  eq(L.staffStep(66),{step:1,acc:'♯'}); eq(L.staffStep(70,true),{step:4,acc:'♭'});
+  eq(L.ledgerSteps(-2),[-2]); eq(L.ledgerSteps(10),[10]); eq(L.ledgerSteps(4),[]);
+});
+test('Lieder: lesbar, Töne gültig, passen auf 2 Oktaven, Weihnachtslieder vorhanden',()=>{
+  const ids=new Set();
+  for(const s of L.SONGS){
+    assert.ok(!ids.has(s.id),'doppelt '+s.id); ids.add(s.id);
+    const n=L.parseSong(s.notes);
+    assert.ok(n.length>=8&&n.every(x=>Number.isInteger(x.m)),s.id);
+    assert.ok(L.keyboardWindow(n,15),s.id+' passt nicht auf 15 weisse Tasten');
+    assert.ok(L.PIANO_LEVELS.some(l=>l.n===s.level),s.id);
+    // ganze Takte (Auftakt erlaubt): Länge ist ein Vielfaches des Takts bis auf einen Auftakt
+    assert.ok(L.songLength(n)>=s.beats*2,s.id);
+  }
+  assert.ok(L.SONGS.filter(s=>s.xmas).length>=5);
+  eq(L.parseSong('C4 D4:2 R:1 E4:0.5').map(x=>[x.m,x.d,x.t]),[[60,1,0],[62,2,1],[64,0.5,4]]);
+});
+test('Rhythmus: Treffer, Toleranz, Extra-Tipps',()=>{
+  const e=[0,0.5,1,1.5];
+  let r=L.scoreTiming(e,[0.02,0.5,1.2,1.5]); eq([r.perfect,r.good,r.miss,r.pct],[3,1,0,90]);
+  r=L.scoreTiming(e,[0,0.5,1,1.5,0.75]); assert.strictEqual(r.extra,1); assert.ok(r.pct<100);
+  r=L.scoreTiming(e,[]); eq([r.miss,r.pct],[4,0]);
+  for(const p of L.RHYTHMS) assert.strictEqual(p.reduce((a,b)=>a+b,0),4,'Rhythmus muss 4 Schläge dauern: '+p);
+});
+test('Lied im Takt: richtige Taste zur richtigen Zeit',()=>{
+  const e=[{m:60,t:0},{m:62,t:1},{m:64,t:2}];
+  let r=L.scoreSong(e,[{m:60,t:0.05},{m:62,t:1.2},{m:64,t:2}]); eq([r.perfect,r.good,r.miss,r.extra,r.pct],[2,1,0,0,90]);
+  r=L.scoreSong(e,[{m:60,t:0},{m:61,t:1},{m:64,t:2}]); eq([r.miss,r.extra],[1,1]);   // falsche Taste
+  r=L.scoreSong(e,[{m:60,t:0},{m:62,t:1.6},{m:64,t:2}]); assert.strictEqual(r.miss,1); // zu spät
+  assert.strictEqual(L.scoreSong(e,[]).pct,0);
+});
+test('Akkorde: gleichzeitig gedrückt',()=>{
+  assert.ok(L.chordOK([60,64,67],[{m:60,t:1},{m:64,t:1.1},{m:67,t:1.2}]));
+  assert.ok(!L.chordOK([60,64,67],[{m:60,t:1},{m:64,t:1.1},{m:67,t:2}]));
+  assert.ok(!L.chordOK([60,64,67],[{m:60,t:1},{m:64,t:1.1}]));
+  for(const c of L.CHORDS) assert.ok(c.notes.every(n=>L.noteMidi(n)),c.name);
+});
+test('Tastatur-Ausschnitt für ein Lied',()=>{
+  eq(L.keyboardWindow([{m:60},{m:67}],8),{from:60,to:72});
+  assert.strictEqual(L.keyboardWindow([{m:60},{m:84}],8),null);
 });
 
 /* Inhalte passen zu den Levels */

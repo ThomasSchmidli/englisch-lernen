@@ -1,8 +1,10 @@
 /* Offline-Betrieb: eigene Dateien zuerst aus dem Netz (damit Updates sofort ankommen),
    ohne Internet aus dem Zwischenspeicher. */
-const CACHE='englisch-lernen-v16';
+const CACHE='englisch-lernen-v17';
 const LIBS='englisch-lernen-libs'; // Spracherkennung von cdn.jsdelivr.net (feste Version)
-const FILES=['./','index.html','css/style.css','js/data.js','js/logic.js','js/app.js','manifest.webmanifest',
+const FILES=['./','index.html','css/style.css','js/data.js','js/data-math.js','js/data-piano.js','js/logic.js',
+  'js/mathgen.js','js/pianologic.js','js/app.js','js/math.js','js/piano.js','js/main.js','manifest.webmanifest',
+  'audio/piano/C4.mp3','audio/piano/Ds4.mp3','audio/piano/Fs4.mp3','audio/piano/A4.mp3','audio/piano/C5.mp3','audio/piano/Ds5.mp3','audio/piano/Fs5.mp3','audio/piano/A5.mp3','audio/piano/C6.mp3',
   'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','icons/favicon.png',
   'fonts/baloo2-latin.woff2'];
 

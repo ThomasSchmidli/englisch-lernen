@@ -1,7 +1,7 @@
 {
-  "name": "Englisch lernen",
-  "short_name": "Englisch",
-  "description": "Englisch lernen mit Bildern, Hören, Spielen und Sprechen.",
+  "name": "Lern-App",
+  "short_name": "Lernen",
+  "description": "Englisch, Mathe und Klavier lernen mit Bildern, Hören, Spielen und Sprechen.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

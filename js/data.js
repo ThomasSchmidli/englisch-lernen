@@ -17,7 +17,9 @@ const STICKER_PACKS=[
   {name:'Tierfreunde',cost:10,items:[['🦊','Fuchs'],['🐼','Panda'],['🐨','Koala'],['🦔','Igel'],['🐙','Krake'],['🦋','Schmetterling'],['🐢','Schildkröte'],['🦉','Eule']]},
   {name:'Unterwegs',cost:15,items:[['🏎️','Rennauto'],['🚂','Dampflok'],['🛸','Ufo'],['🚤','Schnellboot'],['🛶','Kanu'],['🏍️','Motorrad'],['🪂','Fallschirm'],['🚡','Gondel']]},
   {name:'Leckereien',cost:20,items:[['🍩','Donut'],['🧁','Cupcake'],['🍉','Wassermelone'],['🥨','Brezel'],['🍿','Popcorn'],['🍭','Lolli'],['🥞','Pfannkuchen'],['🍪','Guetzli']]},
+  {name:'Zahlenwelt',cost:25,items:[['🔢','Zahlen'],['➕','Plus'],['➗','Geteilt'],['🧮','Abakus'],['📐','Geodreieck'],['🎲','Würfel'],['💯','Hundert'],['🔷','Raute']]},
   {name:'Fantasie',cost:30,items:[['🧚','Fee'],['🦖','Dino'],['🧜‍♀️','Meerjungfrau'],['🤖','Roboter'],['👽','Ausserirdischer'],['🧙','Zauberer'],['🐲','Drache'],['👻','Gespenst']]},
+  {name:'Musik',cost:35,items:[['🎵','Note'],['🎶','Noten'],['🎼','Notenblatt'],['🎹','Klavier'],['🥁','Trommel'],['🎺','Trompete'],['🪇','Rassel'],['🎧','Kopfhörer']]},
   {name:'Unter Wasser',cost:40,need:4,items:[['🐳','Wal'],['🐬','Delfin'],['🦈','Hai'],['🐠','Tropenfisch'],['🪼','Qualle'],['🦭','Robbe'],['🐚','Muschel'],['🦑','Tintenfisch']]},
   {name:'Sport',cost:50,need:5,items:[['🏄','Surfen'],['🧗','Klettern'],['🤸','Turnen'],['🏇','Reiten'],['🛹','Skateboard'],['🥋','Judo'],['🏹','Bogenschiessen'],['🥇','Goldmedaille']]},
   {name:'Weltraum',cost:60,need:6,items:[['🌠','Sternschnuppe'],['🌌','Milchstrasse'],['🪐','Saturn'],['🛰️','Satellit'],['☄️','Komet'],['🌑','Neumond'],['🔭','Teleskop'],['🧑‍🚀','Astronautin']]},
@@ -25,6 +27,9 @@ const STICKER_PACKS=[
 ];
 const LEVEL_STICKERS={1:['🦄','Einhorn'],2:['🌈','Regenbogen'],3:['🐉','Glücksdrache'],4:['👑','Krone'],
   5:['🦚','Pfau'],6:['🗽','Freiheitsstatue'],7:['🏰','Schloss']};
+/* Spezial-Sticker für Mathe (bestandener Klassen-Test) und Klavier (alle Weihnachtslieder gespielt) */
+const MATH_LEVEL_STICKERS={1:['🐣','Küken'],2:['🧠','Kluger Kopf'],3:['🚀','Rakete']};
+const XMAS_STICKER=['🎅','Samichlaus'];
 const NUM_EN=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
 const NUM_DE=['eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn','zwanzig'];
 const W=(en,de,e)=>({en,de,e});

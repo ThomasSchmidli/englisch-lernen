@@ -1,20 +1,22 @@
-# Englisch lernen
+# Lern-App (Englisch, Mathe, Klavier)
 
-Kleine Lern-App für Kinder, die mit Englisch beginnen: Wörter und einfache Sätze
-in 4 Levels mit Bildern, Sprachausgabe (auch langsam 🐢), Hör-Quiz, Memory, Satz bauen,
-Sprechübungen (mit «Hör dich selbst» und Rückmeldung pro Wort), Gesprächen mit freien Antworten
-und kurzen Bildergeschichten zum Hören, Vorlesen und mit Verständnisfragen. Tests pro Thema und pro Level vergeben Medaillen,
-mit Sternen lassen sich Sticker fürs Album freischalten.
-«Heute üben» mischt fällige Wiederholungen aus allen Themen (1, 2, 4, 7, 14 Tage)
-mit neuen Wörtern und zählt die Tage hintereinander.
+Lern-App für Kinder der 1. bis 3. Klasse, auf iPad und Handy:
 
-Die App lässt sich auf Tablet und Handy installieren (Safari: «Teilen» → «Zum
-Home-Bildschirm») und läuft danach auch ohne Internet.
+- **Englisch:** Wörter und Sätze in 7 Levels mit Bildern, Sprachausgabe (auch langsam 🐢), Hör-Quiz, Memory,
+  Satz bauen, Sprechübungen (Erkennung auf dem Gerät, «Hör dich selbst», Rückmeldung pro Wort), Gespräche mit
+  freien Antworten und Bildergeschichten.
+- **Mathe:** 1. bis 3. Klasse – Zählen, Plus und Minus bis 1000, Einmaleins, Teilen, Geld, Uhr, Längen,
+  Zahlenstrahl, Formen, Sachaufgaben; Üben mit Hilfe, Tests, Blitzrechnen und «Rechne auf Englisch».
+- **Klavier:** Tastatur auf dem Bildschirm mit echtem Klavierklang – Tasten finden, Noten lesen, Rhythmus,
+  Gehör, Akkorde und Lieder (auch Weihnachtslieder) mit Leuchttasten, Noten oder im Takt mit fallenden Noten.
 
-Reine statische Webseite ohne Build-Schritt: `index.html`, `css/style.css`,
-`js/data.js` (Inhalte), `js/logic.js` (reine Logik), `js/app.js` (Anzeige und Ablauf),
-`sw.js` (Offline) und
-`manifest.webmanifest` mit den Icons in `icons/`.
+«Heute üben» wiederholt aus allen Fächern, was fällig ist. Sterne gibt es überall, dafür Sticker im Album.
+Der Eltern-Bereich zeigt pro Fach, wo Fehler passieren (beim Einmaleins als farbige Tafel).
+
+Die App lässt sich installieren (Safari: «Teilen» → «Zum Home-Bildschirm») und läuft danach auch ohne Internet.
+Reine statische Webseite ohne Build-Schritt; Aufbau siehe `CLAUDE.md`.
+
+Klavierklang: Salamander Grand Piano von Alexander Holm, CC BY 3.0 (`audio/piano/LICENSE.txt`).
 
 ## Veröffentlichen mit GitHub Pages
 

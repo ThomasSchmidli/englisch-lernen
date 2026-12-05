@@ -40,14 +40,19 @@ async function playUntilEnd(page,max=60){
   throw new Error('Kein Ende erreicht');
 }
 
-test('Startseite: Levels, Themen, Album, Version',async({page})=>{
+test('Startseite: drei Fächer, Heute üben, Album, Version; Englisch-Seite mit Levels, Themen, Geschichten, Gesprächen',async({page})=>{
   await start(page);
+  await expect(page.locator('.tile.subject')).toHaveCount(3);
+  for(const id of ['english','math','piano']) await expect(page.locator(`.tile.subject[data-go="${id}"]`)).toBeVisible();
+  await expect(page.locator('[data-go="practice"]')).toBeVisible();
+  await page.locator('[data-go="english"]').click();
   const n=await page.evaluate(()=>({levels:LEVELS.length,themes:THEMES.length}));
   await expect(page.locator('h3.sec')).toHaveCount(n.levels+2); // plus Geschichten und Gespräche
   await expect(page.locator('[data-go^="dialogmenu:"]')).toHaveCount(await page.evaluate(()=>DIALOGS.length));
   await expect(page.locator('[data-go^="story:"]')).toHaveCount(await page.evaluate(()=>STORIES.length));
   await expect(page.locator('[data-go^="theme:"]')).toHaveCount(n.themes);
   await expect(page.locator('[data-go^="ltest:"]')).toHaveCount(n.levels);
+  await page.locator('.top [data-go="home"]').click();
   await expect(page.locator('[data-go="album"]')).toBeVisible();
   await expect(page.locator('.ver')).toContainText('Version');
 });
@@ -166,6 +171,7 @@ const fakeHearing=page=>page.evaluate(()=>{
 test('Gespräch: freie Antworten, Figur verwendet den Namen, unpassende Antwort, Ergebnis',async({page})=>{
   await start(page);
   await fakeHearing(page);
+  await page.locator('[data-go="english"]').click();
   await page.locator('[data-go="dialogmenu:hello"]').click();
   await page.locator('[data-go="dialog:hello"]').click();
   await expect(page.locator('.bub.them').first()).toContainText("What's your name?");
@@ -225,6 +231,7 @@ test('Geschichte selbst vorlesen und Wort-Rückmeldung beim Sprechen',async({pag
 
 test('Geschichte lesen und Fragen beantworten',async({page})=>{
   await start(page);
+  await page.locator('[data-go="english"]').click();
   await page.locator('[data-go="story:zoo-day:0"]').click();
   await expect(page.locator('.stage .word')).toContainText('This is Tom');
   await page.locator('#showde').click();
@@ -254,6 +261,7 @@ test('Heute üben: ohne Gelerntes ein Hinweis',async({page})=>{
 test('Gespräch als Profi: Hilfe erst nach dem ersten Fehlversuch',async({page})=>{
   await start(page);
   await fakeHearing(page);
+  await page.locator('[data-go="english"]').click();
   await page.locator('[data-go="dialogmenu:favourites"]').click();
   await page.locator('[data-go="dialog:favourites:pro"]').click();
   await expect(page.locator('.turn .tip')).toBeHidden();
@@ -271,7 +279,7 @@ test('Gespräch als Profi: Hilfe erst nach dem ersten Fehlversuch',async({page})
 
 test('Heute üben läuft durch und zählt die Serie',async({page})=>{
   await start(page,{stars:0,known:{animals:['dog','cat','cow','pig','fish','bird'],colors:['red','blue']}});
-  await expect(page.locator('[data-go="practice"]')).toContainText('8 gelernte');
+  await expect(page.locator('[data-go="practice"]')).toContainText('8 Aufgaben warten');
   await page.locator('[data-go="practice"]').click();
   await expect(page.locator('.dots span')).toHaveCount(8);
   await playUntilEnd(page);
@@ -373,7 +381,7 @@ test('Für Eltern: Fehler nach Übungsart, Thema und Verwechslung, dann gezielt 
   await expect(page.locator('.kpi').nth(3)).toContainText('0 %');
   await expect(page.locator('.erow').first()).toContainText('100 %');
   await expect(page.locator('.erow',{hasText:'Tiere'})).toContainText('10 von 10');
-  await expect(page.locator('.hard li').first()).toContainText('gewählt');
+  await expect(page.locator('.hard li',{hasText:'gewählt'}).first()).toBeVisible(); // Reihenfolge zufällig (auch Sprech-Aufgaben)
   await expect(page.locator('.hardtbl tbody tr')).toHaveCount(10);
   await expect(page.locator('.days .dwr').last()).toHaveAttribute('style',/height: ?100%/);
   // gezielt üben

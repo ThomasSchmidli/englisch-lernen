@@ -1,0 +1,3 @@
+Klavierklang: Salamander Grand Piano V3 von Alexander Holm
+Lizenz: Creative Commons Attribution 3.0 (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/
+Quelle der MP3-Auszüge: Tone.js (https://tonejs.github.io/audio/salamander/)

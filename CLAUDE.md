@@ -1,12 +1,16 @@
 # Hinweise für Claude Code
 
-- Projekt: Englisch-Lern-App für ein 8-jähriges Kind. Bedienung auf Deutsch, Inhalte auf Englisch.
+- Projekt: Lern-App für ein Kind (1. bis 3. Klasse) mit drei Fächern: Englisch, Mathe, Klavier (auf dem Bildschirm, kein echtes Instrument).
+  Bedienung auf Deutsch, Englisch-Inhalte auf Englisch. Läuft auf iPad und Handy. Repository und Adresse heissen weiterhin `englisch-lernen`.
 - Schweizer Schreibweise: «ss» statt «ß», Schweizer Wörter (Glace, Velo, Kappe).
 - Keine Frameworks, kein Build-Schritt. Reines HTML/CSS/JavaScript, damit GitHub Pages die Dateien direkt ausliefert.
-- Dateien:
-  - `js/data.js`: Inhalte (Levels, Themen, Wörter, Sätze)
-  - `js/logic.js`: reine Logik ohne Anzeige (Datum, Spielstand-Format, Wiederholung, Serie, Sprachvergleich, Test-Auswertung) – wird von `scripts/test.js` geprüft
-  - `js/app.js`: Anzeige und Ablauf (Spiele, Tests, Sprechen, Eltern-Bereich)
+- Dateien (Reihenfolge in index.html wichtig; js/main.js startet die App als letzte Datei):
+  - Inhalte: `js/data.js` (Englisch, Sticker), `js/data-math.js` (Mathe-Klassen und Themen), `js/data-piano.js` (Klavier-Levels, Übungen, Lieder, Rhythmen, Akkorde)
+  - Reine Logik ohne Anzeige, geprüft von `scripts/test.js`: `js/logic.js` (Spielstand, Wiederholung, Sprachvergleich, Auswertung, «Heute üben»),
+    `js/mathgen.js` (Mathe-Aufgaben erzeugen und prüfen, englische Zahlwörter), `js/pianologic.js` (Noten, Notenlinien, Lieder, Rhythmus- und Lied-Bewertung)
+  - Anzeige: `js/app.js` (Grundgerüst, Englisch, Tests, Sprechen, Eltern-Bereich), `js/math.js`, `js/piano.js`
+  - Fächer melden sich in `js/app.js` an: `SUBJECTS` (Kachel), `ROUTES` (Seiten), `PRACTICE_SOURCES` («Heute üben»),
+    `PARENT_TABS` (Reiter im Eltern-Bereich), `CLEANUP` (beim Seitenwechsel), `EXTRA_END` (Hinweise auf dem Ergebnis-Bildschirm).
 - Inhalte:
   - Levels: `LEVELS=[{n, icon, name, sub}]` (zurzeit 1–7), jedes Thema, jede Geschichte und jedes Gespräch hat `level`
   - Wort-Thema: `{id, level, kind:'words', name, icon, color, items:[W(en, de, emoji)]}` (Farben: `c`, Zahlen: `n`, kurzer Text wie «Mo»: `t`)
@@ -28,12 +32,24 @@
     `streak` (`{n, last}`), `bonus` (Datum der letzten Extra-Sterne), `tests` (`'theme:id'`/`'level:n'` → `{best, last, date}`),
     `stickers` (freigeschaltete Emojis), `earned` (alle je verdienten Sterne; `stars` ist der Rest nach Sticker-Käufen),
     `speak` (`{n, ok}`: Sprechversuche und davon erkannt),
-    `log` (letzte 500 Antworten `{d, t, e, k, ok, a}` für die Fehler-Auswertung: Übungsart k, gewählte/gehörte Antwort a).
+    `log` (letzte 500 Antworten `{d, t, e, k, ok, a}` für die Fehler-Auswertung: Übungsart k, gewählte/gehörte Antwort a;
+    t mit `math:`/`piano:`/`song:` gehört zu Mathe bzw. Klavier, siehe `subjectOf`), `prefs` (Einstellungen wie Klavier-Aufnahme und Tempo).
 - Jede Bewertung mit Übungsart und Antwort aufrufen: `grade(tid, en, ok, kind, antwort)`; Geschichten/Gespräche über `logAnswer`.
   Auswertung in `errorStats`/`lastMistake` (js/logic.js), Anzeige in `overviewHTML()`; «Gezielt üben» ist `practice:hard`.
+- Mathe: Themen in `MATH_TOPICS` (id, level = Klasse), Erzeuger in `MATH_GEN` (js/mathgen.js). Aufgaben mit Schlüssel (Plus/Minus bis 20,
+  Einmaleins, Teilen, Verdoppeln) kommen in die Wiederholung als `srs['math:<Schlüssel>']`, Einmaleins symmetrisch (`mul|3x7`).
+  Formen: Üben (2 Versuche, 💡 Hilfe), Test (`tests['math:<id>']`), Klassen-Test (`tests['mathlevel:n']`, Sticker), Blitzrechnen (`tests['blitz:n']`), Rechne auf Englisch.
+  Eltern-Reiter zeigt die Einmaleins-Tafel. `scripts/test.js` prüft 300 Aufgaben pro Thema auf richtige Lösung und Zahlenraum.
+- Klavier: Bildschirm-Tastatur (`attachKeyboard`, mehrere Finger), Klang aus `audio/piano/` (Salamander Grand Piano, CC BY 3.0, Quelle in LICENSE.txt),
+  Töne dazwischen per Tonhöhe der Nachbaraufnahme. Noten als MIDI-Zahlen, Anzeige deutsch (C D E F G A H, B = Bb).
+  Lieder in `SONGS` («C4:1 D4:2 R:1», Schläge), nur gemeinfreie Melodien; `xmas:true` für Weihnachtslieder (alle gespielt → Sticker `XMAS_STICKER`).
+  Modi: Leuchttasten, Noten (beide warten), Im Takt (fallende Noten, `scoreSong`); Ergebnis `tests['song:<id>:<modus>']`.
+  Zeit immer über `pnow()`/`ctxAt()` (die Bedienungs-Tests ersetzen `pnow`, weil die Audio-Uhr in Playwright stillsteht).
+  Klavierseiten nutzen die volle Breite (`pianoPage`), die Tastatur steht unten; passt ein Lied nicht, kommt der Hinweis «Gerät drehen».
 - Tests: pro Thema 10, pro Level 12 Aufgaben (hören → Bild, Bild → Wort, Deutsch → Englisch, Satz bauen, selbst sagen), ein Versuch pro Aufgabe (sagen: zwei).
   «Sag es auf Englisch» (`sayStep`) nur, wenn die App zuhören kann (`canSpeak()`); auch in «Heute üben» für Einträge ab Stufe 2.
-- «Heute üben» nimmt nur bereits gelernte Einträge (`known`), fällige zuerst (`practicePick` in js/logic.js).
+- «Heute üben» mischt alle Fächer (`mixDaily`: Englisch bis 6, Mathe bis 4, Klavier bis 2, Lücken auffüllen). Englisch nur bereits
+  gelernte Einträge (`practicePick`), Mathe und Klavier aus der Wiederholung (`pickPrefix`).
   Geht das Mikrofon nicht, zählt die Aufgabe nicht (`onDone(null)`).
   Medaillen ab 50/75/90 %, bestanden ab 75 % (`testResult` in js/logic.js).
 - Sprechen: die App hört zu mit Erkennung auf dem Gerät (Whisper über Transformers.js, `ASR_LIB`/`ASR_MODEL` in `js/app.js`), sonst Eltern-Check.
@@ -49,7 +65,8 @@
 - Tests (laufen alle auch als GitHub Action):
   - `node scripts/check.js`: Inhalte und Offline-Dateiliste
   - `node scripts/test.js`: Logik aus `js/logic.js`
-  - `npx playwright test`: Bedienung (`tests/app.spec.js`), schlägt bei jedem JavaScript-Fehler auf der Seite fehl.
+  - `npx playwright test`: Bedienung (`tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
+    schlägt bei jedem JavaScript-Fehler auf der Seite fehl.
     Einmalig vorher: `npm install` und `npx playwright install chromium`. Pakete nur für Tests, die App selbst braucht keine.
 - Lokal ansehen: `node scripts/serve.js` und http://localhost:8000 öffnen.
 - Nach Änderungen: alle Tests laufen lassen, dann committen und auf `main` pushen.
