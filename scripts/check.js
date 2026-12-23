@@ -69,6 +69,10 @@ for(const f of files.match(/'[^']+'/g)||[]){
   if(!fs.existsSync(path.join(root,p))) err(`sw.js: Datei «${p}» aus FILES gibt es nicht`);
 }
 
+// umgekehrt: alles, was index.html lädt, muss offline da sein
+for(const m of fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g))
+  if(!files.includes(`'${m[1]}'`)) err(`sw.js: «${m[1]}» fehlt in FILES`);
+
 if(errors.length){console.error(errors.map(e=>'✗ '+e).join('\n')); process.exit(1);}
 const n=THEMES.reduce((a,t)=>a+t.items.length,0);
 console.log(`✓ ${THEMES.length} Themen, ${n} Einträge, ${STORIES.length} Geschichten, ${DIALOGS.length} Gespräche, alles in Ordnung`);

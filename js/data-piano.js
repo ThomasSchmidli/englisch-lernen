@@ -18,6 +18,7 @@ const PIANO_ACTS=[
   {id:'name',level:3,icon:'🔤',name:'Noten benennen',sub:'Welche Note ist das? C, D, E, F oder G'},
   {id:'read',level:3,icon:'🎼',name:'Note → Taste',sub:'Note sehen, Taste drücken (C bis G)'},
   {id:'read2',level:3,icon:'📖',name:'Note → Taste 2',sub:'Alle Noten von C4 bis A5'},
+  {id:'readb',level:3,icon:'🫲',name:'Bassschlüssel',sub:'Noten für die linke Hand (C3 bis C4)'},
   {id:'rhythm',level:4,icon:'🥁',name:'Rhythmus klopfen',sub:'Hören, dann im Takt tippen'},
   {id:'echo',level:5,icon:'🦜',name:'Nachspielen',sub:'Hör zu und spiel die Töne nach'},
   {id:'chord',level:5,icon:'🎶',name:'Akkorde',sub:'Drei Tasten gleichzeitig'}

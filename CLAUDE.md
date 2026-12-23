@@ -1,14 +1,17 @@
 # Hinweise für Claude Code
 
-- Projekt: Lern-App für ein Kind (1. bis 3. Klasse) mit drei Fächern: Englisch, Mathe, Klavier (auf dem Bildschirm, kein echtes Instrument).
+- Projekt: Lern-App für ein Kind (1. bis 3. Klasse) mit drei Fächern: Englisch, Mathe, Klavier (auf dem Bildschirm oder auf dem
+  echten E-Piano Yamaha P-145BT; Klavier hat auch einen Kurs für Erwachsene).
   Bedienung auf Deutsch, Englisch-Inhalte auf Englisch. Läuft auf iPad und Handy. Repository und Adresse heissen weiterhin `englisch-lernen`.
 - Schweizer Schreibweise: «ss» statt «ß», Schweizer Wörter (Glace, Velo, Kappe).
 - Keine Frameworks, kein Build-Schritt. Reines HTML/CSS/JavaScript, damit GitHub Pages die Dateien direkt ausliefert.
 - Dateien (Reihenfolge in index.html wichtig; js/main.js startet die App als letzte Datei):
-  - Inhalte: `js/data.js` (Englisch, Sticker), `js/data-math.js` (Mathe-Klassen und Themen), `js/data-piano.js` (Klavier-Levels, Übungen, Lieder, Rhythmen, Akkorde)
+  - Inhalte: `js/data.js` (Englisch, Sticker), `js/data-math.js` (Mathe-Klassen und Themen), `js/data-piano.js` (Klavier-Levels, Übungen, Lieder, Rhythmen, Akkorde),
+    `js/data-course.js` (Stücke mit beiden Händen, Kurs für Erwachsene, Spickzettel P-145BT)
   - Reine Logik ohne Anzeige, geprüft von `scripts/test.js`: `js/logic.js` (Spielstand, Wiederholung, Sprachvergleich, Auswertung, «Heute üben»),
-    `js/mathgen.js` (Mathe-Aufgaben erzeugen und prüfen, englische Zahlwörter), `js/pianologic.js` (Noten, Notenlinien, Lieder, Rhythmus- und Lied-Bewertung)
-  - Anzeige: `js/app.js` (Grundgerüst, Englisch, Tests, Sprechen, Eltern-Bereich), `js/math.js`, `js/piano.js`
+    `js/mathgen.js` (Mathe-Aufgaben erzeugen und prüfen, englische Zahlwörter), `js/pianologic.js` (Noten, Notenlinien, Lieder, Rhythmus- und Lied-Bewertung),
+    `js/pitch.js` (Tonerkennung, MIDI-Nachrichten)
+  - Anzeige: `js/app.js` (Grundgerüst, Englisch, Tests, Sprechen, Eltern-Bereich), `js/math.js`, `js/piano-live.js` (echtes Klavier verbinden), `js/piano.js`, `js/piano-course.js`
   - Fächer melden sich in `js/app.js` an: `SUBJECTS` (Kachel mit `color`/`shade`, `pages` für Farbwelt und `body.dataset.subject`,
     `resume`/`resumeName` für «Weiter:» auf der Startseite), `ROUTES` (Seiten), `PRACTICE_SOURCES` («Heute üben»),
     `PARENT_TABS` (Reiter im Eltern-Bereich), `CLEANUP` (beim Seitenwechsel), `EXTRA_END` (Hinweise auf dem Ergebnis-Bildschirm).
@@ -52,6 +55,19 @@
   Übungen beginnen mit wenigen Tönen (C D E) und nehmen weitere dazu. «Anhören» wird während des Lieds zu «Stopp».
   Zeit immer über `pnow()`/`ctxAt()` (die Bedienungs-Tests ersetzen `pnow`, weil die Audio-Uhr in Playwright stillsteht).
   Klavierseiten nutzen die volle Breite (`pianoPage`), die Tastatur steht unten; passt ein Lied nicht, kommt der Hinweis «Gerät drehen».
+- Echtes Klavier (`js/piano-live.js`): Safari kann kein Web-MIDI, und Bluetooth überträgt beim P-145BT nur Ton zum Klavier. Darum hört die App
+  über das Mikrofon zu (oder über den USB-Ton des Klaviers); MIDI, wo es der Browser kann. Jede Tastatur (`attachKeyboard`) bekommt die Töne über
+  `LIVE.kb` und verhält sich wie beim Tippen, nur ohne Klang aus der App. Neue Übungen sollen `kb.expect([Töne])` setzen: Akkorde werden nur
+  gegen erwartete Töne geprüft.
+  - Alles, was die App selbst spielt, muss über `playNote`/`click` laufen (`liveSound` schaltet das Zuhören so lange stumm).
+  - Mikrofon ohne Sprachfilter (echoCancellation usw. aus), nur auf Klavier-Seiten offen (`ON_GO`), Ton über `js/ear-worklet.js`:
+    mit ScriptProcessor gingen Stücke verloren und ergaben Fehltöne.
+  - Einstellungen pro Gerät in `englisch-lernen-klavier` (`who`, `input`, `dev`).
+- Erwachsene (Umschalter auf der Klavier-Startseite) haben einen eigenen Spielstand `englisch-lernen-v1-erwachsen`; `useProfile` wechselt ihn nur
+  auf Klavier-Seiten. Die Sicherung im Eltern-Bereich enthält ihn unter `grown`.
+- Stücke: `PIECES` (`r`/`l` mit Akkorden «C4+E4» und Fingersatz «/135», `up` Auftakt, `kid:true` auch für Kinder), beide Hände müssen gleich lang
+  sein (prüft `scripts/test.js`). Ergebnis `tests['piece:<id>:<r|l|b>']`, Tempo in `prefs.flow`. Kurs in `COURSE`.
+  Funktionen im Spickzettel nur nach der Yamaha-Anleitung.
 - Tests: pro Thema 10, pro Level 12 Aufgaben (hören → Bild, Bild → Wort, Deutsch → Englisch, Satz bauen, selbst sagen), ein Versuch pro Aufgabe (sagen: zwei).
   «Sag es auf Englisch» (`sayStep`) nur, wenn die App zuhören kann (`canSpeak()`); auch in «Heute üben» für Einträge ab Stufe 2.
 - «Heute üben» mischt alle Fächer (`mixDaily`: Englisch bis 6, Mathe bis 4, Klavier bis 2, Lücken auffüllen). Englisch nur bereits
@@ -71,7 +87,7 @@
 - Tests (laufen alle auch als GitHub Action):
   - `node scripts/check.js`: Inhalte und Offline-Dateiliste
   - `node scripts/test.js`: Logik aus `js/logic.js`
-  - `npx playwright test`: Bedienung (`tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
+  - `npx playwright test`: Bedienung (`tests/live.spec.js` echtes Klavier, Kurs, Stücke; `tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
     schlägt bei jedem JavaScript-Fehler auf der Seite fehl.
     Einmalig vorher: `npm install` und `npx playwright install chromium`. Pakete nur für Tests, die App selbst braucht keine.
 - Lokal ansehen: `node scripts/serve.js` und http://localhost:8000 öffnen.

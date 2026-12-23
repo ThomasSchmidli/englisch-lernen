@@ -2,9 +2,9 @@
 const fs=require('fs'), path=require('path'), vm=require('vm'), assert=require('assert');
 const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
-for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/logic.js','js/mathgen.js','js/pianologic.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/logic.js','js/mathgen.js','js/pianologic.js','js/pitch.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -361,6 +361,83 @@ test('jedes Thema gehört zu einem Level, jedes Level hat Themen',()=>{
   for(const t of L.THEMES) assert.ok(ns.includes(t.level),`Thema ${t.id} hat kein gültiges Level`);
   for(const n of ns) assert.ok(L.THEMES.some(t=>t.level===n),`Level ${n} ist leer`);
 });
+
+/* ---------- Echtes Klavier ---------- */
+/* Klavierähnlicher Ton: Obertöne, die verschieden schnell verklingen, dazu leises Rauschen */
+const RATE=48000;
+function synth(events,secs,vol=.2){
+  const y=new Float32Array(Math.round(secs*RATE)); let seed=7; const rnd=()=>(seed=seed*16807%2147483647)/2147483647-.5;
+  for(const {m,t,d=.5} of events){
+    const f=440*Math.pow(2,(m-69)/12), a=Math.round(t*RATE);
+    for(let i=a;i<y.length;i++){const s=(i-a)/RATE; let v=0; if(s>d+.3) break;
+      for(let h=1;h<=8&&f*h<9000;h++) v+=Math.sin(2*Math.PI*f*h*s)*Math.pow(.62,h-1)*Math.exp(-s*(1.2+.5*h));
+      y[i]+=v*vol*Math.min(1,s/.004)*(s>d?Math.exp(-(s-d)*25):1);}
+  }
+  for(let i=0;i<y.length;i++) y[i]+=rnd()*.002;
+  return y;
+}
+function hear(events,secs,expect,rate=RATE,vol){
+  const out=[], l=L.makeListener(rate,x=>out.push(x)); l.expect=expect||null;
+  const y=synth(events,secs,vol); for(let i=0;i<y.length;i+=1024) l.push(y.subarray(i,i+1024));
+  return out;
+}
+test('Zuhören: jeder Ton von C3 bis C6 wird erkannt, mit Zeitpunkt',()=>{
+  for(let m=48;m<=84;m++){const r=hear([{m,t:.4}],1.2); eq(r.map(x=>x.notes),[[m]]); assert.ok(Math.abs(r[0].t-.4)<.04,`${m}: ${r[0].t}`);}
+});
+test('Zuhören: Melodie mit Wiederholungen und nachklingenden Tönen, laut und leise',()=>{
+  const ms=[64,64,65,67,67,65,64,62,60,60,62,64];
+  for(const vol of [.3,.02]) eq(hear(ms.map((m,i)=>({m,t:.4+i*.35,d:i&&ms[i+1]!==m?.5:.25})),5.2,null,RATE,vol).map(x=>x.notes[0]),ms);
+});
+test('Zuhören: gleicher Ton mit Pedal zählt, wenn er erwartet wird',()=>{
+  for(const m of [55,60,67,72]) eq(hear([0,1,2,3].map(k=>({m,t:.4+k*.4,d:1})),2.4,[m]).map(x=>x.notes[0]),[m,m,m,m]);
+  eq(hear([{m:62,t:.4}],1.2,[60]).map(x=>x.notes),[[62]]);   // falscher Ton bleibt falsch
+});
+test('Zuhören: Akkord wird geprüft, falscher Akkord nicht angenommen',()=>{
+  const all=(ms,want)=>[...new Set(hear(ms.map(m=>({m,t:.4,d:1})),1.4,want).flatMap(x=>x.notes))].sort((a,b)=>a-b);
+  eq(all([60,64,67],[60,64,67]),[60,64,67]); eq(all([48,60,64,67],[48,60,64,67]),[48,60,64,67]);
+  assert.ok(!all([60,63,67],[60,64,67]).includes(64)); assert.ok(!all([60,67],[60,64,67]).includes(64));
+});
+test('Zuhören: Stille und Rauschen ergeben keine Töne; stumm während die App spielt',()=>{
+  eq(hear([],3),[]);
+  const out=[], l=L.makeListener(RATE,x=>out.push(x)); l.mute(1);
+  const y=synth([{m:60,t:.4},{m:64,t:1.6}],2.4); for(let i=0;i<y.length;i+=1024) l.push(y.subarray(i,i+1024));
+  eq(out.map(x=>x.notes),[[64]]);
+});
+test('Zuhören: Aussetzer im Audiostrom ergeben keine zusätzlichen Töne',()=>{
+  const y=synth([{m:60,t:.4,d:1.2},{m:64,t:1.9,d:.6}],2.8), out=[], l=L.makeListener(RATE,x=>out.push(x.notes[0]));
+  for(const t of [.8,1.1,1.4]) y.fill(0,Math.round(t*RATE),Math.round(t*RATE)+700);
+  for(let i=0;i<y.length;i+=1024) l.push(y.subarray(i,i+1024));
+  eq(out,[60,64]);
+});
+test('MIDI: Anschlag, Loslassen, anderes',()=>{
+  eq(L.parseMidi([0x90,60,80]),{on:true,m:60,v:80}); eq(L.parseMidi([0x93,60,0]),{on:false,m:60,v:0});
+  eq(L.parseMidi([0x80,60,64]),{on:false,m:60,v:0}); assert.strictEqual(L.parseMidi([0xfe]),null); assert.strictEqual(L.parseMidi([0xb0,64,127]),null);
+});
+const lenOf=s=>s.trim().split(/\s+/).reduce((a,t)=>a+(+(t.split(':')[1]||1)),0);
+for(const p of L.PIECES) test(`Stück «${p.title}»: beide Hände gleich lang, ganze Takte, spielbar`,()=>{
+  const r=p.r||L.SONGS.find(s=>s.id===p.song).notes;
+  assert.ok(Math.abs(lenOf(r)-lenOf(p.l))<1e-9,`${lenOf(r)} / ${lenOf(p.l)}`);
+  const bars=(lenOf(r)-(p.up||0))/p.beats; assert.ok(p.id==='elise'||Math.abs(bars-Math.round(bars))<1e-9,'Takte '+bars);
+  for(const part of [r,p.l]) for(const e of L.parsePart(part)){
+    assert.ok(e.ms.every(m=>m>=36&&m<=96),JSON.stringify(e)); assert.ok(Math.max(...e.ms)-Math.min(...e.ms)<=12);
+    assert.ok(!e.fs.length||e.fs.length===e.ms.length&&e.fs.every(f=>f>=1&&f<=5),JSON.stringify(e));
+  }
+});
+test('Hände verbinden, Fluss',()=>{
+  const st=L.joinHands(L.parsePart('C4/1 D4 E4+G4/13:2'),L.parsePart('C3/5:2 G3:2'));
+  eq(st.map(s=>[s.t,s.ms]),[[0,[48,60]],[1,[62]],[2,[55,64,67]]]);
+  const steps=[0,1,2,3,4].map(t=>({t}));
+  assert.strictEqual(L.flowPct(steps,[0,1,2,3,4],60),100); assert.strictEqual(L.flowPct(steps,[0,2,4,6,8],60),50);
+  assert.strictEqual(L.flowPct(steps.slice(0,3),[0,1,2],60),null);
+});
+test('Kurs und Spickzettel: alle Verweise gibt es',()=>{
+  for(const u of L.COURSE) for(const x of u.items){const [k,id]=x.split(':');
+    assert.ok(k==='info'?L.INFOS[id]:k==='act'?L.PIANO_ACTS.some(a=>a.id===id):L.PIECES.some(p=>p.id===id),x);}
+  const ids=L.PIECES.map(p=>p.id); assert.strictEqual(new Set(ids).size,ids.length);
+  assert.ok(L.PIECES.every(p=>p.kid||L.COURSE.some(u=>u.items.includes('piece:'+p.id))));
+  assert.ok(!/ß/.test(JSON.stringify([L.PIECES,L.COURSE,L.INFOS,L.P145_FUNCS])));
+});
+
 
 console.log(failed?`✗ ${failed} von ${passed+failed} Tests fehlgeschlagen`:`✓ ${passed} Tests bestanden`);
 process.exit(failed?1:0);

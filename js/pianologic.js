@@ -104,3 +104,31 @@ function splitSong(notes,beats,maxNotes=8){
   if(cur.length){if(cur.length<3&&parts.length) parts[parts.length-1]=parts[parts.length-1].concat(cur); else parts.push(cur);}
   return parts;
 }
+
+/* Stimme einer Hand (Schreibweise in js/data-course.js): [{ms:[Töne], fs:[Finger], d, t}] */
+function parsePart(str){
+  let t=0; const out=[];
+  for(const tok of str.trim().split(/\s+/)){
+    const [head,d]=tok.split(':'), [ns,fs]=head.split('/'), dur=d?+d:1;
+    if(ns!=='R') out.push({ms:ns.split('+').map(noteMidi),fs:fs?[...fs].map(Number):[],d:dur,t});
+    t+=dur;
+  }
+  return out;
+}
+/* Beide Hände zu Schritten verbinden: alles, was gleichzeitig beginnt, ist ein Schritt {t, r, l, ms} (ms ohne Doppelte) */
+function joinHands(r,l){
+  const at=new Map(), k=t=>Math.round(t*1000);
+  for(const [h,part] of [['r',r||[]],['l',l||[]]]) for(const e of part){
+    if(!at.has(k(e.t))) at.set(k(e.t),{t:e.t,r:null,l:null,ms:[]});
+    const s=at.get(k(e.t)); s[h]=e; s.ms=[...new Set([...s.ms,...e.ms])].sort((a,b)=>a-b);
+  }
+  return [...at.values()].sort((a,b)=>a.t-b.t);
+}
+/* Wie nahe am Zieltempo wurde gespielt? times: Sekunden pro Schritt. Median der Tempi zwischen den Schritten, in % (höchstens 100).
+   So zählen einzelne Denkpausen nicht zu stark. null bei weniger als 4 Schritten. */
+function flowPct(steps,times,tempo){
+  const v=[];
+  for(let i=1;i<steps.length;i++){const beats=steps[i].t-steps[i-1].t, s=times[i]-times[i-1]; if(s>0) v.push(beats*60/s/tempo);}
+  if(v.length<3) return null;
+  v.sort((a,b)=>a-b); return Math.min(100,Math.round(v[v.length>>1]*100));
+}

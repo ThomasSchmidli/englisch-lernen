@@ -1,14 +1,21 @@
 /* Anzeige und Ablauf der App: Navigation, Spiele, Tests, Sprachausgabe, Aufnahme, Spielstand.
    Reine Logik (Datum, Wiederholung, Sprachvergleich, Auswertung) liegt in js/logic.js. */
 /* Bei jeder Veröffentlichung erhöhen: wird unten auf der Startseite angezeigt */
-const VERSION='20';
+const VERSION='21';
 const PRAISE=['Super!','Toll!','Richtig!','Grossartig!','Genau!','Yes!'];
 
 /* Spielstand im Browser (Schlüssel nicht ändern, sonst beginnt der Spielstand bei null) */
 const KEY='englisch-lernen-v1';
-let data=fresh();
-try{const s=localStorage.getItem(KEY); if(s) data=normalize(JSON.parse(s))||fresh();}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+/* Erwachsene üben Klavier mit eigenem Spielstand, damit Sterne und «Heute üben» des Kindes unberührt bleiben */
+const GROWNKEY='englisch-lernen-v1-erwachsen';
+let dataKey=KEY;
+function loadData(key){try{const s=localStorage.getItem(key); if(s) return normalize(JSON.parse(s))||fresh();}catch(e){} return fresh();}
+let data=loadData(KEY);
+function save(){try{localStorage.setItem(dataKey,JSON.stringify(data))}catch(e){}}
+function useProfile(grown){
+  const k=grown?GROWNKEY:KEY; if(k===dataKey) return;
+  save(); dataKey=k; data=loadData(k); document.body.classList.toggle('grown',grown);
+}
 function learn(tid,en){
   data.known[tid]=data.known[tid]||[]; if(!data.known[tid].includes(en)) data.known[tid].push(en);
   const k=tid+'|'+en; if(!data.srs[k]) data.srs[k]={l:1,d:addDays(today(),1),w:0};
@@ -335,6 +342,7 @@ const SUBJECTS=[{id:'english',icon:'🇬🇧',name:'Englisch',color:'var(--c-en)
   return n?`${n} ${n===1?'Wort':'Wörter und Sätze'} gelernt`:'Wörter, Sätze, Geschichten';}}];
 const ROUTES={};      // weitere Seiten: ROUTES.math=(id,arg)=>…
 const CLEANUP=[];     // wird bei jedem Seitenwechsel aufgerufen (z. B. Klavier-Töne stoppen)
+const ON_GO=[];        // wird mit (Seite, Fach) aufgerufen, bevor eine Seite gezeichnet wird
 const PRACTICE_SOURCES=[]; // weitere Fächer für «Heute üben»: {pick(n), step(item,head,next)}
 
 function home(){
@@ -399,7 +407,7 @@ function english(){
 /* Name eines Themas, einer Geschichte oder eines Gesprächs aus dem Schlüssel im Protokoll */
 function placeName(t){
   if(t.startsWith('math:')){const x=MT(t.slice(5)); return x?`${x.icon} ${x.name}`:t;}
-  if(t.startsWith('piano:')){const x=PA(t.slice(6)); return x?`${x.icon} ${x.name}`:t;}
+  if(t.startsWith('piano:')){const x=PA(t.slice(6))||PC(t.slice(6)); return x?`${x.icon} ${x.name||x.title}`:t;}
   if(t.startsWith('song:')){const x=SG(t.slice(5)); return x?`${x.icon} ${x.title}`:t;}
   if(t.startsWith('story:')){const x=S_(t.slice(6)); return x?`📚 ${x.title}`:t;}
   if(t.startsWith('dialogpro:')){const x=D_(t.slice(10)); return x?`💬 ${x.title} (Profi)`:t;}
@@ -539,7 +547,9 @@ function micTest(){
 
 /* Für Eltern: Übersicht, Spielstand sichern/wiederherstellen/zurücksetzen, Sprechen */
 function parents(msg){
-  const code=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  // Sicherung enthält auch den Klavier-Fortschritt der Erwachsenen
+  const hasGrown=!!localStorage.getItem(GROWNKEY), backup=hasGrown?{...data,grown:loadData(GROWNKEY)}:data;
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify(backup))));
   const learned=Object.values(data.known).reduce((n,a)=>n+a.length,0);
   app.innerHTML=`${topbar('home','Für Eltern')}
   <div class="panel">
@@ -588,10 +598,11 @@ function parents(msg){
   const take=d=>{
     const x=normalize(d);
     if(!x){err.textContent='Das ist keine gültige Sicherung.'; return;}
+    const g=d.grown&&normalize(d.grown); if(g) try{localStorage.setItem(GROWNKEY,JSON.stringify(g));}catch(e){}
     data=x; save(); parents('Spielstand wiederhergestellt ✓');
   };
   document.getElementById('dl').onclick=()=>{
-    const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+    const blob=new Blob([JSON.stringify(backup,null,1)],{type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
     a.download=`englisch-lernen-spielstand-${today()}.json`; document.body.appendChild(a); a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
@@ -879,7 +890,7 @@ function testEnd(key,title,back,got,n,again,pctOnly){
   const improved=res.pct>prev&&prev>0?` Besser als dein bisher bestes Ergebnis (${prev} %)!`:'';
   app.innerHTML=`${topbar(back,'')}
   <div class="end"><div class="trophy">${res.medal?res.medal.icon:'💪'}</div><h2>${big}</h2>
-  <p>${pctOnly?`${title}: ${res.pct} %.`:`${title}: ${got} von ${n} richtig (${res.pct} %).`}${res.medal?` Das ist ${res.medal.name}!`:' Ab 50 % gibt es eine Medaille.'}${improved}${res.bonus?` Dafür gibt es ${res.bonus===1?'einen Extra-Stern':res.bonus+' Extra-Sterne'}.`:''}</p>
+  <p>${pctOnly?`${title}: ${res.pct} %.`:`${title}: ${got} von ${n} richtig (${res.pct} %).`}${res.medal?` Das ist ${res.medal.name}!`:' Ab 50 % gibt es eine Medaille.'}${improved}${res.bonus&&dataKey===KEY?` Dafür gibt es ${res.bonus===1?'einen Extra-Stern':res.bonus+' Extra-Sterne'}.`:''}</p>
   ${reward?`<p class="newstk">Neuer Spezial-Sticker: <span class="big">${reward}</span> ${rewardSet[rewardLevel][1]}!</p>`:''}
   ${EXTRA_END.map(f=>f(key,res)).join('')}
   <div class="col">${again?`<button class="btn sun" data-go="${again}">Nochmal</button>`
@@ -1275,6 +1286,7 @@ function go(route){
   document.body.dataset.page=s;
   const sub=SUBJECTS.find(x=>x.pages.includes(s));
   document.body.dataset.subject=sub?sub.id:s==='album'?'album':'';
+  ON_GO.forEach(f=>f(s,sub));
   if(sub&&sub.resume){const r=sub.resume(s,id); if(r&&data.resume[sub.id]!==r){data.resume[sub.id]=r; save();}}
   if(s==='home') home();
   else if(s==='english') english();

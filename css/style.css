@@ -427,3 +427,43 @@ body.wide #app{max-width:1100px;padding-bottom:0;display:flex;flex-direction:col
 
 .lane + .kb{margin-top:0}
 #sw{width:100%;display:flex;justify-content:center}
+
+/* ---------- Klavier: echtes E-Piano, Kurs, Stücke mit beiden Händen ---------- */
+[hidden]{display:none!important}
+.who{display:flex;justify-content:center;gap:.6rem;margin-bottom:.9rem}
+.tile.live{margin-bottom:1.2rem}
+.livechip{font:inherit;font-size:1.1rem;line-height:1;min-width:44px;height:44px;border:3px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer}
+.livechip.on{background:#7ed6a0}
+.live-panel{margin-bottom:1rem}
+.lstate{font-weight:800;font-size:1.2rem} .lstate.ok{color:var(--grass)}
+.meter{height:14px;border:2px solid var(--line);border-radius:999px;background:var(--soft);overflow:hidden;max-width:420px}
+.meter span{display:block;height:100%;width:0;background:var(--grass);transition:width .08s linear}
+.tips{padding-left:1.2rem;margin:.6rem 0} .tips li{margin-bottom:.5rem}
+.panel.info p{margin-bottom:.9rem;font-size:1.15rem;max-width:42rem}
+.guide h3{margin-top:1.4rem} .guide p{margin:.4rem 0}
+.k88{width:100%;max-width:640px;height:auto;display:block}
+.k88 .w{fill:#fff;stroke:#1B2559;stroke-width:.8} .k88 .b{fill:#1B2559} .k88 .mid{fill:#8EC2FF} .k88 .hit{fill:var(--tang)}
+.voice{display:grid;grid-template-columns:minmax(9.5rem,14rem) 1fr;align-items:center;gap:.6rem;margin:.5rem 0}
+.staff .bclef{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.staff .ok{fill:var(--grass);stroke:var(--grass)}
+.staff .curbox{fill:var(--sun);opacity:.3}
+.staff .fing{font-size:12px;font-weight:800;text-anchor:middle;fill:var(--muted)}
+.staff.score{max-height:40vh}
+.flow{font-size:1.1rem}
+.lane.pulse .hitline{height:12px;background:var(--sun)}
+.kb[data-many] .kl{font-size:.8rem}
+.kb[data-many] .key.black .kl{font-size:.6rem}
+@media (max-width:600px){.kb[data-many]{height:clamp(110px,24vh,200px)} .kb[data-many] .kl{font-size:.7rem} .kb[data-many] .key.black .kl{display:none}}
+@media (max-height:480px){.kb[data-many]{height:34vh} body.wide .pstage{min-height:0;margin-bottom:.4rem} .staff.score{max-height:48vh}}
+/* Erwachsene: ohne Sterne und Sticker */
+body.grown .stars,body.grown .newstk,.grown .fly{display:none}
+
+/* Tastatur nur zum Schauen: niedriger, damit Noten und Knöpfe Platz haben */
+body[data-page="pscore"] .kb,body[data-page="pconnect"] .kb{height:clamp(84px,22vh,220px)}
+.score-bar{flex-wrap:nowrap;margin-bottom:.4rem} .score-bar .btn{white-space:nowrap}
+.k88 .b.hit{stroke:#1B2559;stroke-width:1}
+@media (max-width:360px){.score-bar .btn{font-size:.85rem;padding:.3rem .5rem}}
+@media (max-height:480px){body[data-page="pscore"] .top{margin-bottom:.2rem} body[data-page="pscore"] .progress{display:none} .staff.score{max-height:37vh} body[data-page="pscore"] .pstage{gap:0} body[data-page="pscore"] .pstage .fb{margin:0;min-height:0;font-size:1rem;line-height:1.2}}
+body[data-page="pconnect"] .livechip{display:none}
+@media (max-width:360px){body[data-subject="piano"] .top h2{font-size:1.15rem} body[data-subject="piano"] .stars{font-size:1rem;padding:.1rem .5rem}}
+body[data-subject="piano"] .top h2{min-width:0;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
