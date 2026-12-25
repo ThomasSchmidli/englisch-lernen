@@ -308,7 +308,7 @@ test('Lied im Takt: Noten fallen, richtig gespielte Töne werden gezählt',async
   await start(page);
   await page.evaluate(()=>go('psongplay:entchen:beat'));
   await page.locator('#start').click();
-  await expect(page.locator('#lh')).toContainText('1, 2, 3, 4');
+  await expect(page.locator('#lh.count')).toHaveText(/^[1-4]$/);
   const plan=await page.evaluate(()=>{const s=SG('entchen'), spb=60/Math.round(s.tempo*.6); return {spb,notes:parseSong(s.notes).map(n=>({m:n.m,t:n.t*spb}))};});
   // Start = jetzt + Einzählen (4 Schläge) + 0,3 s; jede Note zu ihrer Zeit spielen
   const base=await page.evaluate(()=>pnow()), t0=base+4*plan.spb+.3;

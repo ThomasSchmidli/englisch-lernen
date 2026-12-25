@@ -1,5 +1,5 @@
 /* Klavier: Levels, Übungen, Lieder, Rhythmen, Akkorde.
-   Lieder: Noten «C4:1» (Ton:Schläge, Viertel = 1), Pause «R:1». Nur gemeinfreie Melodien (Volks-, Kinder-, Weihnachtslieder).
+   Lieder: Noten «C4:1» (Ton:Schläge, Viertel = 1), Pause «R:1». up = Auftakt, key = Tonart für die Band (sonst C). Nur gemeinfreie Melodien (Volks-, Kinder-, Weihnachtslieder).
    Bestehende ids nicht ändern: daran hängen Ergebnisse und Wiederholung. */
 const PIANO_LEVELS=[
   {n:1,icon:'🎹',name:'Klavier 1',sub:'Tasten kennen'},
@@ -34,13 +34,13 @@ const SONGS=[
    notes:'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:0.5 C4:2'},
   {id:'jingle',level:3,xmas:true,title:'Jingle Bells',icon:'🔔',tempo:120,beats:4,
    notes:'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4 F4 F4 E4 E4 E4:0.5 E4:0.5 G4 G4 F4 D4 C4:4'},
-  {id:'wewish',level:4,xmas:true,title:'We Wish You a Merry Christmas',icon:'🎁',tempo:110,beats:3,
+  {id:'wewish',level:4,xmas:true,title:'We Wish You a Merry Christmas',icon:'🎁',tempo:110,beats:3,up:1,
    notes:'G4 C5 C5:0.5 D5:0.5 C5:0.5 B4:0.5 A4 A4 A4 D5 D5:0.5 E5:0.5 D5:0.5 C5:0.5 B4 G4 G4 E5 E5:0.5 F5:0.5 E5:0.5 D5:0.5 C5 A4 G4:0.5 G4:0.5 A4 D5 B4 C5:2'},
   {id:'joy',level:4,xmas:true,title:'Joy to the World',icon:'🌟',tempo:90,beats:4,
    notes:'C5 B4:0.75 A4:0.25 G4:1.5 F4:0.5 E4 D4 C4:1.5 G4:0.5 A4:1.5 A4:0.5 B4:1.5 B4:0.5 C5:3'},
   {id:'stille',level:4,xmas:true,title:'Stille Nacht',icon:'🌙',tempo:80,beats:3,
    notes:'G4:1.5 A4:0.5 G4 E4:3 G4:1.5 A4:0.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3 A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3 D5:2 D5 F5:1.5 D5:0.5 B4 C5:3 E5:3 C5 G4 E4 G4:1.5 F4:0.5 D4 C4:3'},
-  {id:'deck',level:5,xmas:true,title:'Deck the Halls',icon:'🎄',tempo:110,beats:4,
+  {id:'deck',level:5,xmas:true,title:'Deck the Halls',icon:'🎄',tempo:110,beats:4,key:'F',
    notes:'C5:1.5 Bb4:0.5 A4 G4 F4 G4 A4 F4 G4:0.5 A4:0.5 Bb4:0.5 G4:0.5 A4:1.5 G4:0.5 F4 E4 F4:2 C5:1.5 Bb4:0.5 A4 G4 F4 G4 A4 F4 G4:0.5 A4:0.5 Bb4:0.5 G4:0.5 A4:1.5 G4:0.5 F4 E4 F4:2'}
 ];
 /* Rhythmen im 4/4-Takt: Notenlängen in Schlägen (Viertel = 1) */

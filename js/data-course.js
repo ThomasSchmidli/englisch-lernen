@@ -1,6 +1,7 @@
 /* Klavier mit beiden Händen und Kurs für Erwachsene.
    Stücke: r = rechte Hand, l = linke Hand. Schreibweise wie bei den Liedern, dazu Akkorde mit «+» und Fingersatz mit «/»:
    «C4+E4+G4/135:4» = C-Dur mit den Fingern 1, 3 und 5, vier Schläge. up = Auftakt in Schlägen, beats = Schläge pro Takt.
+   style = Begleitband (pop, marsch, walzer, ballade, swing; ohne style kein «Mit Band»), key = Tonart, ch = feste Akkorde pro Takt.
    Nur gemeinfreie Musik oder eigene Übungen. Bestehende ids nicht ändern: daran hängen Ergebnisse. */
 const prelude=bars=>({ // Bach: jeder Takt zweimal dieselbe Figur, zwei Töne links, dann dreimal gebrochen rechts
   l:bars.map(b=>`${b[0]}:0.25 ${b[1]}:0.25 R:1.5 `.repeat(2)).join(''),
@@ -9,16 +10,16 @@ const BLUES='C5:0.5 Bb4:0.5 G4 F4:0.5 Eb4:0.5 C4';
 const shuffle5=(a,b,c)=>`${a}+${b} ${a}+${c} ${a}+${b} ${a}+${c}`;
 const BL={C:shuffle5('C3','G3','A3'),F:shuffle5('F3','C4','D4'),G:shuffle5('G3','D4','E4')};
 const PIECES=[
-  {id:'funf',kid:true,title:'Fünf Finger',icon:'🖐️',sub:'C bis G, jeder Finger hat seine Taste',tempo:80,beats:4,
+  {id:'funf',kid:true,style:'pop',title:'Fünf Finger',icon:'🖐️',sub:'C bis G, jeder Finger hat seine Taste',tempo:80,beats:4,
    r:'C4/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 C4/1:4',l:'C3/5 D3/4 E3/3 F3/2 G3/1 F3/2 E3/3 D3/4 C3/5:4'},
-  {id:'entchen2',kid:true,title:'Alle meine Entchen',icon:'🦆',sub:'Links ein Ton pro Takt',tempo:90,beats:4,song:'entchen',
+  {id:'entchen2',kid:true,style:'pop',title:'Alle meine Entchen',icon:'🦆',sub:'Links ein Ton pro Takt',tempo:90,beats:4,song:'entchen',
    l:'C3/5:4 C3:4 F3/2:4 C3/5:4 F3/2:4 C3/5:4 G3/1:4 C3/5:4 G3/1:4 C3/5:4'},
-  {id:'twinkle2',kid:true,title:'Twinkle, Twinkle, Little Star',icon:'⭐',sub:'Links zwei Töne pro Takt',tempo:90,beats:4,song:'twinkle',
+  {id:'twinkle2',kid:true,style:'pop',title:'Twinkle, Twinkle, Little Star',icon:'⭐',sub:'Links zwei Töne pro Takt',tempo:90,beats:4,song:'twinkle',
    l:'C3:4 F3:2 C3:2 G3:2 C3:2 G3:2 C3:2 C3:2 G3:2 C3:2 G3:2 C3:2 G3:2 C3:2 G3:2 C3:4 F3:2 C3:2 G3:2 C3:2 G3:2 C3:2'},
-  {id:'ode2',kid:true,title:'Ode an die Freude',icon:'🎻',sub:'Beethoven, links lange Töne',tempo:96,beats:4,
+  {id:'ode2',kid:true,style:'marsch',title:'Ode an die Freude',icon:'🎻',sub:'Beethoven, links lange Töne',tempo:96,beats:4,
    r:'E4/3 E4 F4/4 G4/5 G4 F4/4 E4/3 D4/2 C4/1 C4 D4/2 E4/3 E4/3:1.5 D4/2:0.5 D4:2 E4/3 E4 F4/4 G4/5 G4 F4/4 E4/3 D4/2 C4/1 C4 D4/2 E4/3 D4/2:1.5 C4/1:0.5 C4:2',
    l:'C3/5:4 G3/1:4 C3/5:4 C3:2 G3/1:2 C3/5:4 G3/1:4 C3/5:4 G3/1:2 C3/5:2'},
-  {id:'stille2',kid:true,title:'Stille Nacht',icon:'🌙',sub:'Gruber, links zwei Töne zusammen',tempo:76,beats:3,song:'stille',
+  {id:'stille2',kid:true,style:'walzer',title:'Stille Nacht',icon:'🌙',sub:'Gruber, links zwei Töne zusammen',tempo:76,beats:3,song:'stille',
    l:['C3+G3','C3+G3','C3+G3','C3+G3','G3+B3','G3+B3','C3+G3','C3+G3','F3+A3','F3+A3','C3+G3','C3+G3','F3+A3','F3+A3','C3+G3','C3+G3','G3+B3','G3+B3','C3+G3','C3+G3','C3+G3','G3+B3','C3+G3'].map(x=>x+':3').join(' ')},
 
   {id:'cdur',title:'Tonleiter C-Dur',icon:'🪜',sub:'Daumen untersetzen nach dem dritten Finger',tempo:80,beats:4,
@@ -29,21 +30,21 @@ const PIECES=[
    r:'F4/1 G4/2 A4/3 Bb4/4 C5/1 D5/2 E5/3 F5/4 E5/3 D5/2 C5/1 Bb4/4 A4/3 G4/2 F4/1:2',l:'F3/5 G3/4 A3/3 Bb3/2 C4/1 D4/3 E4/2 F4/1 E4/2 D4/3 C4/1 Bb3/2 A3/3 G3/4 F3/5:2'},
   {id:'amoll',title:'Tonleiter a-Moll',icon:'🪜',sub:'Nur weisse Tasten, ab A',tempo:80,beats:4,
    r:'A4/1 B4/2 C5/3 D5/1 E5/2 F5/3 G5/4 A5/5 G5/4 F5/3 E5/2 D5/1 C5/3 B4/2 A4/1:2',l:'A3/5 B3/4 C4/3 D4/2 E4/1 F4/3 G4/2 A4/1 G4/2 F4/3 E4/1 D4/2 C4/3 B3/4 A3/5:2'},
-  {id:'kadenz',title:'Kadenz in C-Dur',icon:'🎶',sub:'Die drei wichtigsten Akkorde: C, F, G',tempo:60,beats:4,
+  {id:'kadenz',style:'ballade',title:'Kadenz in C-Dur',icon:'🎶',sub:'Die drei wichtigsten Akkorde: C, F, G',tempo:60,beats:4,
    r:'C4+E4+G4/135:4 C4+F4+A4/135:4 B3+D4+G4/125:4 C4+E4+G4/135:4',l:'C3/5:4 F3/2:4 G3/1:4 C3/5:4'},
-  {id:'vier',title:'Vier Akkorde für viele Popsongs',icon:'🎤',sub:'C, G, a-Moll, F: zuerst lang, dann im Puls',tempo:72,beats:4,
+  {id:'vier',style:'pop',title:'Vier Akkorde für viele Popsongs',icon:'🎤',sub:'C, G, a-Moll, F: zuerst lang, dann im Puls',tempo:72,beats:4,
    r:'C4+E4+G4/135:4 B3+D4+G4/125:4 C4+E4+A4/125:4 C4+F4+A4/135:4 '+['C4+E4+G4','B3+D4+G4','C4+E4+A4','C4+F4+A4'].map(c=>(c+' ').repeat(4)).join('')+'C4+E4+G4:4',
    l:'C3:4 G3:4 A3:4 F3:4 C3:4 G3:4 A3:4 F3:4 C3:4'},
-  {id:'grace',title:'Amazing Grace',icon:'🕊️',sub:'Langsam und singend, 3/4-Takt',tempo:76,beats:3,up:1,
+  {id:'grace',style:'walzer',title:'Amazing Grace',icon:'🕊️',sub:'Langsam und singend, 3/4-Takt',tempo:76,beats:3,up:1,
    r:'G4/1 C5/3:2 E5/5:0.5 C5/3:0.5 E5/5:2 D5/4 C5/3:2 A4/2 G4/1:2 G4 C5/3:2 E5/5:0.5 C5/3:0.5 E5/4:2 D5/3 G5/5:3 R:2 E5/3 G5/5:2 E5/3:0.5 C5/1:0.5 E5/3:2 D5/2 C5/3:2 A4/2 G4/1:2 G4 C5/3:2 E5/5:0.5 C5/3:0.5 E5/5:2 D5/4 C5/3:3',
    l:'R:1 '+['C3+G3','C3+G3','F3+A3','C3+G3','C3+G3','C3+G3','G3+B3','G3+B3','C3+G3','C3+G3','F3+A3','C3+G3','C3+G3','G3+B3','C3+G3'].map(x=>x+':3').join(' ')},
-  {id:'saints',title:'When the Saints Go Marching In',icon:'🎺',sub:'Auftakt mit drei Tönen',tempo:120,beats:4,up:3,
+  {id:'saints',style:'swing',title:'When the Saints Go Marching In',icon:'🎺',sub:'Auftakt mit drei Tönen',tempo:120,beats:4,up:3,
    r:'C4/1 E4/3 F4/4 G4/5:4 R C4/1 E4/3 F4/4 G4/5:4 R C4/1 E4/3 F4/4 G4/5:2 E4/3:2 C4/1:2 E4/3:2 D4/2:4 R E4/3 E4 D4/2 C4/1:3 C4 E4/3:2 G4/5 G4 F4/4:2 E4/3 F4/4 G4/5:2 E4/3:2 C4/1:2 D4/2:2 C4/1:4',
    l:'R:3 C3:4 C3:4 C3:4 C3:4 C3:4 C3:4 G3:4 G3:4 C3:4 C3:4 F3:4 C3:4 C3:2 G3:2 C3:4'},
-  {id:'greensleeves',title:'Greensleeves',icon:'🌿',sub:'Altes englisches Lied in a-Moll',tempo:100,beats:3,up:1,
+  {id:'greensleeves',style:'walzer',key:'Am',title:'Greensleeves',icon:'🌿',sub:'Altes englisches Lied in a-Moll',tempo:100,beats:3,up:1,
    r:'A4 C5:2 D5 E5:1.5 F5:0.5 E5 D5:2 B4 G4:1.5 A4:0.5 B4 C5:2 A4 A4:1.5 G#4:0.5 A4 B4:2 G#4 E4:2 A4 C5:2 D5 E5:1.5 F5:0.5 E5 D5:2 B4 G4:1.5 A4:0.5 B4 C5:1.5 B4:0.5 A4 G#4:1.5 F#4:0.5 G#4 A4:3',
    l:'R:1 A3:3 C3:3 G3:3 E3:3 A3:3 F3:3 E3:3 E3:3 A3:3 C3:3 G3:3 E3:3 A3:3 E3:3 A3:3'},
-  {id:'menuett',title:'Menuett in G-Dur',icon:'🎩',sub:'Petzold (früher Bach zugeschrieben), Takt 1 bis 8',tempo:100,beats:3,
+  {id:'menuett',style:'walzer',key:'G',title:'Menuett in G-Dur',icon:'🎩',sub:'Petzold (früher Bach zugeschrieben), Takt 1 bis 8',tempo:100,beats:3,
    r:'D5/5 G4/1:0.5 A4/2:0.5 B4/3:0.5 C5/4:0.5 D5/5 G4/1 G4 E5/3 C5/1:0.5 D5/2:0.5 E5/3:0.5 F#5/4:0.5 G5/5 G4/1 G4 C5/4 D5/5:0.5 C5/4:0.5 B4/3:0.5 A4/2:0.5 B4/3 C5/4:0.5 B4/3:0.5 A4/2:0.5 G4/1:0.5 F#4/2 G4/1:0.5 A4/2:0.5 B4/3:0.5 G4/1:0.5 A4/2:3',
    l:'G3+B3+D4/531:2 A3 B3:3 C4:3 B3:3 A3:3 G3:3 D4 B3 G3 D4 D3:0.5 C4:0.5 B3:0.5 A3:0.5'},
   {id:'elise',title:'Für Elise',icon:'🌹',sub:'Beethoven, der berühmte Anfang',tempo:60,beats:1.5,up:0.5,
@@ -51,7 +52,7 @@ const PIECES=[
    l:'R:0.5 R:1.5 A2/5:0.25 E3/2:0.25 A3/1:0.25 R:0.75 E2/5:0.25 E3/2:0.25 G#3/1:0.25 R:0.75 A2/5:0.25 E3/2:0.25 A3/1:0.25 R:0.75 R:1.5 A2/5:0.25 E3/2:0.25 A3/1:0.25 R:0.75 E2/5:0.25 E3/2:0.25 G#3/1:0.25 R:0.75 A2/5:0.25 E3/2:0.25 A3/1:0.25'},
   {id:'prelude',title:'Präludium in C-Dur',icon:'🌊',sub:'Bach, Wohltemperiertes Klavier I, Takt 1 bis 11',tempo:60,beats:4,
    ...prelude([['C4','E4','G4','C5','E5'],['C4','D4','A4','D5','F5'],['B3','D4','G4','D5','F5'],['C4','E4','G4','C5','E5'],['C4','E4','A4','E5','A5'],['C4','D4','F#4','A4','D5'],['B3','D4','G4','D5','G5'],['B3','C4','E4','G4','C5'],['A3','C4','E4','G4','C5'],['D3','A3','D4','F#4','C5'],['G3','B3','D4','G4','B4']])},
-  {id:'blues',title:'Blues in C',icon:'🎷',sub:'Zwölf Takte: links die Begleitung, rechts ein Ruf mit Pause',tempo:100,beats:4,
+  {id:'blues',style:'swing',ch:'C C C C F F C C G F C C',title:'Blues in C',icon:'🎷',sub:'Zwölf Takte: links die Begleitung, rechts ein Ruf mit Pause',tempo:100,beats:4,
    r:Array(5).fill(BLUES+' R:4').join(' ')+' '+BLUES+' C4+E4+G4:4',
    l:[...'CCCCFFCCGFC'].map(x=>BL[x]).join(' ')+' C3+G3:4'}
 ];

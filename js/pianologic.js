@@ -132,3 +132,64 @@ function flowPct(steps,times,tempo){
   if(v.length<3) return null;
   v.sort((a,b)=>a-b); return Math.min(100,Math.round(v[v.length>>1]*100));
 }
+
+/* ---------- Begleitband ---------- */
+/* Akkorde zu einer Melodie finden: pro halbem Takt (4/4) oder ganzem Takt (3/4) der Akkord, der am besten passt.
+   key: 'C', 'F', 'G' … oder mit m für Moll ('Am'). Liefert [{t, d, root, ms}] (root = Grundton als Tonklasse, ms = Dreiklang). */
+function harmonize(notes,beats,key='C',up=0,total=songLength(notes)){
+  const minor=/m$/.test(key), k=((noteMidi(key.replace('m','')+'4')%12)+12)%12;
+  // [Stufe, Moll?, Vorliebe]
+  const cands=(minor?[[0,1,.35],[7,0,.15],[5,1,.05],[3,0,0],[8,0,0],[10,0,0]]:[[0,0,.35],[7,0,.15],[5,0,.1],[9,1,-.25],[2,1,-.35]])
+    .map(([s,m,b])=>({root:(k+s)%12,pcs:[0,m?3:4,7].map(x=>(k+s+x)%12),b}));
+  const len=beats===4?2:beats, out=[]; let prev=null;
+  for(let t=up;t<total-1e-6;t+=len){
+    const end=Math.min(t+len,total), last=end>=total-1e-6;
+    const inside=notes.filter(n=>n.t<end-1e-6&&n.t+n.d>t+1e-6);
+    let best=null;
+    for(const c of cands){
+      let s=c.b+(prev&&prev.root===c.root?.2:0)+(last&&c===cands[0]?1:0);
+      inside.forEach(n=>{const d=Math.min(end,n.t+n.d)-Math.max(t,n.t), w=d*(Math.abs(n.t-t)<1e-6?1.5:1); s+=c.pcs.includes(((n.m%12)+12)%12)?w:-.6*w;});
+      if(!best||s>best.s) best={s,c};
+    }
+    prev=best.c;
+    out.push({t,d:end-t,root:best.c.root,ms:chordMidi(best.c)});
+  }
+  return out;
+}
+/* Dreiklang in enger Lage unter dem mittleren C, damit die Band die Melodie nicht verdeckt */
+const chordMidi=c=>c.pcs.map(p=>p+48).map(m=>m>=58?m-12:m).sort((a,b)=>a-b);
+/* Was die Band spielt: [{t (Schläge), k: kick|snare|hat|bass|chord, m|ms, d, v}]. style: pop, marsch, walzer, ballade, swing */
+function bandEvents(chords,beats,total,style='pop',up=0){
+  const ev=[], add=(t,k,v,x={})=>{if(t<total-1e-6) ev.push({t,k,v,...x});};
+  const at=t=>chords.find(c=>t>=c.t-1e-6&&t<c.t+c.d-1e-6)||chords[chords.length-1];
+  for(let bar=up;bar<total-1e-6;bar+=beats){
+    for(let b=0;b<beats;b++){
+      const t=bar+b; if(t>=total-1e-6) break; const c=at(t), start=chords.some(x=>Math.abs(x.t-t)<1e-6), bass=c.root+(c.root>=9?24:36);
+      if(beats===3||style==='walzer'){
+        add(t,b?'hat':'kick',b?.5:.9); if(!b||start) add(t,'bass',.9,{m:bass,d:.9}); if(b) add(t,'chord',.6,{ms:c.ms,d:.6});
+      }else if(style==='ballade'){
+        if(b===0) add(t,'kick',.6); if(b===2) add(t,'snare',.3); add(t,'hat',.3);
+        if(start){add(t,'bass',.9,{m:bass,d:Math.min(2,c.d)}); add(t,'chord',.6,{ms:c.ms,d:Math.min(2,c.d)*.95});}
+      }else if(style==='swing'){
+        add(t,b%2?'snare':'kick',b%2?.4:.7); add(t,'hat',.6); if(b%2) add(t+2/3,'hat',.4);
+        add(t,'bass',.9,{m:bass+[0,4,7,9][b%4],d:.9}); if(b%2) add(t,'chord',.45,{ms:c.ms,d:.3});
+      }else{
+        add(t,b%2?'snare':'kick',b%2?.6:.9); add(t,'hat',.5); if(style==='pop') add(t+.5,'hat',.3);
+        if(start||b===0) add(t,'bass',.9,{m:bass,d:.9}); else if(b%2===0||style==='marsch') add(t,'bass',.7,{m:bass+(style==='marsch'&&b%2?-5:0),d:.8});
+        if(b%2||style==='pop') add(t+(b%2?0:.5),'chord',.5,{ms:c.ms,d:.4});
+      }
+    }
+  }
+  return ev.sort((a,b)=>a.t-b.t);
+}
+/* Beim Spielen im Takt sofort sagen, ob ein Ton sitzt: Nummer der passenden, noch offenen Note oder -1 */
+function hitNote(notes,done,m,t,good=.3){
+  let best=-1, bd=good;
+  notes.forEach((n,i)=>{const d=Math.abs(n.t-t); if(!done.has(i)&&n.m===m&&d<=bd){bd=d; best=i;}});
+  return best;
+}
+/* Takte a bis b (ohne b) aus einer Stimme schneiden, Zeit ab 0; der Auftakt gehört zu Takt 0 */
+function cutBars(part,p,a,b){
+  const up=p.up||0, from=a?up+a*p.beats:0, to=up+b*p.beats;
+  return part.filter(e=>e.t>=from-1e-6&&e.t<to-1e-6).map(e=>({...e,t:e.t-from}));
+}

@@ -26,13 +26,11 @@ function courseItem(x){
   const p=PC(id); return {go:'ppiece:'+id,icon:p.icon,name:p.title,sub:p.sub,done:pieceBest(id)>=75};
 }
 function grownHome(){
-  const units=COURSE.map(u=>({...u,list:u.items.map(courseItem)})), all=units.flatMap(u=>u.list).filter(x=>!x.free);
-  const next=all.find(x=>!x.done), n=all.filter(x=>x.done).length;
+  const units=COURSE.map(u=>({...u,list:u.items.map(courseItem)}));
   app.innerHTML=`${topbar('home','🎹 Klavier')}
-  ${whoHTML()}${liveBannerHTML()}
-  ${next?`<button class="btn tile today" data-go="${next.go}"><span class="icon">▶</span><span class="tx"><span class="name">${n?'Weiter im Kurs':'Kurs beginnen'}</span>
-    <span class="meta">${next.name} · ${n} von ${all.length} geschafft</span></span></button>`:`<p class="note">Kurs abgeschlossen. Halte dein Repertoire lebendig!</p>`}
-  ${units.map(u=>`<h3 class="sec">${u.icon}. ${u.name} <span class="sub">${u.sub}</span></h3>
+  ${whoHTML()}${liveBannerHTML()}${lessonsHTML()}
+  <h2 class="part">Vertiefen und frei üben</h2>
+  ${units.map(u=>`<h3 class="sec">${u.name} <span class="sub">${u.sub}</span></h3>
   <div class="list two">${u.list.map(x=>`<button class="btn tile" data-go="${x.go}"><span class="icon" style="background:${x.done?'var(--grass)':'var(--soft)'}">${x.done?'✓':x.icon}</span>
     <span class="tx"><span class="name">${x.name}</span><span class="meta">${x.sub}</span></span></button>`).join('')}</div>`).join('')}
   <h3 class="sec">🎵 Melodien <span class="sub">Rechte Hand, auch im Takt mit fallenden Noten</span></h3>
@@ -69,7 +67,9 @@ function pieceMenu(id){
   app.innerHTML=`${topbar('piano',p.icon+' '+p.title)}<p class="lead small">${p.sub}</p>
   <div class="list"><button class="btn tile" id="listen"><span class="icon" style="background:var(--sun)">👂</span><span class="tx"><span class="name">Anhören</span><span class="meta">Beide Hände im Zieltempo</span></span></button>
   ${Object.entries(HANDS).map(([h,x])=>`<button class="btn tile" data-go="pscore:${id}:${h}"><span class="icon" style="background:var(--grape)">${x.icon}</span>
-    <span class="tx"><span class="name">${x.name} ${medalBadge(`piece:${id}:${h}`)}</span><span class="meta">${bestOf(`piece:${id}:${h}`)?`Bestes Ergebnis: ${bestOf(`piece:${id}:${h}`)} %`:'Noten lesen, die Musik wartet auf dich'}${flowOf(id,h)?` · Tempo ${flowOf(id,h)} %`:''}</span></span></button>`).join('')}</div>`;
+    <span class="tx"><span class="name">${x.name} ${medalBadge(`piece:${id}:${h}`)}</span><span class="meta">${bestOf(`piece:${id}:${h}`)?`Bestes Ergebnis: ${bestOf(`piece:${id}:${h}`)} %`:'Noten lesen, die Musik wartet auf dich'}${flowOf(id,h)?` · Tempo ${flowOf(id,h)} %`:''}</span></span></button>`).join('')}
+  ${p.style?['r','b'].map(h=>`<button class="btn tile" data-go="pband:${id}:${h}"><span class="icon" style="background:var(--berry)">🥁</span>
+    <span class="tx"><span class="name">Mit Band, ${HANDS[h].name.toLowerCase()} ${medalBadge(`piece:${id}:m${h}`)}</span><span class="meta">Im Takt spielen, die Noten fallen auf die Tasten</span></span></button>`).join(''):''}</div>`;
   liveChip();
   const b=document.getElementById('listen'), nm=b.querySelector('.name'); let on=0;
   const reset=()=>{clearTimeout(on); on=0; nm.textContent='Anhören';};
@@ -129,9 +129,8 @@ function scoreSVG(steps,cur,p,hand,got){
 function pieceScore(id,hand){
   const p=PC(id), parts=pieceParts(p); pianoPage(`pscore:${id}:${hand}`);
   const steps=joinHands(hand==='l'?null:parts.r,hand==='r'?null:parts.l), all=steps.flatMap(s=>s.ms);
-  const SHOW=9, lo=Math.min(...all), hi=Math.max(...all);
-  // Tastatur: so viele Tasten wie nötig, ab einem C oder F
-  let from=lo; while(![0,5].includes(from%12)) from--; let to=hi; while(isBlack(to)||whiteCount(from,to)<10) to++;
+  const SHOW=9;
+  const {from,to}=keysFor(all);
   const head=topbar('ppiece:'+id,`${HANDS[hand].icon} ${p.title}`);
   let pos=0, errors=0, got=new Set(), missed=0, miss=0, skipped=0, times=[];
   app.innerHTML=`${head}<div class="pbar score-bar"><button class="btn small" id="hear">🔊 Vorspielen</button><button class="btn small" id="names">💡 Hilfe an</button><button class="btn small" id="skip" aria-label="Schritt überspringen">Weiter ›</button></div>
@@ -188,15 +187,31 @@ function pieceScore(id,hand){
   $('skip').onclick=()=>{if(pos>=steps.length) return; skipped++; advance(pnow());};
   names(); draw();
 }
+/* Tastatur: so viele Tasten wie nötig, ab einem C oder F */
+function keysFor(ms,min=10){
+  let from=Math.min(...ms); while(![0,5].includes(from%12)) from--;
+  let to=Math.max(...ms); while(isBlack(to)||whiteCount(from,to)<min) to++;
+  return {from,to};
+}
+/* Stimmen zu einzelnen Tönen für «Im Takt» (l = linke Hand) */
+const flatNotes=(r,l)=>[...(r||[]).flatMap(e=>e.ms.map(m=>({m,d:e.d,t:e.t}))),...(l||[]).flatMap(e=>e.ms.map(m=>({m,d:e.d,t:e.t,l:true})))].sort((a,b)=>a.t-b.t);
+function pieceBand(id,hand){
+  const p=PC(id), parts=pieceParts(p), notes=flatNotes(parts.r,hand==='b'?parts.l:null);
+  pianoPage(`pband:${id}:${hand}`); lastFlow=null;
+  songBeat(p,notes,keysFor(notes.map(n=>n.m)),topbar('ppiece:'+id,`🥁 ${p.title}`),(pct,errors)=>{
+    stopAllNotes(); logAnswer('piano:'+id,`${p.title} (mit Band)`,'p-song',pct>=75,errors?`${errors} Fehler`:null); save();
+    testEnd(`piece:${id}:m${hand}`,p.title,'ppiece:'+id,Math.round(pct),100,`pband:${id}:${hand}`,true);
+  });
+}
 const whiteCount=(a,b)=>{let n=0; for(let m=a;m<=b;m++) if(!isBlack(m)) n++; return n;};
 let lastFlow=null;
 EXTRA_END.push(key=>{
-  if(!key.startsWith('piece:')||!lastFlow) return '';
+  if(!/^piece:.*:[rlb]$/.test(key)||!lastFlow) return '';
   const p=PC(key.split(':')[1]);
   return `<p class="flow">Dein Tempo: <b>${lastFlow} %</b> vom Ziel (♩ = ${p.tempo}). ${lastFlow>=90?'Das fliesst!':lastFlow>=60?'Schon gut im Fluss.':'Ruhig langsam: zuerst sicher, dann schneller.'}</p>`;
 });
 
 Object.assign(ROUTES,{
   pconnect:a=>pianoConnect(a), pguide:()=>pianoGuide(), pinfo:id=>pianoInfo(id),
-  ppiece:id=>pieceMenu(id), pscore:(id,h)=>pieceScore(id,h)
+  ppiece:id=>pieceMenu(id), pscore:(id,h)=>pieceScore(id,h), pband:(id,h)=>pieceBand(id,h)
 });

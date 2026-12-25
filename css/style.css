@@ -473,3 +473,30 @@ body[data-page="pscore"] .kb,body[data-page="pconnect"] .kb{height:clamp(84px,22
 body[data-page="pconnect"] .livechip{display:none}
 @media (max-width:360px){.top h2{font-size:1.15rem} .top .stars{font-size:1rem;padding:.1rem .5rem}}
 .top h2{min-width:0;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:10 4 4;-webkit-hyphenate-limit-before:4;-webkit-hyphenate-limit-after:4;overflow-wrap:anywhere}
+
+/* Geführte Lektionen */
+.lpath{display:flex;gap:.6rem;overflow-x:auto;padding:.3rem .2rem .9rem;margin-bottom:.6rem;-webkit-overflow-scrolling:touch}
+.lstep{font:inherit;flex:0 0 6.2rem;display:flex;flex-direction:column;align-items:center;gap:.25rem;background:none;border:0;color:var(--ink);cursor:pointer;padding:.2rem}
+.lstep b{width:3.2rem;height:3.2rem;border-radius:50%;border:3px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;font-size:1.4rem}
+.lstep span{font-size:.85rem;font-weight:700;line-height:1.1;text-align:center}
+.lstep.done b{background:#7ed6a0;color:#1B2559} .lstep.now b{background:var(--sun);color:#1B2559;box-shadow:0 0 0 4px var(--soft)}
+.lstep:focus-visible{outline:4px solid var(--sun);outline-offset:2px;border-radius:12px}
+.part{font-size:1.5rem;font-weight:800;margin:1.2rem 0 0}
+.tutor{display:flex;align-items:center;gap:.7rem;width:100%;max-width:44rem;text-align:left}
+.tutor p{flex:1;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:.6rem .9rem;font-size:1.25rem;font-weight:700;line-height:1.3}
+.tutor.plain p{font-weight:600;font-size:1.15rem}
+.tutor .pia{font-size:2.8rem;line-height:1}
+.kf{position:absolute;bottom:2.1rem;left:50%;transform:translateX(-50%);width:1.7rem;height:1.7rem;border-radius:50%;background:#5F2BD0;color:#fff;font-style:normal;font-weight:800;font-size:1rem;display:flex;align-items:center;justify-content:center}
+.key.black .kf{bottom:.4rem;width:1.4rem;height:1.4rem;font-size:.85rem}
+.kb[data-many] .kf{width:1.35rem;height:1.35rem;font-size:.85rem;bottom:1.7rem}
+.fnote.lh{background:#A84607} .fnote.lh.perfect{background:var(--grass)} .fnote.lh.good{background:var(--sun)}
+.combo{position:absolute;top:.5rem;left:0;right:0;text-align:center;font-weight:800;font-size:1.6rem;z-index:4;pointer-events:none;color:var(--grape-t)}
+.lanehint.count{font-size:4rem;color:var(--grape-t)}
+body[data-page="plesson"] .kb{height:clamp(96px,26vh,260px)} body[data-page="plesson"] .dots{margin-bottom:.5rem}
+@media (max-height:480px){body[data-page="plesson"] .dots{display:none} body[data-page="plesson"] .top{margin-bottom:.2rem}
+  body[data-page="plesson"] .pstage{gap:.1rem} .tutor p{font-size:1rem;padding:.3rem .6rem} .tutor.plain p{font-size:.95rem} .tutor .pia{font-size:1.8rem}
+  body[data-page="plesson"] .staff{max-height:27vh} body[data-page="plesson"] .staff.score{max-height:33vh} body[data-page="plesson"] .kb{height:24vh} .lbar .fb{font-size:.95rem} .kf{bottom:1.3rem!important}}
+.lbar{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;max-width:44rem;min-height:3rem}
+.lbar .fb{flex:1;margin:0;min-height:0;text-align:left;font-size:1.15rem;line-height:1.2} .lbar .btn{white-space:nowrap}
+@media (max-width:360px){body[data-page="plesson"] .kb{height:24vh} .tutor{gap:.4rem} .tutor p{font-size:1rem;padding:.4rem .6rem} .tutor .pia{font-size:2rem} .lbar .btn{font-size:.85rem;padding:.3rem .5rem} .lbar .fb{font-size:.9rem}
+  body[data-page="plesson"] .staff{max-height:17vh} body[data-page="plesson"] .staff.score{max-height:32vh}}

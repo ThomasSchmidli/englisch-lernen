@@ -1,9 +1,9 @@
 /* Offline-Betrieb: eigene Dateien zuerst aus dem Netz (damit Updates sofort ankommen),
    ohne Internet oder bei langsamem Netz aus dem Zwischenspeicher. */
-const CACHE='englisch-lernen-v22';
+const CACHE='englisch-lernen-v23';
 const LIBS='englisch-lernen-libs'; // Spracherkennung von cdn.jsdelivr.net (feste Version)
-const FILES=['./','index.html','css/style.css','js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/logic.js',
-  'js/mathgen.js','js/pianologic.js','js/app.js','js/math.js','js/piano.js','js/pitch.js','js/ear-worklet.js','js/piano-live.js','js/piano-course.js','js/main.js','manifest.webmanifest',
+const FILES=['./','index.html','css/style.css','js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/data-lessons.js','js/logic.js',
+  'js/mathgen.js','js/pianologic.js','js/app.js','js/math.js','js/piano.js','js/pitch.js','js/ear-worklet.js','js/piano-live.js','js/band.js','js/piano-course.js','js/piano-lesson.js','js/main.js','manifest.webmanifest',
   'audio/piano/C4.mp3','audio/piano/Ds4.mp3','audio/piano/Fs4.mp3','audio/piano/A4.mp3','audio/piano/C5.mp3','audio/piano/Ds5.mp3','audio/piano/Fs5.mp3','audio/piano/A5.mp3','audio/piano/C6.mp3',
   'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','icons/favicon.png',
   'fonts/baloo2-latin.woff2'];

@@ -94,10 +94,10 @@ test('Erwachsene: Kurs, eigener Spielstand, Stück mit beiden Händen und Tempo'
   await start(page); await midiOn(page);
   await page.evaluate(()=>{addStars(3); go('piano');});
   await page.locator('[data-who="grown"]').click();
-  await expect(page.locator('.tile.today')).toContainText('Kurs beginnen');
+  await expect(page.locator('.tile.today')).toContainText('Lektion 1: Erste Töne im Takt');
   await expect(page.locator('.stars')).toBeHidden();
-  await page.locator('.tile.today').click(); await page.locator('#ok').click();
-  await expect(page.locator('.tile.today')).toContainText('Weiter im Kurs');
+  await page.locator('[data-go="pinfo:haltung"]').click(); await page.locator('#ok').click();
+  await expect(page.locator('[data-go="pinfo:haltung"]')).toContainText('✓');
   await page.locator('[data-go="ppiece:kadenz"]').click();
   await page.locator('[data-go="pscore:kadenz:b"]').click();
   await expect(page.locator('.score .curbox')).toHaveCount(1);
@@ -134,10 +134,11 @@ test('Alle Stücke in allen Händen lassen sich durchspielen',async({page})=>{
 for(const [w,h] of [[320,568],[390,844],[844,390],[768,1024],[1180,820]]) test(`Klavier-Seiten passen auf ${w}×${h}`,async({page})=>{
   await page.setViewportSize({width:w,height:h});
   await start(page); await midiOn(page);
-  for(const who of ['kid','grown']) for(const r of ['piano','pconnect','pguide','pinfo:bass','ppiece:elise','pscore:elise:b','pscore:menuett:l','pscore:vier:r','psongplay:stille:notes','preadb','pchord']){
+  for(const who of ['kid','grown']) for(const r of ['piano','plesson:k6','plesson:k10','plesson:e4','pband:twinkle2:b','pconnect','pguide','pinfo:bass','ppiece:elise','pscore:elise:b','pscore:menuett:l','pscore:vier:r','psongplay:stille:notes','preadb','pchord']){
     await page.evaluate(([who,r])=>{liveOpts.who=who; go(r);},[who,r]);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),r).toBeLessThanOrEqual(0);
     // Noten und Knöpfe dürfen nicht hinter der Tastatur liegen
+    if(r.startsWith('plesson')) expect(await page.evaluate(()=>{const k=document.querySelector('.kb').getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('.tutor,.staff,.lbar .btn')].map(e=>e.getBoundingClientRect().bottom))-k;}),r).toBeLessThanOrEqual(1);
     if(r.startsWith('pscore')&&h>=700||r.startsWith('pscore')&&w>800) expect(await page.evaluate(()=>{const k=document.querySelector('.kb').getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('.score-bar .btn,.score,.fb')].map(e=>e.getBoundingClientRect().bottom))-k;}),r).toBeLessThanOrEqual(0);
   }
 });

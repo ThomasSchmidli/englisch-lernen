@@ -28,6 +28,14 @@ function liveQuiet(){if(LIVE.ear) LIVE.ear.mutedUntil=Math.min(LIVE.ear.mutedUnt
 /* ---------- Mikrofon ---------- */
 const MIC_DELAY=.03;   // Weg vom Mikrofon bis zur App
 let micSeq=0;          // nur der letzte Start zählt
+/* Klavier per USB-Kabel: iPad und iPhone zeigen es als Mikrofon. Es ist viel sicherer als das Mikrofon im Gerät
+   (kein Reden, kein Tastenklopfen), darum nimmt die App es von selbst, ausser jemand hat ein anderes gewählt. */
+const USB_NAME=/yamaha|digital piano|p-?1\d\d|usb|piano/i, INNER=/ipad|iphone|macbook|built-?in|integriert|intern/i;
+const isUsb=l=>USB_NAME.test(l||'')&&!INNER.test(l||'');
+const usbOn=()=>LIVE.kind==='mic'&&isUsb(LIVE.name);
+async function usbDevice(){
+  try{return (await navigator.mediaDevices.enumerateDevices()).find(d=>d.kind==='audioinput'&&d.deviceId&&isUsb(d.label))||null;}catch(e){return null;}
+}
 async function micStart(){
   if(!canMic()) throw new Error('nomic');
   liveStop();
@@ -39,6 +47,11 @@ async function micStart(){
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio});}
   catch(e){audioType(onPiano?'playback':'auto'); throw e;}
+  // Kabel eingesteckt, aber das Gerät hat sein eigenes Mikrofon gewählt: aufs Klavier wechseln
+  if(!liveOpts.dev&&!isUsb((stream.getAudioTracks()[0]||{}).label)){
+    const u=await usbDevice();
+    if(u) try{const s2=await navigator.mediaDevices.getUserMedia({audio:{...audio,deviceId:{exact:u.deviceId}}}); stream.getTracks().forEach(t=>t.stop()); stream=s2;}catch(e){}
+  }
   // inzwischen woanders hin gewechselt: Mikrofon gleich wieder freigeben
   const drop=()=>{stream.getTracks().forEach(t=>t.stop()); if(!onPiano) audioType('auto');};
   if(stale()) return drop();
@@ -83,6 +96,12 @@ async function midiStart(){
   liveOpts.input='midi'; saveLive();
   if(!bind()) throw new Error('nodevice');
 }
+
+/* Kabel ein- oder ausgesteckt, während die App zuhört: neu wählen */
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange',async()=>{
+  if(!onPiano||LIVE.kind!=='mic'||liveOpts.dev) return;
+  const u=await usbDevice(); if(LIVE.kind==='mic'&&!!u!==usbOn()) micStart().catch(()=>{});
+});
 
 function liveStop(){
   LIVE.nodes.forEach(n=>{try{n.disconnect();}catch(e){}});
@@ -147,14 +166,14 @@ function liveChip(){
       try{await (liveOpts.input==='midi'?midiStart():micStart()); if(liveOn()&&liveDraw) liveDraw();}
       catch(e){const fb=app.querySelector('.fb'); if(n===pageNo&&liveDraw&&fb) fb.textContent=liveError(e);}};}
   c.classList.toggle('on',liveOn());
-  c.textContent=LIVE.kind==='midi'?'🎹':liveOn()?'🎤':'🔌';
+  c.textContent=LIVE.kind==='midi'||usbOn()?'🎹':liveOn()?'🎤':'🔌';
   c.setAttribute('aria-label',liveOn()?'E-Piano verbunden':'E-Piano nicht verbunden');
 }
 
 /* Hinweis auf der Klavier-Startseite */
 function liveBannerHTML(){
-  if(liveOn()) return `<button class="btn tile live on" data-go="pconnect"><span class="icon" style="background:var(--grass)">${LIVE.kind==='midi'?'🎹':'🎤'}</span>
-    <span class="tx"><span class="name">E-Piano verbunden</span><span class="meta">Spiel auf deinem Klavier, die App ${LIVE.kind==='midi'?'liest mit':'hört zu'}</span></span></button>`;
+  if(liveOn()) return `<button class="btn tile live on" data-go="pconnect"><span class="icon" style="background:var(--grass)">${LIVE.kind==='midi'||usbOn()?'🎹':'🎤'}</span>
+    <span class="tx"><span class="name">E-Piano verbunden</span><span class="meta">Spiel auf deinem Klavier, die App ${LIVE.kind==='midi'?'liest mit':usbOn()?'hört über das USB-Kabel zu':'hört über das Mikrofon zu. Mit USB-Kabel geht es noch sicherer.'}</span></span></button>`;
   return `<button class="btn tile live" ${liveOpts.input?'id="relive"':'data-go="pconnect"'}><span class="icon" style="background:var(--sun)">🔌</span>
     <span class="tx"><span class="name">${liveOpts.input?'E-Piano wieder verbinden':'E-Piano verbinden'}</span><span class="meta">${liveOpts.input?'Einmal tippen, dann geht es los':'Alle Übungen und Lieder auf dem echten Klavier spielen'}</span></span></button>`;
 }
@@ -181,14 +200,15 @@ function pianoConnect(auto){
     <div id="ctest" hidden>
       <div class="meter" id="cmw"><span id="cm"></span></div>
       <p class="ptask" id="cn">Spiel das mittlere C.</p>
+      <p class="small" id="cu"></p>
       <p class="small" id="ch">Es ist das vierte C von links, ungefähr in der Mitte der Tastatur.</p>
       <label class="small" id="cdl" hidden>Mikrofon: <select id="cd"></select></label>
     </div>
     <details class="more" open><summary>So klappt es am besten</summary>
       <ul class="tips">
-        <li><b>${ios?'iPad oder iPhone':'Gerät'} auf den Notenhalter stellen</b>, Klavier auf mittlere Lautstärke, Klang «Grand Piano» (Knopf GRAND PIANO/FUNCTION kurz drücken).</li>
-        <li><b>Ruhig im Zimmer:</b> Reden und Musik stören das Zuhören. Mit Kopfhörern am Klavier hört das Mikrofon nichts.</li>
-        <li><b>Mit USB-Kabel</b> (Klavier-Buchse USB TO HOST, Kabel Typ B, je nach Gerät mit Adapter) schickt das P-145BT seinen Ton direkt. Wählt das Gerät das Klavier als Mikrofon, steht oben sein Name statt «Mikrofon», und Geräusche im Zimmer stören nicht mehr.</li>
+        <li><b>Am sichersten: USB-Kabel.</b> Stecker Typ B hinten am Klavier (Buchse USB TO HOST), das andere Ende ins Gerät: ${ios?'bei USB-C direkt, bei Lightning mit dem «Lightning auf USB»-Adapter':'USB-C oder USB-A'}. Dann oben auf «Die App hört zu» tippen. Die App nimmt das Klavier von selbst, Reden und Geräusche stören nicht.</li>
+        <li><b>Ohne Kabel:</b> ${ios?'iPad oder iPhone':'Gerät'} auf den Notenhalter stellen, Klavier auf mittlere Lautstärke oder lauter, Klang «Grand Piano» (Knopf GRAND PIANO/FUNCTION kurz drücken). Mit Kopfhörern am Klavier hört das Mikrofon nichts.</li>
+        <li><b>Reden</b> stört nur noch wenig. Laute Musik im Zimmer aber schon.</li>
         <li><b>Bluetooth</b> überträgt beim P-145BT nur Musik vom Gerät zum Klavier, nicht was du spielst. Für «Im Takt» besser ausschalten: der Ton kommt sonst verspätet.</li>
         ${ios?'<li>Safari kann kein MIDI, darum hört die App hier über das Mikrofon oder den USB-Ton zu.</li>':''}
         <li>Nichts wird aufgenommen oder verschickt, die Erkennung läuft auf dem Gerät.</li>
@@ -211,6 +231,7 @@ function pianoConnect(auto){
     $('lst').classList.toggle('ok',liveOn()); $('ctest').hidden=!liveOn(); $('coff').hidden=!liveOn();
     if($('cmic')) $('cmic').hidden=LIVE.kind==='mic'; if($('cmidi')) $('cmidi').hidden=LIVE.kind==='midi';
     $('cmw').hidden=LIVE.kind!=='mic';
+    $('cu').textContent=usbOn()?'Über das USB-Kabel: Geräusche im Zimmer stören nicht.':LIVE.kind==='mic'?'Über das Mikrofon des Geräts. Mit USB-Kabel ist die Erkennung sicherer.':'';
     if(LIVE.kind==='mic') navigator.mediaDevices.enumerateDevices().then(l=>{
       const ins=l.filter(d=>d.kind==='audioinput'&&d.deviceId); if(!$('cd')||ins.length<2) return;
       const cur=LIVE.stream&&LIVE.stream.getAudioTracks()[0].getSettings().deviceId;

@@ -2,9 +2,9 @@
 const fs=require('fs'), path=require('path'), vm=require('vm'), assert=require('assert');
 const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
-for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/logic.js','js/mathgen.js','js/pianologic.js','js/pitch.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
+for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/data-lessons.js','js/logic.js','js/mathgen.js','js/pianologic.js','js/pitch.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({LESSONS,harmonize,bandEvents,hitNote,cutBars,PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -412,6 +412,25 @@ test('Zuhören: Stille und Rauschen ergeben keine Töne; stumm während die App 
   const y=synth([{m:60,t:.4},{m:64,t:1.6}],2.4); for(let i=0;i<y.length;i+=1024) l.push(y.subarray(i,i+1024));
   eq(out.map(x=>x.notes),[[64]]);
 });
+/* Störungen: Stimme (gleitende Tonhöhe, schwillt an) und Klopfen der Tasten */
+function disturb(y,kind,vol){
+  let seed=11; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  if(kind==='voice') for(let t=.1;t<y.length/RATE-.4;){
+    const f0=170+rnd()*140, gl=(rnd()-.5)*.5, len=.12+rnd()*.25, a=Math.round(t*RATE), n=Math.round(len*RATE); let ph=0;
+    for(let i=0;i<n;i++){ph+=2*Math.PI*f0*(1+gl*i/n+.03*Math.sin(i/n*9))/RATE; let v=0; for(let h=1;h<=10;h++) v+=Math.sin(ph*h)/(1+Math.abs(f0*h-700)/350); y[a+i]+=v*vol*Math.sin(Math.PI*i/n);}
+    t+=len+.03+rnd()*.25;
+  } else for(let t=.3;t<y.length/RATE-.1;t+=.21+rnd()*.2){
+    const a=Math.round(t*RATE); let n=0; for(let i=0;i<.05*RATE;i++){n=.8*n+.2*(rnd()-.5)*4; y[a+i]+=vol*n*Math.exp(-i/(.009*RATE));}}
+  return y;
+}
+const listen=(y,expect)=>{const out=[], l=L.makeListener(RATE,x=>out.push(...x.notes)); l.expect=expect; for(let i=0;i+1024<=y.length;i+=1024) l.push(y.subarray(i,i+1024)); return out;};
+test('Zuhören: Reden und Tastenklopfen ergeben fast keine Töne',()=>{
+  for(const k of ['voice','thump']) for(const ex of [null,[64],[60,64,67]]){const n=listen(disturb(synth([],20),k,.08),ex).length; assert.ok(n<=4,`${k} ${ex}: ${n}`);}
+});
+test('Zuhören: der erwartete Ton wird auch erkannt, wenn jemand redet oder die Tasten klopfen',()=>{
+  for(const k of ['voice','thump']){let ok=0; const ms=[60,62,64,65,67,69,71,72];
+    ms.forEach((m,i)=>{if(listen(disturb(synth([{m,t:.8,d:.7}],1.8),k,.03),[m]).includes(m)) ok++;}); assert.ok(ok>=7,`${k}: ${ok} von 8`);}
+});
 test('Zuhören: Aussetzer im Audiostrom ergeben keine zusätzlichen Töne',()=>{
   const y=synth([{m:60,t:.4,d:1.2},{m:64,t:1.9,d:.6}],2.8), out=[], l=L.makeListener(RATE,x=>out.push(x.notes[0]));
   for(const t of [.8,1.1,1.4]) y.fill(0,Math.round(t*RATE),Math.round(t*RATE)+700);
@@ -438,6 +457,33 @@ test('Hände verbinden, Fluss',()=>{
   const steps=[0,1,2,3,4].map(t=>({t}));
   assert.strictEqual(L.flowPct(steps,[0,1,2,3,4],60),100); assert.strictEqual(L.flowPct(steps,[0,2,4,6,8],60),50);
   assert.strictEqual(L.flowPct(steps.slice(0,3),[0,1,2],60),null);
+});
+test('Band: Akkorde passen zu bekannten Liedern',()=>{
+  const roots=(id,key)=>{const s=L.SONGS.find(x=>x.id===id); return L.harmonize(L.parseSong(s.notes),s.beats,key||'C',s.up||0).map(c=>L.deName(c.root)).join(' ');};
+  assert.ok(roots('twinkle').startsWith('C C F C F C G C')); assert.ok(/G C$|C$/.test(roots('stille'))); assert.ok(/F$/.test(roots('deck','F')));
+  const s=L.SONGS.find(x=>x.id==='wewish'); assert.strictEqual(L.harmonize(L.parseSong(s.notes),3,'C',1)[0].t,1);
+});
+test('Band: Schläge im Lied, Bass tief, jeder Stil',()=>{
+  const n=L.parseSong('C4 D4 E4:2 G4 F4 E4:2');
+  for(const [st,b] of [['pop',4],['marsch',4],['ballade',4],['swing',4],['walzer',3]]){const ev=L.bandEvents(L.harmonize(n,b),b,8,st);
+    assert.ok(ev.length>6,st); assert.ok(ev.every(e=>e.t>=0&&e.t<8)); assert.ok(ev.some(e=>e.k==='bass')&&ev.some(e=>e.k==='chord')); assert.ok(ev.filter(e=>e.k==='bass').every(e=>e.m<=54),st);}
+});
+test('Im Takt: Treffer sofort finden, Takte ausschneiden',()=>{
+  const n=[{m:60,t:0},{m:60,t:1},{m:62,t:2}];
+  assert.strictEqual(L.hitNote(n,new Set(),60,.9),1); assert.strictEqual(L.hitNote(n,new Set([1]),60,.9),-1); assert.strictEqual(L.hitNote(n,new Set(),61,0),-1);
+  const p=L.parsePart('G4 C4:2 D4 E4:2 F4'); eq(L.cutBars(p,{beats:3,up:1},0,1).map(e=>e.t),[0,1,3]); eq(L.cutBars(p,{beats:3,up:1},1,2).map(e=>e.t),[0,2]);
+});
+for(const [who,set] of Object.entries(L.LESSONS)) for(const l of set) test(`Lektion ${l.id} «${l.title}»: Schritte vollständig, Takte ganz`,()=>{
+  assert.ok(l.goal&&l.icon&&l.steps.length>=4);
+  for(const s of l.steps){
+    if(s.find){assert.ok(s.find.every(x=>'CDEFGAH'.includes(x))); continue;} if(s.read) continue;
+    assert.ok(s.say&&!/ß/.test(s.say)); assert.ok(who==='grown'||s.say.length<=130,s.say);
+    if(s.do) continue;
+    const p=s.piece?L.PIECES.find(x=>x.id===s.piece):s.song?L.SONGS.find(x=>x.id===s.song):null;
+    if(s.piece||s.song){assert.ok(p,JSON.stringify(s)); const n=L.parsePart(p.r||p.notes||L.SONGS.find(x=>x.id===p.song).notes);
+      const cut=L.cutBars(n,p,...s.bars); assert.ok(cut.length,JSON.stringify(s)); assert.ok(s.bars[1]<=(L.songLength(n)-(p.up||0))/p.beats+.6,JSON.stringify(s));}
+    else{const len=[s.r,s.l].filter(Boolean).map(lenOf); assert.ok(len[0]===Math.round(len[0]),s.say+len); if(len[1]) assert.strictEqual(len[0],len[1],s.say);}
+  }
 });
 test('Kurs und Spickzettel: alle Verweise gibt es',()=>{
   for(const u of L.COURSE) for(const x of u.items){const [k,id]=x.split(':');
