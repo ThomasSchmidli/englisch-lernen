@@ -1,7 +1,7 @@
 /* Anzeige und Ablauf der App: Navigation, Spiele, Tests, Sprachausgabe, Aufnahme, Spielstand.
    Reine Logik (Datum, Wiederholung, Sprachvergleich, Auswertung) liegt in js/logic.js. */
 /* Bei jeder Veröffentlichung erhöhen: wird unten auf der Startseite angezeigt */
-const VERSION='21';
+const VERSION='22';
 const PRAISE=['Super!','Toll!','Richtig!','Grossartig!','Genau!','Yes!'];
 
 /* Spielstand im Browser (Schlüssel nicht ändern, sonst beginnt der Spielstand bei null) */
@@ -18,7 +18,7 @@ function useProfile(grown){
 }
 function learn(tid,en){
   data.known[tid]=data.known[tid]||[]; if(!data.known[tid].includes(en)) data.known[tid].push(en);
-  const k=tid+'|'+en; if(!data.srs[k]) data.srs[k]={l:1,d:addDays(today(),1),w:0};
+  const k=tid+'|'+en; if(!data.srs[k]) data.srs[k]={l:1,d:addDays(today(),1),w:0,u:today()};
   save();
 }
 /* Antwort für die Fehler-Auswertung der Eltern festhalten (k: Übungsart, a: gewählte/gehörte Antwort) */
@@ -59,6 +59,14 @@ function speak(t,slow){
 }
 
 const app=document.getElementById('app');
+/* Zeitverzögertes auf einer Seite immer über later(): go() räumt es weg. Sonst zeichnet sich eine alte Übung
+   nach «Zurück» über die neue Seite. pageNo zählt die Seitenwechsel (für alles, was auf etwas anderes wartet). */
+let timers=[], pageNo=0;
+const later=(f,ms)=>{const id=setTimeout(f,ms); timers.push(id); return id;};
+/* Läuft gerade ein Test mit mindestens einer Antwort? Dann fragt «Zurück» nach */
+let testRunning=false;
+/* Ton-Art für Safari: 'playback' (Klavier, auch bei Stummschalter), 'play-and-record' (Mikrofon) oder 'auto' */
+const audioType=t=>{try{if(navigator.audioSession&&navigator.audioSession.type!==t) navigator.audioSession.type=t;}catch(e){}};
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const T=id=>THEMES.find(t=>t.id===id);
 const L=n=>LEVELS.find(l=>l.n===+n);
@@ -190,7 +198,7 @@ function story(id,i){
   document.getElementById('say').onclick=()=>s();
   document.getElementById('say2').onclick=()=>s();
   document.getElementById('slow').onclick=()=>s(true);
-  setTimeout(()=>speak(p.en),300);
+  later(()=>speak(p.en),300);
 }
 function storyQuiz(id){
   const st=S_(id), qs=st.questions; let r=0, got=0;
@@ -215,9 +223,9 @@ function storyQuiz(id){
       else{b.classList.add('wrong'); fb.textContent=`Richtig wäre: «${right}»`;}
       logAnswer('story:'+id,q.q,'story',ok,opts[+b.dataset.k].o); save();
       speak(right);
-      setTimeout(()=>{r++; round();},ok?1500:2600);
+      later(()=>{r++; round();},ok?1500:2600);
     });
-    setTimeout(()=>speak(q.q),300);
+    later(()=>speak(q.q),300);
   }
   round();
 }
@@ -265,7 +273,7 @@ function dialogPlay(id,pro){
     :`<div class="bub me"><span class="txt">${html}</span><span class="face" aria-hidden="true">🙂</span></div>`);
     chat.lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'});};
   function turn(){
-    if(r>=n) return setTimeout(()=>testEnd(key,(pro?'Profi-Gespräch':'Gespräch')+' mit '+d.who,'dialogmenu:'+id,got,n),1200);
+    if(r>=n) return later(()=>testEnd(key,(pro?'Profi-Gespräch':'Gespräch')+' mit '+d.who,'dialogmenu:'+id,got,n),1200);
     const t=d.turns[r], line=fillSlots(t.say,slots), de=fillSlots(t.de,slots);
     let done=false, tries=0;
     bubble('them',`${line}<small class="tr"${pro?' hidden':''}>${de}</small>`);
@@ -293,7 +301,7 @@ function dialogPlay(id,pro){
     document.getElementById('ex').onclick=()=>speak(t.example);
     const next=ok=>{
       done=true; if(ok) got++;
-      r++; setTimeout(turn,ok?1500:400);
+      r++; later(turn,ok?1500:400);
     };
     const success=el=>{fb.textContent=pick(PRAISE); addStars(1); starFly(el); pop(el); next(true);};
     skip.onclick=()=>{if(!done) next(false);};
@@ -323,7 +331,7 @@ function dialogPlay(id,pro){
           if(tries>=2){skip.hidden=false; skip.classList.add('sun');}
         }
       }});
-    setTimeout(()=>speak(line),400);
+    later(()=>speak(line),400);
   }
   turn();
 }
@@ -345,6 +353,12 @@ const CLEANUP=[];     // wird bei jedem Seitenwechsel aufgerufen (z. B. Klavier-
 const ON_GO=[];        // wird mit (Seite, Fach) aufgerufen, bevor eine Seite gezeichnet wird
 const PRACTICE_SOURCES=[]; // weitere Fächer für «Heute üben»: {pick(n), step(item,head,next)}
 
+/* Erinnerung an die Sicherung: alle 30 Tage, sobald sich ein Verlust lohnen würde; «Später» verschiebt um eine Woche.
+   Der Spielstand liegt nur auf dem Gerät, und Safari kann ihn löschen (js/main.js bittet um dauerhaften Speicher). */
+const SAVE_EVERY=30, SAVE_LATER=7, SAVE_FROM=30;
+const saveDue=()=>data.earned>=SAVE_FROM&&(data.prefs.saveAsk||'')<=today();
+const saveHTML=()=>saveDue()?`<div class="note saveask"><p><b>Für Eltern:</b> Der Spielstand ist nur auf diesem Gerät. Sichere ihn, damit er nicht verloren geht.</p>
+  <div class="row"><button class="btn small sun" data-go="parents:backup">Jetzt sichern</button><button class="btn small" id="savelater">Später</button></div></div>`:'';
 function home(){
   const p=dailyInfo(), n=streakNow(), doneToday=data.streak.last===today();
   const pmeta=doneToday?'Heute geschafft ✓ Du kannst gern nochmal.'
@@ -362,10 +376,13 @@ function home(){
     ${weekHTML()}
   </button>
   <div class="subj-grid">${SUBJECTS.map(subjectCard).join('')}${albumCard()}</div>
+  ${saveHTML()}
   ${speechOK?'':'<p class="note">Dieses Gerät kann leider nichts vorlesen. Öffne die App am besten in Safari oder Chrome.</p>'}
-  ${standalone?'':`<p class="note small">Tipp für Eltern: ${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'In Safari auf «Teilen» und dann «Zum Home-Bildschirm» tippen.':'Im Browser-Menü «App installieren» oder «Zum Startbildschirm hinzufügen» wählen.'} Dann startet die App wie eine richtige App und läuft auch ohne Internet.</p>`}
+  ${standalone?'':`<p class="note small">Tipp für Eltern: ${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'In Safari auf «Teilen» und dann «Zum Home-Bildschirm» tippen.':'Im Browser-Menü «App installieren» oder «Zum Startbildschirm hinzufügen» wählen.'} Dann startet die App wie eine richtige App und läuft auch ohne Internet.${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?' Im Safari-Tab kann der Spielstand verschwinden, wenn die App eine Woche nicht geöffnet wird.':''}${data.earned?' Sichere vorher den Spielstand und stell ihn in der neuen App wieder her.':''}</p>`}
   <button class="reset" data-go="parents">Für Eltern: Übersicht, Spielstand sichern, Sprechen einstellen</button>
   <p class="ver">Version ${VERSION}</p>`;
+  const sl=document.getElementById('savelater');
+  if(sl) sl.onclick=()=>{data.prefs.saveAsk=addDays(today(),SAVE_LATER); save(); sl.closest('.saveask').remove();};
   schedulePreload();
 }
 /* Wochenweg: Montag bis Sonntag, geübte Tage gefüllt, heute mit Rahmen */
@@ -546,7 +563,7 @@ function micTest(){
 }
 
 /* Für Eltern: Übersicht, Spielstand sichern/wiederherstellen/zurücksetzen, Sprechen */
-function parents(msg){
+function parents(msg,open){
   // Sicherung enthält auch den Klavier-Fortschritt der Erwachsenen
   const hasGrown=!!localStorage.getItem(GROWNKEY), backup=hasGrown?{...data,grown:loadData(GROWNKEY)}:data;
   const code=btoa(unescape(encodeURIComponent(JSON.stringify(backup))));
@@ -556,7 +573,7 @@ function parents(msg){
     ${msg?`<p class="okmsg" role="status">${msg}</p>`:''}
     <div class="tabs" role="tablist">${PARENT_TABS.map((x,i)=>`<button class="btn small tab${i===parentTab?' sun':''}" role="tab" data-tab="${i}">${x.label}</button>`).join('')}</div>
     <div id="tabbody">${PARENT_TABS[parentTab].html()}</div>
-    <details class="more"><summary>Spielstand sichern und wiederherstellen</summary>
+    <details class="more" id="backup"${open==='backup'?' open':''}><summary>Spielstand sichern und wiederherstellen</summary>
     <h3>Sichern</h3>
     <p class="small">Der Spielstand (${data.stars} Sterne, ${learned} gelernte Wörter und Sätze) ist nur auf diesem Gerät gespeichert. Sichere ihn ab und zu, zum Beispiel vor einem Gerätewechsel.</p>
     <div class="row"><button class="btn sun" id="dl">Als Datei speichern</button><button class="btn" id="cp">Code kopieren</button></div>
@@ -582,11 +599,13 @@ function parents(msg){
     </div>
     </details>
     <details class="more"><summary>Fortschritt löschen</summary>
+    <p class="small">Löscht Englisch, Mathe und Klavier auf diesem Gerät${hasGrown?', auch den Klavier-Fortschritt der Erwachsenen':''}.</p>
     <div class="row"><button class="btn" id="reset">Fortschritt löschen</button></div>
     </details>
     <p class="ver">Version ${VERSION}</p>
   </div>`;
   micTest();
+  if(open==='backup') document.getElementById('backup').scrollIntoView({block:'start'});
   const bindTab=()=>app.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say));
   bindTab();
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
@@ -601,7 +620,9 @@ function parents(msg){
     const g=d.grown&&normalize(d.grown); if(g) try{localStorage.setItem(GROWNKEY,JSON.stringify(g));}catch(e){}
     data=x; save(); parents('Spielstand wiederhergestellt ✓');
   };
+  const saved=()=>{data.prefs.saveAsk=addDays(today(),SAVE_EVERY); save();};
   document.getElementById('dl').onclick=()=>{
+    saved();
     const blob=new Blob([JSON.stringify(backup,null,1)],{type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
     a.download=`englisch-lernen-spielstand-${today()}.json`; document.body.appendChild(a); a.click();
@@ -610,7 +631,7 @@ function parents(msg){
   document.getElementById('cp').onclick=async e=>{
     const ta=document.getElementById('code');
     try{await navigator.clipboard.writeText(code);}catch(x){ta.select(); try{document.execCommand('copy')}catch(y){}}
-    e.target.textContent='Kopiert ✓';
+    e.target.textContent='Kopiert ✓'; saved();
   };
   document.getElementById('file').onchange=e=>{
     const f=e.target.files[0]; if(!f) return;
@@ -623,7 +644,7 @@ function parents(msg){
   const rb=document.getElementById('reset'); let armed=false;
   rb.onclick=()=>{
     if(!armed){armed=true; rb.textContent='Wirklich alles löschen? Nochmal tippen.'; return;}
-    data=fresh(); save(); parents('Fortschritt gelöscht.');
+    data=fresh(); save(); try{localStorage.removeItem(GROWNKEY);}catch(e){} parents('Fortschritt gelöscht.');
   };
 }
 
@@ -664,7 +685,7 @@ function explore(id,i){
   document.getElementById('say').onclick=s;
   document.getElementById('say2').onclick=s;
   document.getElementById('slow').onclick=()=>{speak(it.en,true); pop(app.querySelector('.stage .lg'));};
-  setTimeout(()=>speak(it.en),150);
+  later(()=>speak(it.en),150);
 }
 
 /* Eine Hör-Quiz-Aufgabe. onDone(true) wenn beim ersten Versuch richtig. */
@@ -686,15 +707,15 @@ function quizStep(tid,target,pool,head,onDone){
       if(first){addStars(1); starFly(b);}
       fb.textContent=`${pick(PRAISE)} «${target.en}» heisst «${target.de}»`;
       speak(target.en);
-      setTimeout(()=>onDone(first),target.s?2400:1700);
+      later(()=>onDone(first),target.s?2400:1700);
     }else{
       if(first) firstWrong=o.en;
       first=false; b.classList.add('wrong'); b.disabled=true;
       fb.textContent='Fast! Hör nochmal genau hin.';
-      setTimeout(()=>speak(target.en),350);
+      later(()=>speak(target.en),350);
     }
   });
-  setTimeout(()=>speak(target.en),300);
+  later(()=>speak(target.en),300);
 }
 
 /* Eine Satz-bauen-Aufgabe. onDone(true) wenn ohne Fehler gebaut. */
@@ -721,7 +742,7 @@ function buildStep(tid,it,head,onDone){
         if(clean){addStars(1); starFly(app.querySelector('.slots'));}
         fb.textContent=`${pick(PRAISE)} ${it.en}`;
         speak(it.en);
-        setTimeout(()=>onDone(clean),2600);
+        later(()=>onDone(clean),2600);
       }
     }else{
       if(clean) wrongTile=`«${w}» statt «${words[pos]}»`;
@@ -729,7 +750,7 @@ function buildStep(tid,it,head,onDone){
       fb.textContent='Nicht ganz. Welches Wort kommt jetzt?';
     }
   });
-  setTimeout(()=>speak(it.en),300);
+  later(()=>speak(it.en),300);
 }
 
 function quiz(id){
@@ -800,6 +821,7 @@ function practice(mode){
   round();
 }
 function hardEnd(got,n){
+  if(!n) return noResult('parents');
   markDay();
   app.innerHTML=`${topbar('parents','')}
   <div class="end"><div class="trophy">💪</div><h2>${got===n?'Alle geschafft!':'Gut geübt!'}</h2>
@@ -808,6 +830,7 @@ function hardEnd(got,n){
   <button class="btn" data-go="parents">Zurück zur Übersicht</button></div></div>`;
 }
 function practiceEnd(got,n){
+  if(!n) return noResult('home');
   const first=data.bonus!==today();
   if(first){data.bonus=today(); addStars(3);}
   markDay();
@@ -845,9 +868,9 @@ function choiceStep(tid,it,pool,kind,head,onDone){
     else{b.classList.add('wrong'); fb.textContent=`Richtig wäre: «${it.en}» – ${it.de}`;}
     grade(tid,it.en,ok,kind,opts[+b.dataset.k].en);
     speak(it.en);
-    setTimeout(()=>onDone(ok),ok?1500:2600);
+    later(()=>onDone(ok),ok?1500:2600);
   });
-  if(kind==='hear') setTimeout(()=>speak(it.en),300);
+  if(kind==='hear') later(()=>speak(it.en),300);
 }
 function testQuestions(themes,n){
   // gleichmässig aus den Themen ziehen, damit ein Level-Test alle Themen abdeckt
@@ -866,6 +889,7 @@ function testQuestions(themes,n){
 function runTest(key,title,back,themes,n){
   const qs=testQuestions(themes,n); let r=0, got=0, skipped=0;
   function round(){
+    testRunning=r>0;
     if(r>=qs.length) return testEnd(key,title,back,got,qs.length-skipped);
     const {t,it,kind}=qs[r];
     const head=topbar(back,title)+dots(qs.length,r)+(themes.length>1?`<p class="from">${t.icon} ${t.name}</p>`:'');
@@ -876,9 +900,17 @@ function runTest(key,title,back,themes,n){
   }
   round();
 }
+/* Alles übersprungen (z. B. Mikrofon gesperrt): kein Ergebnis speichern */
+function noResult(back){
+  app.innerHTML=`${topbar(back,'')}
+  <div class="end"><div class="trophy">🌱</div><h2>Diesmal ohne Ergebnis</h2><p>Alle Aufgaben wurden übersprungen. Darum zählt es nicht.</p>
+  <div class="col"><button class="btn sun" data-go="${back}">Zurück</button></div></div>`;
+}
 const EXTRA_END=[]; // weitere Hinweise auf dem Ergebnis-Bildschirm (z. B. neuer Weihnachts-Sticker)
 /* Ergebnis eines Tests. again: Seite für «Nochmal» (Mathe, Klavier); sonst je nach Art des Tests */
 function testEnd(key,title,back,got,n,again,pctOnly){
+  testRunning=false;
+  if(!n) return noResult(back);
   const prev=bestOf(key), res=testResult(got,n,prev);
   data.tests[key]={best:res.best,last:res.pct,date:today()};
   const rewardSet=key.startsWith('level:')?LEVEL_STICKERS:key.startsWith('mathlevel:')?MATH_LEVEL_STICKERS:null;
@@ -946,6 +978,7 @@ let recCtx=null, activeRecord=null;
 function recordVoice(onLevel){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!recCtx) recCtx=new AC();
+  audioType('play-and-record'); // nach Klavier-Aufgaben steht sie auf «nur abspielen»
   const resumed=recCtx.resume();
   const streamP=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
   let finish, end=null, wantStop=false, cancelled=false;
@@ -984,7 +1017,7 @@ function recordVoice(onLevel){
   }).catch(e=>finish({error:e&&e.name==='NotAllowedError'?'not-allowed':'start'}));
   const api={result, stop:()=>{wantStop=true; if(end) end();}, cancel:()=>{cancelled=true; if(end) end(); else finish(null);}};
   activeRecord=api;
-  result.then(()=>{if(activeRecord===api) activeRecord=null;});
+  result.then(()=>{if(activeRecord===api){activeRecord=null; audioType('auto');}});
   return api;
 }
 function stopRecording(){if(activeRecord){activeRecord.cancel(); activeRecord=null;}}
@@ -1126,14 +1159,14 @@ function sayStep(tid,it,pool,head,onDone){
     if(ok){addStars(1); starFly(btn); pop(btn); fb.textContent=`${pick(PRAISE)} Das hast du toll gesagt!`;}
     else fb.textContent=`Es heisst «${it.en}». Hör gut zu!`;
     speak(it.en);
-    setTimeout(()=>onDone(ok),ok?1900:3000);
+    later(()=>onDone(ok),ok?1900:3000);
   };
   document.getElementById('dunno').onclick=()=>finish(false);
   attachMic({btn,me:document.getElementById('me'),hint,target:it.en,pool:pool.map(x=>x.en),sentence:!!it.s,
     idle:'Tipp aufs Mikrofon und sag es auf Englisch.',isDone:()=>done,
     onResult:res=>{
       if(res.error){
-        if(res.error==='not-allowed'){done=true; fb.textContent='Das Mikrofon ist nicht freigegeben. Diese Aufgabe zählt nicht.'; setTimeout(()=>onDone(null),2200); return;}
+        if(res.error==='not-allowed'){done=true; fb.textContent='Das Mikrofon ist nicht freigegeben. Diese Aufgabe zählt nicht.'; later(()=>onDone(null),2200); return;}
         fb.textContent=micErrorText(res.error); return;
       }
       heard=res.alts[0];
@@ -1195,14 +1228,14 @@ function speakMode(id){
     const success=el=>{
       done=true; got++; grade(id,it.en,true,'speak'); addStars(1); starFly(el); pop(el);
       fb.textContent=pick(PRAISE)+' Das hast du toll gesagt!';
-      setTimeout(next,clip?2600:1900);
+      later(next,clip?2600:1900);
     };
     let lastHeard='';
     const wrong=heard=>{
       tries++; lastHeard=heard||'';
       fb.textContent=`Ich habe «${heard||'…'}» verstanden. Hör nochmal zu und probier es wieder!`;
       if(tries>=2){skip.textContent='Weiter'; skip.classList.add('sun');}
-      setTimeout(()=>speak(it.en),500);
+      later(()=>speak(it.en),500);
     };
     document.getElementById('hear').onclick=()=>speak(it.en);
     document.getElementById('slow').onclick=()=>speak(it.en,true);
@@ -1229,7 +1262,7 @@ function speakMode(id){
         if(sent) showWordFb(document.getElementById('wfb'),it.en,res.alts[0],res.ok);
         if(res.ok) success(lmic); else wrong(res.alts[0]);
       }});
-    setTimeout(()=>speak(it.en),300);
+    later(()=>speak(it.en),300);
   }
   round();
 }
@@ -1259,11 +1292,11 @@ function memory(id){
       fb.textContent=`${pick(PRAISE)} «${cards[a].it.en}» heisst «${cards[a].it.de}»`;
       if(matched===six.length){
         addStars(3);
-        setTimeout(()=>endScreen(id,'Alle Paare gefunden!',`Du hast es in ${moves} Zügen geschafft und 3 Sterne gesammelt.`,'memory:'+id),1500);
+        later(()=>endScreen(id,'Alle Paare gefunden!',`Du hast es in ${moves} Zügen geschafft und 3 Sterne gesammelt.`,'memory:'+id),1500);
       }
     }else{
       lock=true;
-      setTimeout(()=>{els[a].classList.remove('up'); els[b].classList.remove('up'); lock=false;},1100);
+      later(()=>{els[a].classList.remove('up'); els[b].classList.remove('up'); lock=false;},1100);
     }
   });
 }
@@ -1278,7 +1311,7 @@ function endScreen(id,big,msg,replay){
 }
 
 function go(route){
-  stopRecording();
+  stopRecording(); pageNo++; testRunning=false; timers.forEach(clearTimeout); timers=[];
   CLEANUP.forEach(f=>{try{f()}catch(e){}});
   const [s,id,arg]=route.split(':');
   if(speechOK) speechSynthesis.cancel();
@@ -1292,7 +1325,7 @@ function go(route){
   else if(s==='english') english();
   else if(ROUTES[s]) ROUTES[s](id,arg);
   else if(s==='practice') practice(id);
-  else if(s==='parents') parents();
+  else if(s==='parents') parents('',id);
   else if(s==='album') album();
   else if(s==='theme') theme(id);
   else if(s==='explore') explore(id,+(arg||0));
@@ -1307,5 +1340,10 @@ function go(route){
   else if(s==='dialog') dialogPlay(id,arg==='pro');
   else if(s==='dialogmenu') dialogMenu(id);
 }
-app.addEventListener('click',e=>{const b=e.target.closest('[data-go]'); if(b) go(b.dataset.go);});
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-go]'); if(!b) return;
+  // mitten im Test: erst beim zweiten Tippen aufhören
+  if(testRunning&&!b.dataset.sure){b.dataset.sure=1; b.classList.add('sun'); b.textContent='Aufhören?'; b.setAttribute('aria-label','Test wirklich abbrechen? Nochmal tippen.'); pop(b); return;}
+  go(b.dataset.go);
+});
 // Start der App: js/main.js (nach Mathe und Klavier geladen)

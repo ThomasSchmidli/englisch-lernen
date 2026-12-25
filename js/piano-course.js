@@ -77,7 +77,7 @@ function pieceMenu(id){
     if(on){stopAllNotes(); reset(); return;}
     nm.textContent='Stopp';
     const all=[...parts.r,...parts.l]; on=later(reset,(songLength(all)*spb+.6)*1000);
-    loadPiano().then(()=>{if(!on) return; const t0=pianoCtx().currentTime+.15;
+    whenPiano(()=>{if(!on) return; const t0=pianoCtx().currentTime+.15;
       all.forEach(e=>e.ms.forEach(m=>PLAYING.add(playNote(m,e.d*spb*.95,t0+e.t*spb))));});
   };
 }
@@ -182,7 +182,7 @@ function pieceScore(id,hand){
   $('names').onclick=()=>{help=!help; data.prefs.scoreHelp=help; save(); names(); draw();};
   $('hear').onclick=()=>{
     stopAllNotes(); const spb=60/(p.tempo*.75), part=steps.slice(pos,page+SHOW); if(!part.length) return;
-    loadPiano().then(()=>{const t0=pianoCtx().currentTime+.1;
+    whenPiano(()=>{const t0=pianoCtx().currentTime+.1;
       part.forEach(s=>['r','l'].forEach(h=>s[h]&&s[h].ms.forEach(m=>PLAYING.add(playNote(m,s[h].d*spb*.95,t0+(s.t-part[0].t)*spb)))));});
   };
   $('skip').onclick=()=>{if(pos>=steps.length) return; skipped++; advance(pnow());};

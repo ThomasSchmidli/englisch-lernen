@@ -39,10 +39,17 @@
     `log` (letzte 500 Antworten `{d, t, e, k, ok, a}` für die Fehler-Auswertung: Übungsart k, gewählte/gehörte Antwort a;
     t mit `math:`/`piano:`/`song:` gehört zu Mathe bzw. Klavier, siehe `subjectOf`), `prefs` (Einstellungen wie Klavier-Aufnahme und Tempo),
     `days` (Übungstage, letzte 14, für den Wochenweg `weekPath`; alte Stände aus der Serie), `resume` (pro Fach zuletzt geöffnete Seite).
+- Zeitverzögertes in einer Seite immer über `later()` (js/app.js), nie `setTimeout`: `go()` räumt es weg, sonst zeichnet sich die alte Übung
+  über die neue Seite. Auf den Klavierklang warten: `whenPiano()`. In Tests `testRunning` setzen, dann fragt «Zurück» nach («Aufhören?»).
+- Wiederholung steigt höchstens eine Stufe pro Tag (`srs[…].u` = Tag des letzten Aufstiegs, `review`).
+- Sicherung: Erinnerung auf der Startseite (`saveHTML`, nächstes Datum in `prefs.saveAsk`); `parents:backup` öffnet den Abschnitt.
+- Ton-Art für Safari nur über `audioType()`; `recordVoice` stellt sie fürs Mikrofon um und danach zurück.
+- Kleine Schrift in Fachfarben mit `--grape-t`, `--grass-t`, `--berry-t`, `--tang-t` (Kontrast mindestens 4,5, auch im Dunkelmodus).
 - Jede Bewertung mit Übungsart und Antwort aufrufen: `grade(tid, en, ok, kind, antwort)`; Geschichten/Gespräche über `logAnswer`.
   Auswertung in `errorStats`/`lastMistake` (js/logic.js), Anzeige in `overviewHTML()`; «Gezielt üben» ist `practice:hard`.
 - Mathe: Themen in `MATH_TOPICS` (id, level = Klasse), Erzeuger in `MATH_GEN` (js/mathgen.js). Aufgaben mit Schlüssel (Plus/Minus bis 20,
   Einmaleins, Teilen, Verdoppeln) kommen in die Wiederholung als `srs['math:<Schlüssel>']`, Einmaleins symmetrisch (`mul|3x7`).
+  Aufgabenlisten immer über `mathList` (verschieden = Text und Lösung zusammen, bei Uhr, Geld, Formen ist der Text immer gleich).
   Formen: Üben (2 Versuche, 💡 Hilfe), Test (`tests['math:<id>']`), Klassen-Test (`tests['mathlevel:n']`, Sticker), Blitzrechnen (`tests['blitz:n']`), Rechne auf Englisch.
   Eltern-Reiter zeigt die Einmaleins-Tafel. `scripts/test.js` prüft 300 Aufgaben pro Thema auf richtige Lösung und Zahlenraum.
 - Klavier: Bildschirm-Tastatur (`attachKeyboard`, mehrere Finger), Klang aus `audio/piano/` (Salamander Grand Piano, CC BY 3.0, Quelle in LICENSE.txt),
@@ -54,7 +61,8 @@
   «Noten benennen» (`pname`, Note → Name, `NOTE_TIPS`, Wiederholung `piano:name|<midi>`), dann «Note → Taste» (`pread`).
   Übungen beginnen mit wenigen Tönen (C D E) und nehmen weitere dazu. «Anhören» wird während des Lieds zu «Stopp».
   Zeit immer über `pnow()`/`ctxAt()` (die Bedienungs-Tests ersetzen `pnow`, weil die Audio-Uhr in Playwright stillsteht).
-  Klavierseiten nutzen die volle Breite (`pianoPage`), die Tastatur steht unten; passt ein Lied nicht, kommt der Hinweis «Gerät drehen».
+  Klavierseiten nutzen die volle Breite (`pianoPage`), die Tastatur steht unten; passt ein Lied nicht, kommt der Hinweis «Gerät drehen» (`rotateStep`).
+  Ändert sich die Fenstergrösse, bleibt der Fortschritt (`onPianoResize`): neu gezeichnet wird nur vor dem ersten Antippen.
 - Echtes Klavier (`js/piano-live.js`): Safari kann kein Web-MIDI, und Bluetooth überträgt beim P-145BT nur Ton zum Klavier. Darum hört die App
   über das Mikrofon zu (oder über den USB-Ton des Klaviers); MIDI, wo es der Browser kann. Jede Tastatur (`attachKeyboard`) bekommt die Töne über
   `LIVE.kb` und verhält sich wie beim Tippen, nur ohne Klang aus der App. Neue Übungen sollen `kb.expect([Töne])` setzen: Akkorde werden nur
@@ -62,6 +70,7 @@
   - Alles, was die App selbst spielt, muss über `playNote`/`click` laufen (`liveSound` schaltet das Zuhören so lange stumm).
   - Mikrofon ohne Sprachfilter (echoCancellation usw. aus), nur auf Klavier-Seiten offen (`ON_GO`), Ton über `js/ear-worklet.js`:
     mit ScriptProcessor gingen Stücke verloren und ergaben Fehltöne.
+  - In «Heute üben» hört die App nur während der Klavier-Aufgabe zu (`livePractice`/`livePracticeEnd`).
   - Einstellungen pro Gerät in `englisch-lernen-klavier` (`who`, `input`, `dev`).
 - Erwachsene (Umschalter auf der Klavier-Startseite) haben einen eigenen Spielstand `englisch-lernen-v1-erwachsen`; `useProfile` wechselt ihn nur
   auf Klavier-Seiten. Die Sicherung im Eltern-Bereich enthält ihn unter `grown`.
@@ -82,12 +91,12 @@
   Bei Sätzen zeigt `showWordFb()` pro Wort grün/rot (`wordMatch`). Geschichten haben «Lies vor». Das Modell wird 5 s nach dem Öffnen der Startseite im Hintergrund vorgeladen (`schedulePreload`).
   Die Bedienungs-Tests täuschen `hearLocal` vor: Playwright-Chromium hat auf dem Mac keine Audio-Verarbeitung, echte Aufnahmen nur am Gerät prüfen.
 - Schrift «Baloo 2» liegt in `fonts/` (keine weiteren externen Quellen wie Google Fonts einbinden).
-- Offline: `sw.js` lädt eigene Dateien zuerst aus dem Netz. Neue Dateien in `FILES` eintragen und bei Änderungen an `sw.js` die Version in `CACHE` erhöhen.
+- Offline: `sw.js` lädt eigene Dateien zuerst aus dem Netz; kommt die Seite nicht in 2,5 s, startet alles aus dem Zwischenspeicher. Neue Dateien in `FILES` eintragen und bei Änderungen an `sw.js` die Version in `CACHE` erhöhen.
 - Bei jeder Veröffentlichung `VERSION` in `js/app.js` erhöhen (unten auf der Startseite sichtbar, so sieht man, ob ein Gerät aktuell ist).
 - Tests (laufen alle auch als GitHub Action):
   - `node scripts/check.js`: Inhalte und Offline-Dateiliste
   - `node scripts/test.js`: Logik aus `js/logic.js`
-  - `npx playwright test`: Bedienung (`tests/live.spec.js` echtes Klavier, Kurs, Stücke; `tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
+  - `npx playwright test`: Bedienung (`tests/fixes.spec.js` Seite verlassen, Test abbrechen, drehen, Mikrofon-Wechsel, sichern; `tests/live.spec.js` echtes Klavier, Kurs, Stücke; `tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
     schlägt bei jedem JavaScript-Fehler auf der Seite fehl.
     Einmalig vorher: `npm install` und `npx playwright install chromium`. Pakete nur für Tests, die App selbst braucht keine.
 - Lokal ansehen: `node scripts/serve.js` und http://localhost:8000 öffnen.

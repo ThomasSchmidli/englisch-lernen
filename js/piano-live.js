@@ -12,7 +12,6 @@ const liveOn=()=>!!LIVE.kind;
 const canMic=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
 const canMidi=()=>typeof navigator.requestMIDIAccess==='function';
 const liveChanged=()=>{LIVE.watch.forEach(f=>f()); liveChip();};
-const audioType=t=>{try{if(navigator.audioSession) navigator.audioSession.type=t;}catch(e){}};
 
 /* Ein Ton vom echten Klavier. ago: wie lange der Anschlag schon her ist (Sekunden) */
 function liveDown(m,ago=0){
@@ -21,31 +20,35 @@ function liveDown(m,ago=0){
 }
 function liveUp(m){if(LIVE.kb) LIVE.kb.up(m);}
 /* Erwartete Töne: helfen der Erkennung bei Akkorden und Oktaven */
-function liveExpect(ms){if(LIVE.ear) LIVE.ear.expect=ms&&ms.length?ms:null;}
+function liveExpect(ms){LIVE.expect=ms&&ms.length?ms:null; if(LIVE.ear) LIVE.ear.expect=LIVE.expect;}
 /* Die App spielt selbst bis in s Sekunden: so lange nicht zuhören, sonst hört sie sich selbst */
 function liveSound(s){if(LIVE.ear) LIVE.ear.mute(s+.15);}
 function liveQuiet(){if(LIVE.ear) LIVE.ear.mutedUntil=Math.min(LIVE.ear.mutedUntil,(LIVE.ear.time()+.5)*LIVE.rate);}
 
 /* ---------- Mikrofon ---------- */
 const MIC_DELAY=.03;   // Weg vom Mikrofon bis zur App
+let micSeq=0;          // nur der letzte Start zählt
 async function micStart(){
   if(!canMic()) throw new Error('nomic');
   liveStop();
+  const my=++micSeq, stale=()=>!onPiano||my!==micSeq;
   const ctx=pianoCtx(); audioType('play-and-record');
   // Alle Sprach-Filter aus: sie würden Klaviertöne als Geräusch wegfiltern
   const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
   if(liveOpts.dev) audio.deviceId={ideal:liveOpts.dev};
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio});}
-  catch(e){audioType('playback'); throw e;}
+  catch(e){audioType(onPiano?'playback':'auto'); throw e;}
   // inzwischen woanders hin gewechselt: Mikrofon gleich wieder freigeben
-  if(!onPiano){stream.getTracks().forEach(t=>t.stop()); audioType('auto'); return;}
+  const drop=()=>{stream.getTracks().forEach(t=>t.stop()); if(!onPiano) audioType('auto');};
+  if(stale()) return drop();
   // eigener Audio-Thread, sonst (ältere Geräte) auf der Seite selbst
   let proc=null;
   if(ctx.audioWorklet&&window.AudioWorkletNode) try{
     if(!LIVE.worklet){await ctx.audioWorklet.addModule('js/ear-worklet.js'); LIVE.worklet=true;}
     proc=new AudioWorkletNode(ctx,'ear',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});
   }catch(e){}
+  if(stale()) return drop();
   const wk=!!proc; if(!wk) proc=ctx.createScriptProcessor(1024,1,1);
   const src=ctx.createMediaStreamSource(stream), zero=ctx.createGain();
   zero.gain.value=0; src.connect(proc); proc.connect(zero); zero.connect(ctx.destination);
@@ -57,7 +60,8 @@ async function micStart(){
   if(wk) proc.port.onmessage=e=>ear.push(e.data); else proc.onaudioprocess=e=>ear.push(e.inputBuffer.getChannelData(0));
   const track=stream.getAudioTracks()[0];
   track.onended=()=>{if(LIVE.stream===stream){liveStop(); liveChanged();}};
-  Object.assign(LIVE,{kind:'mic',name:track.label||'Mikrofon',ear,stream,nodes:[src,proc,zero]});
+  Object.assign(LIVE,{kind:'mic',name:track.label||'Mikrofon',ear,stream,nodes:[src,proc,zero],used:true});
+  ear.expect=LIVE.expect||null;
   liveOpts.input='mic'; saveLive(); keepAwake(); liveChanged();
 }
 
@@ -105,10 +109,25 @@ let onPiano=false;
 ON_GO.push((s,sub)=>{
   const piano=!!sub&&sub.id==='piano';
   if(piano&&!onPiano&&pctx) audioType(LIVE.stream?'play-and-record':'playback');
-  if(!piano){if(LIVE.stream) liveStop(); if(onPiano){audioType('auto'); letSleep();}}
+  if(!piano){if(LIVE.stream) liveStop(); audioType('auto'); if(onPiano) letSleep();}
   if(piano&&liveOn()) keepAwake();
-  onPiano=piano; LIVE.kb=null; LIVE.watch.clear(); liveExpect(null);
+  onPiano=piano; liveDraw=null; LIVE.kb=null; LIVE.watch.clear(); liveExpect(null);
 });
+/* Klavier-Aufgabe in «Heute üben»: für diese eine Aufgabe zuhören, danach das Mikrofon wieder freigeben
+   (Englisch braucht es selbst). Von selbst nur, wenn es seit dem Öffnen schon verbunden war; sonst über das Zeichen oben.
+   draw zeichnet die Aufgabe; steht dort nur der Hinweis «Gerät drehen», braucht es ihn mit echtem Klavier nicht mehr. */
+let liveDraw=null;
+function livePractice(draw){
+  onPiano=true; audioType('playback');
+  liveDraw=()=>{if(app.querySelector('.rotate')) draw();};
+  draw(); liveChip();
+  if(!liveOn()&&LIVE.used&&liveOpts.input==='mic') micStart().then(()=>{if(liveOn()&&liveDraw) liveDraw();}).catch(liveChip);
+}
+function livePracticeEnd(){
+  liveDraw=null; LIVE.kb=null; liveExpect(null); onPiano=false;
+  if(LIVE.stream) liveStop();
+  audioType('auto'); letSleep();
+}
 /* Nach dem Wechsel in eine andere App ist das Mikrofon oft tot: neu verbinden */
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState!=='visible'||!onPiano) return;
@@ -121,7 +140,12 @@ function liveChip(){
   const top=app.querySelector('.top'); if(!top||!onPiano) return;
   let c=top.querySelector('.livechip');
   if(!liveOn()&&!liveOpts.input){if(c) c.remove(); return;}
-  if(!c){c=document.createElement('button'); c.className='livechip'; top.insertBefore(c,top.lastElementChild); c.dataset.go='pconnect';}
+  if(!c){c=document.createElement('button'); c.className='livechip'; top.insertBefore(c,top.lastElementChild);
+    // in «Heute üben» direkt verbinden, sonst wäre die Runde weg
+    if(!liveDraw) c.dataset.go='pconnect';
+    else c.onclick=async()=>{if(liveOn()) return; const n=pageNo;
+      try{await (liveOpts.input==='midi'?midiStart():micStart()); if(liveOn()&&liveDraw) liveDraw();}
+      catch(e){const fb=app.querySelector('.fb'); if(n===pageNo&&liveDraw&&fb) fb.textContent=liveError(e);}};}
   c.classList.toggle('on',liveOn());
   c.textContent=LIVE.kind==='midi'?'🎹':liveOn()?'🎤':'🔌';
   c.setAttribute('aria-label',liveOn()?'E-Piano verbunden':'E-Piano nicht verbunden');

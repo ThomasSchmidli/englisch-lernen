@@ -100,7 +100,7 @@ function mathStep(task,head,mode,onDone){
     done=true; if(tries===0) mathGrade(task,ok,given,mode); // ein falscher erster Versuch ist schon aufgezeichnet
     if(ok){addStars(tries===0?1:0); if(tries===0) starFly(app.querySelector('.mq')); fb.textContent=`${pick(PRAISE)} ${task.q.includes('?')||task.q.includes('☐')?'':task.q+' = '}${task.a}`;}
     else fb.textContent=`Richtig wäre: ${task.a}${task.unit?' '+task.unit:''}`;
-    setTimeout(()=>onDone(ok&&tries===0),ok?1300:2600);
+    later(()=>onDone(ok&&tries===0),ok?1300:2600);
   };
   const answer=(given,clear,btn)=>{
     if(done) return;
@@ -115,7 +115,7 @@ function mathStep(task,head,mode,onDone){
       if(clear) clear();
       return;
     }
-    if(mode==='practice'){done=true; fb.textContent=`Richtig wäre: ${task.a}${task.unit?' '+task.unit:''}`; app.querySelectorAll('.opt').forEach(b=>{if(b.textContent===String(task.a)) b.classList.add('right');}); setTimeout(()=>onDone(false),2600); return;}
+    if(mode==='practice'){done=true; fb.textContent=`Richtig wäre: ${task.a}${task.unit?' '+task.unit:''}`; app.querySelectorAll('.opt').forEach(b=>{if(b.textContent===String(task.a)) b.classList.add('right');}); later(()=>onDone(false),2600); return;}
     app.querySelectorAll('.opt').forEach(b=>{b.disabled=true; if(b.textContent===String(task.a)) b.classList.add('right');});
     finish(false,given);
   };
@@ -124,17 +124,15 @@ function mathStep(task,head,mode,onDone){
 }
 
 /* Aufgaben eines Themas: schwache Rechnungen aus der Wiederholung bevorzugen (bis 40 %) */
-function mathTasks(topics,n,useWeak=true){
+function mathTasks(topics,n,useWeak=true,fits){
   const weak=useWeak?shuffle(Object.entries(data.srs).filter(([k,s])=>k.startsWith('math:')&&s.w>0&&s.l<3)
     .map(([k])=>mathFromKey(k.slice(5))).filter(x=>x&&topics.includes(x.topic))).slice(0,Math.floor(n*.4)):[];
-  const out=[...weak], seen=new Set(weak.map(x=>x.q));
-  let guard=0;
-  while(out.length<n&&guard++<n*20){const t=mathTask(pick(topics)); if(!seen.has(t.q)){seen.add(t.q); out.push(t);}}
-  return shuffle(out);
+  return mathList(topics,n,weak,fits);
 }
 function mathRun(o){ // {key, title, back, again, topics, n, mode}
   const tasks=mathTasks(o.topics,o.n,o.mode==='practice'); let r=0, got=0;
   function round(){
+    testRunning=o.mode==='test'&&r>0;
     if(r>=tasks.length){
       if(o.mode==='practice') return mathPracticeEnd(o,got,tasks.length);
       return testEnd(o.key,o.title,o.back,got,tasks.length,o.again);
@@ -227,7 +225,7 @@ function mathBlitz(n){
 /* Rechne auf Englisch: das Ergebnis auf Englisch sagen (ohne Mikrofon: englisches Zahlwort wählen) */
 function mathEnglish(n){
   const topics=MATH_MIX[n].filter(id=>id!=='add1000'&&id!=='sub1000');
-  const tasks=mathTasks(topics,8,false).filter(t=>typeof t.a==='number'&&t.a<=100); let r=0, got=0;
+  const tasks=mathTasks(topics,8,false,t=>typeof t.a==='number'&&t.a<=100); let r=0, got=0;
   function round(){
     if(r>=tasks.length) return testEnd('mathen:'+n,'Rechne auf Englisch','math',got,tasks.length,'men:'+n);
     const task=tasks[r]; let tries=0, done=false;
@@ -238,7 +236,7 @@ function mathEnglish(n){
       fb.textContent=ok?`${pick(PRAISE)} ${task.q} = ${numberWords(task.a)}`:`${task.q} = ${task.a} – auf Englisch: «${numberWords(task.a)}»`;
       if(ok){got++; addStars(1); starFly(app.querySelector('.mq'));}
       speak(numberWords(task.a));
-      setTimeout(()=>{r++; round();},ok?2000:3200);
+      later(()=>{r++; round();},ok?2000:3200);
     };
     if(canSpeak()){
       app.innerHTML=`${head}<div class="mathcard"><p class="mq">${task.q} =</p><p class="de">Sag das Ergebnis auf Englisch!</p></div>
@@ -250,7 +248,8 @@ function mathEnglish(n){
         idle:'Tipp aufs Mikrofon und sag die Zahl.',isDone:()=>done,
         onResult:res=>{
           const fb=app.querySelector('.fb');
-          if(res.error){fb.textContent=res.error==='not-allowed'?'Das Mikrofon ist nicht freigegeben.':micErrorText(res.error); return;}
+          if(res.error==='not-allowed') return round();   // ohne Mikrofon: gleiche Aufgabe zum Auswählen
+          if(res.error){fb.textContent=micErrorText(res.error); return;}
           const heard=parseNumber(res.alts[0]); countSpeak(heard===task.a);
           if(heard===task.a) return finish(true);
           if(++tries>=2) return finish(false);

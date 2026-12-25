@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
 for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/logic.js','js/mathgen.js','js/pianologic.js','js/pitch.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -47,10 +47,19 @@ test('addDays über Monats- und Jahresende',()=>{
 
 /* Wiederholung */
 test('richtig: Stufe steigt, Abstände 1, 2, 4, 7, 14 Tage',()=>{
-  let s; const day='2026-10-10', gaps=[];
-  for(let i=0;i<6;i++){s=L.review(s,true,day); gaps.push(s.d);}
-  assert.deepStrictEqual(gaps,['2026-10-11','2026-10-12','2026-10-14','2026-10-17','2026-10-24','2026-10-24']);
+  let s; const gaps=[];
+  for(let i=0;i<6;i++){const day=L.addDays('2026-10-10',i); s=L.review(s,true,day);
+    gaps.push(Math.round((new Date(s.d+'T12:00')-new Date(day+'T12:00'))/864e5));}
+  assert.deepStrictEqual(gaps,[1,2,4,7,14,14]);
   assert.strictEqual(s.l,5);
+});
+test('höchstens eine Stufe pro Tag',()=>{
+  const day='2026-10-10'; let s=L.review({l:2,d:day,w:0},true,day);
+  for(let i=0;i<4;i++) s=L.review(s,true,day);
+  assert.deepStrictEqual([s.l,s.d],[3,'2026-10-14']);
+  s=L.review(s,false,day); s=L.review(s,true,day);       // falsch, dann richtig: bleibt unten und kommt morgen
+  assert.deepStrictEqual([s.l,s.d,s.w],[0,'2026-10-11',1]);
+  assert.strictEqual(L.review(s,true,'2026-10-11').l,1);
 });
 test('falsch: zurück auf Stufe 0, morgen wieder, Fehler gezählt',()=>{
   let s={l:4,d:'2026-10-20',w:1};
@@ -439,5 +448,55 @@ test('Kurs und Spickzettel: alle Verweise gibt es',()=>{
 });
 
 
+/* Mathe: jede Übung und jeder Test hat die volle Zahl Aufgaben */
+for(const t of L.MATH_TOPICS) test(`Mathe «${t.name}»: 10 und 12 Aufgaben, möglichst verschieden`,()=>{
+  for(const n of [10,12]) for(let k=0;k<20;k++){
+    const sig=L.mathList([t.id],n).map(x=>x.q+'|'+x.a), kinds=new Set(sig).size;
+    assert.strictEqual(sig.length,n);
+    assert.ok(kinds>=(t.id==='shapes'?5:n),`nur ${kinds} verschiedene`);
+    sig.forEach((x,i)=>assert.ok(!i||x!==sig[i-1],'zweimal dieselbe nacheinander'));
+  }
+});
+test('Mathe: Rechne auf Englisch hat in jeder Klasse 8 Aufgaben bis 100',()=>{
+  for(const n in L.MATH_MIX) for(let k=0;k<30;k++){
+    const l=L.mathList(L.MATH_MIX[n].filter(id=>id!=='add1000'&&id!=='sub1000'),8,[],x=>typeof x.a==='number'&&x.a<=100);
+    assert.strictEqual(l.length,8); assert.ok(l.every(x=>x.a<=100));
+  }
+});
+
+/* sw.js: Netz zuerst, bei langsamem oder fehlendem Netz der Zwischenspeicher */
+const later=[];
+async function swTest(name,fn){try{await fn(); passed++;}catch(e){failed++; console.error(`✗ ${name}\n  ${e.message}`);}}
+function loadSW(net){
+  const store=new Map(), on={}, puts=[]; let now=0; const timers=[];
+  const c={console,URL,Request:class{constructor(u,o){this.url=u; Object.assign(this,o);}},location:{origin:'https://x'},
+    Date:{now:()=>now},setTimeout:(f,ms)=>timers.push([now+ms,f]),
+    caches:{open:async()=>({put:async(r,v)=>{puts.push(r.url);},match:async()=>undefined}),match:async r=>store.get(r.url||r)},fetch:net};
+  c.self={addEventListener:(k,f)=>{on[k]=f;}}; vm.createContext(c);
+  vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),c);
+  const get=(url,mode)=>{let p; on.fetch({request:{method:'GET',url,mode},respondWith:x=>{p=x;}}); return p;};
+  const run=async ms=>{now+=ms; for(const t of timers.splice(0)) t[0]<=now?t[1]():timers.push(t); await new Promise(r=>setImmediate(r));};
+  return {store,puts,get,run};
+}
+const answer=b=>({ok:true,b,clone(){return this;}});
+later.push(()=>swTest('sw: schnelles Netz gewinnt und wird gespeichert',async()=>{
+  const s=loadSW(async()=>answer('neu')); s.store.set('https://x/a.js',answer('alt'));
+  assert.strictEqual((await s.get('https://x/a.js')).b,'neu'); await s.run(0); assert.deepStrictEqual(s.puts,['https://x/a.js']);
+}),()=>swTest('sw: ohne Netz aus dem Zwischenspeicher',async()=>{
+  const s=loadSW(async()=>{throw new Error('offline');}); s.store.set('https://x/a.js',answer('alt'));
+  assert.strictEqual((await s.get('https://x/a.js')).b,'alt');
+}),()=>swTest('sw: langsames Netz: ganzer Start aus dem Zwischenspeicher, späte Antwort nicht gespeichert',async()=>{
+  let come; const s=loadSW(()=>new Promise(r=>{come=()=>r(answer('neu'));}));
+  s.store.set('https://x/',answer('alt')); s.store.set('https://x/a.js',answer('alt.js'));
+  const p=s.get('https://x/','navigate'); await s.run(3000); assert.strictEqual((await p).b,'alt');
+  come(); await s.run(0); assert.deepStrictEqual(s.puts,[]);
+  assert.strictEqual((await s.get('https://x/a.js')).b,'alt.js');     // sofort, ohne nochmal zu warten
+}),()=>swTest('sw: langsames Netz ohne Zwischenspeicher wartet auf das Netz',async()=>{
+  let come; const s=loadSW(()=>new Promise(r=>{come=()=>r(answer('neu'));}));
+  const p=s.get('https://x/b.js'); await s.run(7000); come(); assert.strictEqual((await p).b,'neu');
+}));
+(async()=>{
+for(const f of later) await f();
 console.log(failed?`✗ ${failed} von ${passed+failed} Tests fehlgeschlagen`:`✓ ${passed} Tests bestanden`);
 process.exit(failed?1:0);
+})();

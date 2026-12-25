@@ -108,6 +108,24 @@ function mathFromKey(key){
   return null;
 }
 function mathTask(topic,rnd=Math.random){const t=MATH_GEN[topic](rnd); return {topic,...t};}
+/* n Aufgaben aus den Themen. Verschieden heisst: anderer Text oder andere Lösung (bei Uhr, Geld, Formen … ist der Text
+   immer gleich). Gibt es zu wenige verschiedene (6 Formen), kommen sie ein zweites Mal, aber nicht direkt nacheinander.
+   start: schon gewählte Aufgaben, fits: nur Aufgaben, die passen */
+const mathSig=t=>t.q+'|'+t.a;
+function mathList(topics,n,start=[],fits=()=>true,rnd=Math.random){
+  const out=[...start], used={};
+  out.forEach(t=>{used[mathSig(t)]=1;});
+  for(let max=1;out.length<n&&max<=n;max++)
+    for(let miss=0;out.length<n&&miss<200;){
+      const t=mathTask(pickR(rnd,topics),rnd), k=mathSig(t);
+      if(!fits(t)||(used[k]||0)>=max){miss++; continue;}
+      used[k]=(used[k]||0)+1; out.push(t); miss=0;
+    }
+  let list=shuffleR(rnd,out);
+  const twice=l=>l.some((t,i)=>i&&mathSig(t)===mathSig(l[i-1]));
+  for(let i=0;i<100&&twice(list);i++) list=shuffleR(rnd,out);
+  return list;
+}
 /* Antwort prüfen: Zahlen als Zahl vergleichen, sonst als Text */
 function mathCheck(task,value){
   if(typeof task.a==='number') return String(value).trim()!==''&&+value===task.a;

@@ -13,7 +13,7 @@ function pianoCtx(){
     const AC=window.AudioContext||window.webkitAudioContext;
     pctx=new AC(); pout=pctx.createGain(); pout.gain.value=.8; pout.connect(pctx.destination);
     // iPhone: auch bei eingeschaltetem Stummschalter hörbar (Safari ab iOS 17)
-    try{if(navigator.audioSession) navigator.audioSession.type='playback';}catch(e){}
+    audioType('playback');
   }
   if(pctx.state!=='running') pctx.resume();
   return pctx;
@@ -26,6 +26,8 @@ function loadPiano(){
   }
   return pload;
 }
+/* Erst wenn der Klang geladen ist, und nur wenn die Seite noch dieselbe ist */
+function whenPiano(f){const n=pageNo; loadPiano().then(()=>{if(n===pageNo) f();});}
 /* Zeit in Sekunden für Takt und Bewertung: die Audio-Uhr. ctxAt rechnet eine solche Zeit in Audio-Zeit um.
    (Die Bedienungs-Tests ersetzen pnow, weil die Audio-Uhr dort stillsteht.) */
 function pnow(){return pianoCtx().currentTime;}
@@ -67,9 +69,8 @@ function click(when,accent){
 }
 const PLAYING=new Set();
 function stopAllNotes(){PLAYING.forEach(h=>h.stop()); PLAYING.clear(); liveQuiet();}
-CLEANUP.push(()=>{stopAllNotes(); pianoTimers.forEach(clearTimeout); pianoTimers=[]; cancelAnimationFrame(pianoRaf); document.body.classList.remove('wide'); window.removeEventListener('resize',onPianoResize);});
-let pianoTimers=[], pianoRaf=0;
-const later=(f,ms)=>{const id=setTimeout(f,ms); pianoTimers.push(id); return id;};
+CLEANUP.push(()=>{stopAllNotes(); cancelAnimationFrame(pianoRaf); document.body.classList.remove('wide'); pianoRoute=''; pianoRedraw=null; clearTimeout(onPianoResize.t); window.removeEventListener('resize',onPianoResize);});
+let pianoRaf=0;
 
 /* ---------- Tastatur ---------- */
 /* Wie viele weisse Tasten passen? (mindestens 8 = eine Oktave, höchstens 15 = zwei Oktaven)
@@ -108,7 +109,7 @@ function attachKeyboard(root,o={}){
   loadPiano();
   /* Töne vom echten Klavier (js/piano-live.js): gleich behandeln wie Tippen, aber ohne Klang aus der App */
   const el=m=>kb.querySelector(`.key[data-m="${m}"]`);
-  LIVE.kb={down:(m,t)=>{const k=el(m); if(k) k.classList.add('down'); if(o.onDown) o.onDown(m,t,k,true);},
+  LIVE.kb={down:(m,t)=>{if(!pianoRoute.startsWith('pfree')) pianoBusy=true; const k=el(m); if(k) k.classList.add('down'); if(o.onDown) o.onDown(m,t,k,true);},
     up:m=>{const k=el(m); if(k) k.classList.remove('down'); if(o.onUp) o.onUp(m);}};
   liveExpect(null); liveChip();
   return {
@@ -120,11 +121,26 @@ function attachKeyboard(root,o={}){
   };
 }
 /* Hinweis, wenn das Gerät für diese Übung quer gehalten werden muss */
-function rotateHTML(){return `<div class="rotate"><div class="big">📱↻</div><p>Dreh das Gerät quer, dann haben alle Tasten Platz.</p><button class="btn small" id="rskip">Überspringen</button></div>`;}
-function skipRotate(onDone){const b=document.getElementById('rskip'); if(b) b.onclick=()=>onDone(null);}
-let pianoRoute='';
-function onPianoResize(){clearTimeout(onPianoResize.t); onPianoResize.t=setTimeout(()=>{if(pianoRoute) go(pianoRoute);},400);}
-function pianoPage(route){document.body.classList.add('wide'); pianoRoute=route; window.removeEventListener('resize',onPianoResize); window.addEventListener('resize',onPianoResize);}
+function rotateStep(head,label,onBtn,redraw){
+  app.innerHTML=`${head}<div class="rotate"><div class="big">📱↻</div><p>Dreh das Gerät quer, dann haben alle Tasten Platz.</p><button class="btn small" id="rskip">${label}</button></div>`;
+  document.getElementById('rskip').onclick=onBtn;
+  pianoRedraw=redraw; liveChip();
+  window.addEventListener('resize',onPianoResize);
+}
+/* In einer Übung führt der Knopf zurück zur Auswahl; in «Heute üben» wird die Aufgabe übersprungen und zählt nicht */
+function rotateAct(head,onDone,redraw){
+  if(pianoRoute) rotateStep(head,'Andere Übung wählen',()=>go('piano'),redraw);
+  else rotateStep(head,'Überspringen',()=>onDone(null),redraw);
+}
+/* Fenstergrösse geändert (gedreht, Adressleiste): der Fortschritt bleibt. Neu gezeichnet wird nur, wenn der
+   Hinweis zum Drehen steht oder noch nichts angetippt wurde und jetzt anders viele Tasten Platz haben. */
+let pianoRoute='', pianoRedraw=null, pianoBusy=false, pianoFit=0;
+function onPianoResize(){clearTimeout(onPianoResize.t); onPianoResize.t=setTimeout(()=>{
+  if(app.querySelector('.rotate')){if(pianoRedraw) pianoRedraw(); return;}
+  if(pianoRoute&&!pianoBusy&&whiteFit()!==pianoFit) go(pianoRoute);
+},400);}
+function pianoPage(route){document.body.classList.add('wide'); pianoRoute=route; pianoBusy=false; pianoFit=whiteFit(); window.addEventListener('resize',onPianoResize);}
+['pointerdown','click'].forEach(ev=>app.addEventListener(ev,()=>{if(!pianoRoute.startsWith('pfree')) pianoBusy=true;},true));
 
 /* ---------- Notenlinien (Violinschlüssel) ---------- */
 /* notes: [{m, d, cls}], flats: Vorzeichen als ♭ zeigen */
@@ -198,8 +214,8 @@ function pianoFree(shift){
   document.getElementById('lab').onclick=()=>{data.prefs.pianoLabels=!labels; save(); go('pfree:'+shift);};
   const rb=document.getElementById('rec'), pb=document.getElementById('play'), hint=document.getElementById('hint');
   rb.onclick=()=>{
-    if(!rec){rec=[]; recStart=pnow(); rb.textContent='⏹ Stopp'; rb.classList.add('sun'); hint.textContent='Aufnahme läuft … spiel dein Lied!';}
-    else{last=rec.length?rec.slice(0,400):last; data.prefs.pianoRec=last; save(); rec=null; rb.textContent='⏺ Aufnehmen'; rb.classList.remove('sun'); pb.disabled=!last; hint.textContent=last?'Fertig! Tipp auf ▶, um es anzuhören.':'Nichts aufgenommen.';}
+    if(!rec){rec=[]; pianoBusy=true; recStart=pnow(); rb.textContent='⏹ Stopp'; rb.classList.add('sun'); hint.textContent='Aufnahme läuft … spiel dein Lied!';}
+    else{last=rec.length?rec.slice(0,400):last; data.prefs.pianoRec=last; save(); rec=null; pianoBusy=false; rb.textContent='⏺ Aufnehmen'; rb.classList.remove('sun'); pb.disabled=!last; hint.textContent=last?'Fertig! Tipp auf ▶, um es anzuhören.':'Nichts aufgenommen.';}
   };
   pb.onclick=()=>{
     if(!last) return; const t0=pianoCtx().currentTime+.1;
@@ -323,7 +339,7 @@ function pianoHigh(){
     <div class="ctrl"><button class="btn big" id="hi">⬆️ höher</button><button class="btn big" id="lo">⬇️ tiefer</button></div>
     <p class="fb" aria-live="polite"></p></div>`;
     const play=()=>{const t=pianoCtx().currentTime+.1; PLAYING.add(playNote(a,.7,t)); PLAYING.add(playNote(b,.7,t+.9));};
-    loadPiano().then(()=>later(play,200));
+    whenPiano(()=>later(play,200));
     document.getElementById('again').onclick=play;
     const ans=up=>{if(done) return; done=true; const ok=(b>a)===up; logPiano('high',`${deName(a)} → ${deName(b)}`,ok,up?'höher':'tiefer');
       const fb=app.querySelector('.fb'); fb.textContent=ok?pick(PRAISE):`Der zweite Ton war ${b>a?'höher':'tiefer'}.`;
@@ -337,7 +353,7 @@ function pianoHigh(){
 /* Noten lesen: Note sehen, genau diese Taste drücken */
 function readStep(act,m,head,onDone){
   const n=whiteFit(), bass=act==='readb', need=act==='read'?5:bass?8:13, low=bass?48:60;
-  if(n<need){app.innerHTML=head+rotateHTML(); skipRotate(onDone); return;}
+  if(n<need) return rotateAct(head,onDone,()=>readStep(act,m,head,onDone));
   let tries=0, done=false;
   app.innerHTML=`${head}<div class="pstage">${staffSVG([{m,d:4}],{width:160,x0:96,bass})}<p class="ptask">Welche Taste ist das?</p><p class="fb" aria-live="polite"></p></div>
   ${keyboardHTML(low,whitesFrom(low,Math.max(need,Math.min(n,15))),false)}`;
@@ -423,18 +439,18 @@ function pianoEcho(){
         fb.textContent=tries>=2?`Es war: ${seq.map(deName).join(' – ')}. Probier es nochmal.`:'Fast! Hör nochmal zu, jetzt leuchten die Tasten mit.'; later(play,900);}
     }});
     document.getElementById('again').onclick=play;
-    loadPiano().then(()=>later(play,300));
+    whenPiano(()=>later(play,300));
   });
 }
 
 /* Akkorde: drei Tasten gleichzeitig */
 function pianoChord(){
   pianoPage('pchord');
-  const n=whiteFit();
-  pianoRounds('chord',8,(r,next)=>{
+  pianoRounds('chord',8,function chordStep(r,next){
+    const n=whiteFit();
     const c=CHORDS[r%CHORDS.length], target=c.notes.map(noteMidi), help=r<CHORDS.length;
     let pressed=[], done=false, tries=0;
-    if(n<9){app.innerHTML=topbar('piano','🎶 Akkorde')+rotateHTML(); skipRotate(next); return;}
+    if(n<9) return rotateAct(topbar('piano','🎶 Akkorde'),next,()=>chordStep(r,next));
     app.innerHTML=`${topbar('piano','🎶 Akkorde')}${dots(8,r)}
     <div class="pstage"><p class="ptask">Spiel <b>${c.name}</b>: ${c.notes.map(x=>deName(noteMidi(x))).join(' – ')}</p>
     <p class="hint">${help?'Drück die leuchtenden Tasten gleichzeitig.':'Jetzt ohne Leuchttasten!'}</p>
@@ -475,16 +491,16 @@ function songMenu(id){
     lIcon.textContent='⏹'; lName.textContent='Stopp'; lMeta.textContent='Tippe hier, um das Lied anzuhalten';
     const notes=parseSong(s.notes), spb=60/s.tempo;
     playing=later(reset,(songLength(notes)*spb+.5)*1000);
-    loadPiano().then(()=>{if(!playing) return; stopAllNotes(); const t0=pianoCtx().currentTime+.15;
+    whenPiano(()=>{if(!playing) return; stopAllNotes(); const t0=pianoCtx().currentTime+.15;
       notes.forEach(n=>PLAYING.add(playNote(n.m,n.d*spb*.95,t0+n.t*spb)));});
   };
 }
-function songPlay(id,mode){
-  const s=SG(id), notes=parseSong(s.notes), n=whiteFit();
+function songPlay(id,mode,small){
+  const s=SG(id), notes=parseSong(s.notes), n=small?15:whiteFit(); // small: trotz wenig Platz spielen, mit schmalen Tasten
   pianoPage(`psongplay:${id}:${mode}`);
   const win=keyboardWindow(notes,n);
   const head=topbar('psong:'+id,`${SONG_MODES[mode].icon} ${s.title}`);
-  if(!win){app.innerHTML=head+rotateHTML(); return;}
+  if(!win) return rotateStep(head,'Trotzdem hier spielen',()=>{pianoRedraw=null; songPlay(id,mode,true);},()=>go(pianoRoute));
   const flats=/b\d/.test(s.notes);
   const finish=(pct,errors)=>{
     stopAllNotes();
@@ -536,7 +552,7 @@ function songPieces(s,notes,win,head,finish){
     phase='listen'; pos=0; mark(); stopAllNotes(); progress();
     pt.innerHTML=`Teil ${p+1} von ${parts.length}: <b>Hör zu</b> 👂`; fb.textContent='';
     const part=cur(), t0=part[0].t;
-    loadPiano().then(()=>{const c=pianoCtx().currentTime+.2;
+    whenPiano(()=>{const c=pianoCtx().currentTime+.2;
       part.forEach(n=>PLAYING.add(playNote(n.m,n.d*spb*.9,c+(n.t-t0)*spb)));});
     part.forEach(n=>later(()=>{const k=kb.keyEl(n.m); if(k){k.classList.add('lit'); later(()=>k.classList.remove('lit'),Math.max(150,n.d*spb*800));}},200+(n.t-t0)*spb*1000));
     const end=part[part.length-1]; later(play,200+(end.t+end.d-t0)*spb*1000+300);
@@ -574,11 +590,14 @@ function songBeat(s,notes,win,head,flats,finish){
   const kb=attachKeyboard(app,{onDown:(m,t)=>{if(running) presses.push({m,t:t-t0});}});
   document.getElementById('start').onclick=async e=>{
     if(running) return; e.target.disabled=true;
-    await loadPiano();
-    const H=lane.clientHeight, pxb=H/4, lr=lane.getBoundingClientRect();
-    const els=notes.map(n=>{const k=kb.keyEl(n.m).getBoundingClientRect(), d=document.createElement('div');
-      d.className='fnote'+(isBlack(n.m)?' blk':''); d.style.left=(k.left-lr.left+2)+'px'; d.style.width=(k.width-4)+'px';
-      d.style.height=Math.max(10,n.d*pxb-4)+'px'; d.textContent=deName(n.m); lane.appendChild(d); return d;});
+    await loadPiano(); if(!document.contains(lane)) return;
+    pianoBusy=true; let H=0, W=0, pxb=0;
+    const els=notes.map(n=>{const d=document.createElement('div');
+      d.className='fnote'+(isBlack(n.m)?' blk':''); d.textContent=deName(n.m); lane.appendChild(d); return d;});
+    // Noten über ihre Tasten setzen; nach dem Drehen nochmal, ohne das Lied zu unterbrechen
+    const place=()=>{H=lane.clientHeight; W=lane.clientWidth; pxb=H/4; const lr=lane.getBoundingClientRect();
+      els.forEach((d,i)=>{const n=notes[i], k=kb.keyEl(n.m).getBoundingClientRect();
+        d.style.left=(k.left-lr.left+2)+'px'; d.style.width=(k.width-4)+'px'; d.style.height=Math.max(10,n.d*pxb-4)+'px';});};
     t0=pnow()+4*spb+.3; running=true;
     for(let i=0;i<4;i++) click(ctxAt(t0-4*spb+i*spb),i===0);
     const total=songLength(notes);
@@ -587,6 +606,7 @@ function songBeat(s,notes,win,head,flats,finish){
     document.getElementById('lh').textContent='1, 2, 3, 4 …';
     const frame=()=>{
       const beat=(pnow()-t0)/spb;
+      if(lane.clientHeight!==H||lane.clientWidth!==W) place();
       els.forEach((d,i)=>{const n=notes[i], y=H-(n.t-beat)*pxb-n.d*pxb; d.style.transform=`translateY(${y}px)`;});
       if(beat>0) document.getElementById('lh').textContent='';
       lane.classList.toggle('pulse',beat>-4&&((beat%1)+1)%1<.2);
@@ -636,8 +656,11 @@ PRACTICE_SOURCES.push({id:'piano',share:2,
   info:()=>pickPrefix(data,'piano:',today(),PRACTICE_N),
   pick:n=>pickPrefix(data,'piano:',today(),n,shuffle).list.map(x=>{const [kind,v]=x.key.slice(6).split('|'); return {kind,v};}),
   label:t=>t.kind==='read'?'🎹 Klavier · Note → Taste':t.kind==='name'?'🎹 Klavier · Noten benennen':'🎹 Klavier · Tasten finden',
-  step:(t,head,next)=>t.kind==='read'?readStep(+t.v<60?'readb':'read2',+t.v,head,next):t.kind==='name'?nameStep('name',+t.v,head,next)
-    :findStep(BLACK_NAMES.includes(t.v)?'find2':'find',t.v,head,next)});
+  step:(t,head,next)=>{
+    const done=ok=>{livePracticeEnd(); next(ok);};
+    if(t.kind==='name'){audioType('playback'); return nameStep('name',+t.v,head,done);}
+    livePractice(()=>t.kind==='read'?readStep(+t.v<60?'readb':'read2',+t.v,head,done):findStep(BLACK_NAMES.includes(t.v)?'find2':'find',t.v,head,done));
+  }});
 
 /* Eltern: Lieder pro Modus, Übungen, verwechselte Tasten und Noten */
 function pianoParentsHTML(){

@@ -28,11 +28,13 @@ function normalize(d,day=today()){
 }
 
 /* Wiederholung: Stufe 0–5. Richtig = eine Stufe höher und später wieder (1, 2, 4, 7, 14 Tage),
-   falsch = Stufe 0 und morgen wieder; w zählt die Fehler (für die Übersicht der Eltern). */
+   falsch = Stufe 0 und morgen wieder; w zählt die Fehler (für die Übersicht der Eltern).
+   Höchstens eine Stufe pro Tag (u = Tag des letzten Aufstiegs): erst Abstand zeigt, ob etwas sitzt. */
 const GAP=[1,1,2,4,7,14];
 function review(s,ok,day){
   s=Object.assign({l:0,d:day,w:0},s);
-  if(ok){s.l=Math.min(5,s.l+1); s.d=addDays(day,GAP[s.l]);}
+  if(ok&&s.u===day) return s;
+  if(ok){s.u=day; s.l=Math.min(5,s.l+1); s.d=addDays(day,GAP[s.l]);}
   else{s.l=0; s.d=addDays(day,1); s.w=(s.w||0)+1;}
   return s;
 }
