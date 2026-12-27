@@ -43,6 +43,12 @@
   über die neue Seite. Auf den Klavierklang warten: `whenPiano()`. In Tests `testRunning` setzen, dann fragt «Zurück» nach («Aufhören?»).
 - Wiederholung steigt höchstens eine Stufe pro Tag (`srs[…].u` = Tag des letzten Aufstiegs, `review`).
 - Sicherung: Erinnerung auf der Startseite (`saveHTML`, nächstes Datum in `prefs.saveAsk`); `parents:backup` öffnet den Abschnitt.
+- Vorlesen: aufgenommene Stimmen, `audio/stimme/en.bin` (Emma) und `de.bin` (Pia, Klavier-Lektionen), Verzeichnis `js/data-voice.js` (erzeugt, nicht von Hand
+  ändern), Abspielen in `js/voice.js` (`playVoice`, `stopVoice`; nie direkt `speechSynthesis`). Die Stimme des Geräts liest nur, was keine Aufnahme hat.
+  Neue oder geänderte englische Texte und Kindertexte der Lektionen (`say`, `TUTOR`) brauchen eine Aufnahme: `scripts/check.js` meldet fehlende,
+  `scripts/stimmen.py` nimmt sie auf (Anleitung in der Datei; Textliste `scripts/voice-texts.js`, Vorlage für Pia `scripts/stimme/pia-vorlage.wav`).
+  Pia: keine englischen Wörter in ihre Texte, sonst rutscht die Betonung; Tonnamen und «Band» stehen dafür in `SAY` lautgetreu.
+  Namen des Kindes werden gezeigt, aber nicht vorgelesen (`spokenLine`). Über das Mikrofon hört die App weg, solange Pia spricht.
 - Ton-Art für Safari nur über `audioType()`; `recordVoice` stellt sie fürs Mikrofon um und danach zurück.
 - Kleine Schrift in Fachfarben mit `--grape-t`, `--grass-t`, `--berry-t`, `--tang-t` (Kontrast mindestens 4,5, auch im Dunkelmodus).
 - Jede Bewertung mit Übungsart und Antwort aufrufen: `grade(tid, en, ok, kind, antwort)`; Geschichten/Gespräche über `logAnswer`.
@@ -106,7 +112,7 @@
 - Tests (laufen alle auch als GitHub Action):
   - `node scripts/check.js`: Inhalte und Offline-Dateiliste
   - `node scripts/test.js`: Logik aus `js/logic.js`
-  - `npx playwright test`: Bedienung (`tests/fixes.spec.js` Seite verlassen, Test abbrechen, drehen, Mikrofon-Wechsel, sichern; `tests/live.spec.js` echtes Klavier, Kurs, Stücke; `tests/lesson.spec.js` Lektionen, Band, USB-Wahl; `tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
+  - `npx playwright test`: Bedienung (`tests/fixes.spec.js` Seite verlassen, Test abbrechen, drehen, Mikrofon-Wechsel, sichern; `tests/live.spec.js` echtes Klavier, Kurs, Stücke; `tests/lesson.spec.js` Lektionen, Band, USB-Wahl; `tests/voice.spec.js` aufgenommene Stimmen; `tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
     schlägt bei jedem JavaScript-Fehler auf der Seite fehl.
     Einmalig vorher: `npm install` und `npx playwright install chromium`. Pakete nur für Tests, die App selbst braucht keine.
 - Lokal ansehen: `node scripts/serve.js` und http://localhost:8000 öffnen.

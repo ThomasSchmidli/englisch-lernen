@@ -1,7 +1,7 @@
 /* Anzeige und Ablauf der App: Navigation, Spiele, Tests, Sprachausgabe, Aufnahme, Spielstand.
    Reine Logik (Datum, Wiederholung, Sprachvergleich, Auswertung) liegt in js/logic.js. */
 /* Bei jeder Veröffentlichung erhöhen: wird unten auf der Startseite angezeigt */
-const VERSION='23';
+const VERSION='24';
 const PRAISE=['Super!','Toll!','Richtig!','Grossartig!','Genau!','Yes!'];
 
 /* Spielstand im Browser (Schlüssel nicht ändern, sonst beginnt der Spielstand bei null) */
@@ -48,7 +48,12 @@ function pickVoice(){
 }
 if(speechOK){pickVoice(); speechSynthesis.onvoiceschanged=pickVoice;}
 function speak(t,slow){
-  if(!speechOK||activeRecord) return; // während der Aufnahme nichts vorlesen
+  if(activeRecord) return; // während der Aufnahme nichts vorlesen
+  playVoice('en',t,{rate:slow?.7:1,device:()=>speakDevice(t,slow)});
+}
+/* Stimme des Geräts: nur für Texte ohne Aufnahme (js/voice.js) */
+function speakDevice(t,slow){
+  if(!speechOK) return;
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(t);
@@ -274,7 +279,7 @@ function dialogPlay(id,pro){
     chat.lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'});};
   function turn(){
     if(r>=n) return later(()=>testEnd(key,(pro?'Profi-Gespräch':'Gespräch')+' mit '+d.who,'dialogmenu:'+id,got,n),1200);
-    const t=d.turns[r], line=fillSlots(t.say,slots), de=fillSlots(t.de,slots);
+    const t=d.turns[r], line=fillSlots(t.say,slots), spoken=spokenLine(t.say,slots), de=fillSlots(t.de,slots);
     let done=false, tries=0;
     bubble('them',`${line}<small class="tr"${pro?' hidden':''}>${de}</small>`);
     turnEl.innerHTML=`${dots(n,r)}
@@ -296,8 +301,8 @@ function dialogPlay(id,pro){
       const tr=chat.querySelectorAll('.bub.them .tr'); if(tr.length) tr[tr.length-1].hidden=false;
       const ph=document.getElementById('prohint'); if(ph) ph.hidden=true;
     };
-    document.getElementById('again').onclick=()=>speak(line);
-    document.getElementById('slow').onclick=()=>speak(line,true);
+    document.getElementById('again').onclick=()=>speak(spoken);
+    document.getElementById('slow').onclick=()=>speak(spoken,true);
     document.getElementById('ex').onclick=()=>speak(t.example);
     const next=ok=>{
       done=true; if(ok) got++;
@@ -331,7 +336,7 @@ function dialogPlay(id,pro){
           if(tries>=2){skip.hidden=false; skip.classList.add('sun');}
         }
       }});
-    later(()=>speak(line),400);
+    later(()=>speak(spoken),400);
   }
   turn();
 }
@@ -377,7 +382,6 @@ function home(){
   </button>
   <div class="subj-grid">${SUBJECTS.map(subjectCard).join('')}${albumCard()}</div>
   ${saveHTML()}
-  ${speechOK?'':'<p class="note">Dieses Gerät kann leider nichts vorlesen. Öffne die App am besten in Safari oder Chrome.</p>'}
   ${standalone?'':`<p class="note small">Tipp für Eltern: ${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'In Safari auf «Teilen» und dann «Zum Home-Bildschirm» tippen.':'Im Browser-Menü «App installieren» oder «Zum Startbildschirm hinzufügen» wählen.'} Dann startet die App wie eine richtige App und läuft auch ohne Internet.${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?' Im Safari-Tab kann der Spielstand verschwinden, wenn die App eine Woche nicht geöffnet wird.':''}${data.earned?' Sichere vorher den Spielstand und stell ihn in der neuen App wieder her.':''}</p>`}
   <button class="reset" data-go="parents">Für Eltern: Übersicht, Spielstand sichern, Sprechen einstellen</button>
   <p class="ver">Version ${VERSION}</p>`;
@@ -1112,7 +1116,7 @@ function attachMic(o){
     if(o.isDone()) return;
     if(busy){ if(cur) cur.stop(); return; }
     busy=true;
-    if(speechOK) speechSynthesis.cancel();
+    stopVoice();
     btn.classList.add('live');
     cur=hearLocal(st=>{
       if(st==='listen') hint.textContent='Ich höre zu … sprich jetzt!';
@@ -1191,7 +1195,7 @@ function schedulePreload(){
 function playClip(c){
   if(!c||!recCtx) return;
   try{
-    if(speechOK) speechSynthesis.cancel();
+    stopVoice();
     recCtx.resume();
     const b=recCtx.createBuffer(1,c.clip.length,c.rate); b.copyToChannel(c.clip,0);
     const s=recCtx.createBufferSource(); s.buffer=b; s.connect(recCtx.destination); s.start();
@@ -1314,7 +1318,7 @@ function go(route){
   stopRecording(); pageNo++; testRunning=false; timers.forEach(clearTimeout); timers=[];
   CLEANUP.forEach(f=>{try{f()}catch(e){}});
   const [s,id,arg]=route.split(':');
-  if(speechOK) speechSynthesis.cancel();
+  stopVoice();
   window.scrollTo(0,0);
   document.body.dataset.page=s;
   const sub=SUBJECTS.find(x=>x.pages.includes(s));

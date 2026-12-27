@@ -132,19 +132,29 @@ function wordMatch(target,heard){
 
 /* Gespräche: Antwortmuster mit freien Teilen, z. B. 'my name is {name}' oder 'i like {food}'.
    Liefert {ok, slots} – slots enthält, was an den freien Stellen gesagt wurde (z. B. {name:'lena'}). */
+const slotItems=ids=>THEMES.filter(t=>ids.includes(t.id)).flatMap(t=>t.items.map(i=>norm(i.en)));
+/* Platzhalter mit fester Wortliste: diese Wörter kann die Figur später im Satz sagen, darum sind die Sätze auch aufgenommen (scripts/voice-texts.js) */
+function slotWords(slot){
+  switch(slot){
+    case 'color': return slotItems(['colors']).concat(['gray']);
+    case 'weather': return ['sunny','raining','rainy','snowing','snowy','windy','cloudy','cold','hot','warm','nice','foggy'];
+    case 'body': return slotItems(['body']).concat(['head','tummy','stomach','throat','back','knee','neck','eyes','ears','teeth','feet']);
+    case 'country': return slotItems(['countries']).concat(['england','the uk','the usa','austria','portugal','turkey','kosovo','serbia']);
+    default: return [];
+  }
+}
 function slotPattern(slot){
-  const items=ids=>THEMES.filter(t=>ids.includes(t.id)).flatMap(t=>t.items.map(i=>norm(i.en)));
+  const items=slotItems;
   const alt=list=>'('+[...new Set(list)].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')';
   const plural=list=>list.flatMap(x=>[x,x+'s',x+'es']);
   switch(slot){
     case 'name': return "([a-z']+(?: [a-z']+)?)";
     case 'number': return alt(NUM_EN);
-    case 'color': return alt(items(['colors']).concat(['gray']));
+    case 'color': case 'weather': return alt(slotWords(slot));
     case 'animal': return "(?:a |an |the )?"+alt(plural(items(['animals','zoo'])));
     case 'food': return "(?:a |an |some |the )?"+alt(plural(items(['food'])));
-    case 'weather': return alt(['sunny','raining','rainy','snowing','snowy','windy','cloudy','cold','hot','warm','nice','foggy']);
-    case 'body': return "(?:my |a )?"+alt(items(['body']).concat(['head','tummy','stomach','throat','back','knee','neck','eyes','ears','teeth','feet']));
-    case 'country': return alt(items(['countries']).concat(['england','the uk','the usa','austria','portugal','turkey','kosovo','serbia']));
+    case 'body': return "(?:my |a )?"+alt(slotWords(slot));
+    case 'country': return alt(slotWords(slot));
     case 'any': return '(.+)';
     default: throw new Error('Unbekannter Platzhalter '+slot);
   }
@@ -170,6 +180,9 @@ function fillSlots(text,slots){
   }).replace(/\s+([,!?.])/g,'$1').replace(/\s{2,}/g,' ').trim();
   return t.charAt(0).toUpperCase()+t.slice(1);
 }
+
+/* So wird der Satz einer Figur vorgelesen: ohne den Namen des Kindes, denn der ist nicht aufgenommen */
+const spokenLine=(say,slots)=>fillSlots(say.replace(/,?\s*\{name\}/g,''),slots);
 
 /* Heute üben: nur bereits gelernte Einträge (known). Zuerst die fälligen (tiefe Stufe zuerst),
    aufgefüllt mit anderen gelernten, die am ehesten wieder dran wären. mix: Mischfunktion (für Tests ersetzbar). */

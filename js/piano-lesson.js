@@ -17,16 +17,19 @@ function lessonsHTML(){
 
 /* ---------- Vorlesen auf Deutsch (für Kinder, die noch nicht gut lesen) ---------- */
 const deVoice=()=>speechOK&&(speechSynthesis.getVoices().find(v=>/^de[-_]CH/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^de/i.test(v.lang)));
-const tutorTalks=()=>!isGrown()&&data.prefs.tutorVoice!==false&&!!deVoice();
+const tutorTalks=()=>!isGrown()&&data.prefs.tutorVoice!==false;
 /* Text vorlesen, danach (oder nach einer Lesezeit) weiter mit then */
 function tutorSay(text,then,force){
   let done=false; const once=()=>{if(!done){done=true; if(then) then();}};
   if(!force&&!tutorTalks()) return void later(once,Math.min(3500,900+text.length*28));
-  try{speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text), v=deVoice(); if(v) u.voice=v; u.lang='de-DE'; u.rate=.95;
-    const n=pageNo; u.onend=()=>{if(n===pageNo) once();}; speechSynthesis.speak(u);}catch(e){}
+  const n=pageNo, end=()=>{if(n===pageNo){liveQuiet(); once();}};
+  // Über das Mikrofon klingt Pia manchmal wie ein Ton: so lange nicht zuhören (USB und MIDI hören sie nicht)
+  const start=s=>{if(LIVE.kind==='mic'&&!usbOn()) liveSound(s);};
+  playVoice('de',text,{start,end,device:()=>{if(speechOK) try{speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text), v=deVoice(); if(v) u.voice=v; u.lang='de-DE'; u.rate=.95;
+    u.onend=end; speechSynthesis.speak(u);}catch(e){}}});
   later(once,1500+text.length*95);
 }
-CLEANUP.push(()=>{if(speechOK&&document.body.dataset.page==='plesson') speechSynthesis.cancel();});
+CLEANUP.push(()=>{if(document.body.dataset.page==='plesson') stopVoice();});
 
 /* ---------- Notenmaterial eines Schritts ---------- */
 const SONG_FING={60:1,62:2,64:3,65:4,67:5,69:5};
@@ -53,16 +56,16 @@ function pianoLesson(id){
   // Aufwärmen mit dem Letzten aus der vorigen Lektion
   const prev=no&&set[no-1].steps.slice().reverse().find(s=>s.r||s.l||s.piece||s.song);
   if(prev&&lessonDone(set[no-1])) steps.unshift({...prev,...(prev.piece||prev.song?{bars:[prev.bars[0],Math.min(prev.bars[1],prev.bars[0]+4)]}:{}),band:null,demo:false,play:true,
-    say:kid?'Zuerst wärmen wir die Finger auf. Das kennst du schon!':'Zum Aufwärmen: das Stück vom letzten Mal.'});
+    say:kid?TUTOR.warm:'Zum Aufwärmen: das Stück vom letzten Mal.'});
   const saved=data.prefs.lesson, st0=saved&&saved.id===id&&saved.n===steps.length?saved:{i:0,pts:[]};
   let i=st0.i, pts=st0.pts.slice(), seq=0;
   const on=(f,ms)=>{const s=seq; later(()=>{if(s===seq) f();},ms);};
   const guard=f=>{const s=seq; return (...a)=>{if(s===seq) f(...a);};};
   const head=()=>topbar('piano',`${kid?L.icon:'🎹'} ${L.title}`)+dots(steps.length,i);
-  const bubble=(text,x='')=>`<div class="tutor${kid?'':' plain'}">${kid?'<span class="pia" aria-hidden="true">🐱</span>':''}<p>${text}</p>${kid&&speechOK?'<button class="btn small" id="talk" aria-label="Vorlesen">🔊</button>':''}${x}</div>`;
+  const bubble=(text,x='')=>`<div class="tutor${kid?'':' plain'}">${kid?'<span class="pia" aria-hidden="true">🐱</span>':''}<p>${text}</p>${kid?'<button class="btn small" id="talk" aria-label="Vorlesen">🔊</button>':''}${x}</div>`;
   const skipBtn='<button class="btn small" id="next">Weiter ›</button>';
   function next(p){
-    seq++; stopAllNotes(); if(speechOK&&kid) speechSynthesis.cancel();
+    seq++; stopAllNotes(); if(kid) stopVoice();
     if(p!==undefined&&p!==null) pts.push(p);
     i++; data.prefs.lesson={id,i,pts,n:steps.length}; save();
     if(i>=steps.length) return end();
@@ -108,7 +111,7 @@ function pianoLesson(id){
   function ask(st){
     const list=st.find||st.read, read=!!st.read; let k=0, ok=0, tries=0, wait=false;
     const {from,to}=read?keysFor(list,8):{from:60,to:72};
-    app.innerHTML=`${head()}<div class="pstage">${bubble(st.say||(read?(kid?'Welche Note ist das? Spiel sie!':'Lies die Note und spiel sie.'):(kid?'Findest du die Taste ganz allein?':'Finde die Taste ohne Hilfe.')))}
+    app.innerHTML=`${head()}<div class="pstage">${bubble(st.say||(read?(kid?TUTOR.read:'Lies die Note und spiel sie.'):(kid?TUTOR.find:'Finde die Taste ohne Hilfe.')))}
       <div id="q"></div><div class="lbar"><p class="fb" aria-live="polite"></p>${skipBtn}</div></div>${keyboardHTML(from,to,false)}`;
     const fb=app.querySelector('.fb'), q=document.getElementById('q');
     const show=()=>{tries=0; wait=false; fb.textContent=''; kb.unmark('hintk');

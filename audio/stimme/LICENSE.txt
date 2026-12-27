@@ -1,0 +1,5 @@
+en.bin: Englische Stimme «Emma» (bf_emma), erzeugt mit Kokoro-82M von hexgrad, Apache License 2.0
+        https://huggingface.co/hexgrad/Kokoro-82M
+de.bin: Deutsche Stimme «Pia», eine künstliche Stimme ohne menschliches Vorbild, entworfen mit Qwen3-TTS VoiceDesign und gesprochen mit
+        Qwen3-TTS Base (Alibaba Qwen), Apache License 2.0, https://huggingface.co/Qwen
+Erzeugt mit scripts/stimmen.py. Die Dateien enthalten MP3-Stücke hintereinander, Verzeichnis in js/data-voice.js.

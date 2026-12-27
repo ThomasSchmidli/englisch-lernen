@@ -73,6 +73,16 @@ for(const f of files.match(/'[^']+'/g)||[]){
 for(const m of fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g))
   if(!files.includes(`'${m[1]}'`)) err(`sw.js: «${m[1]}» fehlt in FILES`);
 
+// jeder vorgelesene Text braucht eine Aufnahme (sonst liest die Stimme des Geräts)
+{
+  const v={}; vm.createContext(v); vm.runInContext(fs.readFileSync(path.join(root,'js/data-voice.js'),'utf8')+'\nthis.VOICE=VOICE;',v);
+  for(const [lang,list] of Object.entries(require('./voice-texts.js').voiceTexts())){
+    const size=fs.statSync(path.join(root,`audio/stimme/${lang}.bin`)).size, ix=v.VOICE[lang];
+    for(const t of list) if(!ix[t]) err(`Aufnahme fehlt (${lang}): «${t}», bitte scripts/stimmen.py laufen lassen`);
+    if(Object.values(ix).reduce((a,[at,len])=>Math.max(a,at+len),0)!==size) err(`audio/stimme/${lang}.bin passt nicht zu js/data-voice.js`);
+  }
+}
+
 if(errors.length){console.error(errors.map(e=>'✗ '+e).join('\n')); process.exit(1);}
 const n=THEMES.reduce((a,t)=>a+t.items.length,0);
 console.log(`✓ ${THEMES.length} Themen, ${n} Einträge, ${STORIES.length} Geschichten, ${DIALOGS.length} Gespräche, alles in Ordnung`);

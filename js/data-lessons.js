@@ -8,6 +8,8 @@
                                       play:false = direkt mit der Band
    {piece:'ode2', bars:[0,4], hand:'r'} dasselbe mit Takten aus einem Stück; song:'entchen' aus einem Lied
    note:60 zeigt eine Note dazu. {read…} und {find…} zählen nach Fehlern, Spielschritte ebenso. Bestehende ids nicht ändern: daran hängen Ergebnisse. */
+/* Was Pia sonst noch sagt. Neue oder geänderte Kindertexte (auch say) müssen aufgenommen werden: scripts/stimmen.py */
+const TUTOR={warm:'Zuerst wärmen wir die Finger auf. Das kennst du schon!',read:'Welche Note ist das? Spiel sie!',find:'Findest du die Taste ganz allein?'};
 const LESSONS={
 kid:[
   {id:'k1',icon:'🐣',title:'Deine ersten drei Töne',goal:'C, D und E finden und spielen',steps:[
@@ -23,7 +25,7 @@ kid:[
     {find:['E','C','D']},
     {r:'E4/3 D4/2 C4/1:2',say:'So fängt das Lied an. Hör gut zu.'},
     {r:'C4/1:0.5 C4:0.5 C4:0.5 C4:0.5 D4/2:0.5 D4:0.5 D4:0.5 D4:0.5',say:'Jetzt viermal C und viermal D, schön schnell.',tempo:70},
-    {r:'E4/3 D4/2 C4/1:2 E4/3 D4/2 C4/1:2 C4/1:0.5 C4:0.5 C4:0.5 C4:0.5 D4/2:0.5 D4:0.5 D4:0.5 D4:0.5 E4/3 D4/2 C4/1:2',say:'Das ganze Lied! Es heisst Hot Cross Buns und kommt aus England.',band:'marsch',tempo:80}]},
+    {r:'E4/3 D4/2 C4/1:2 E4/3 D4/2 C4/1:2 C4/1:0.5 C4:0.5 C4:0.5 C4:0.5 D4/2:0.5 D4:0.5 D4:0.5 D4:0.5 E4/3 D4/2 C4/1:2',say:'Das ganze Lied! Es kommt aus England.',band:'marsch',tempo:80}]},
   {id:'k3',icon:'🖐️',title:'Fünf Finger',goal:'Jeder Finger hat seine Taste',steps:[
     {say:'Heute bekommt jeder Finger eine Taste. Nach dem E kommt das F. Spiel es mit Finger 4.',keys:{60:1,62:2,64:3,65:4},do:[65]},
     {say:'Und der kleine Finger bekommt das G.',keys:{60:1,62:2,64:3,65:4,67:5},do:[67]},
@@ -86,7 +88,7 @@ kid:[
     {say:'Heute gibst du ein Konzert! Hol dein Publikum. Spiel ein C, wenn alle da sind.',do:[60],any:true},
     {song:'entchen',bars:[0,10],say:'Lied Nummer eins: Alle meine Entchen!',band:'pop',tempo:96,demo:false,play:false},
     {piece:'ode2',bars:[0,8],hand:'r',say:'Lied Nummer zwei: Ode an die Freude!',band:'marsch',tempo:92,demo:false,play:false},
-    {song:'twinkle',bars:[0,12],say:'Und zum Schluss: Twinkle, Twinkle, Little Star!',band:'pop',tempo:92,demo:false,play:false}]}
+    {song:'twinkle',bars:[0,12],say:'Und zum Schluss: Funkel, funkel, kleiner Stern!',band:'pop',tempo:92,demo:false,play:false}]}
 ],
 grown:[
   {id:'e1',icon:'1',title:'Erste Töne im Takt',goal:'Fünffingerlage rechts, erste Melodie mit Band',steps:[
