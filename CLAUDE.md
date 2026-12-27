@@ -48,6 +48,7 @@
   Neue oder geänderte englische Texte und Kindertexte der Lektionen (`say`, `TUTOR`) brauchen eine Aufnahme: `scripts/check.js` meldet fehlende,
   `scripts/stimmen.py` nimmt sie auf (Anleitung in der Datei; Textliste `scripts/voice-texts.js`, Vorlage für Pia `scripts/stimme/pia-vorlage.wav`).
   Pia: keine englischen Wörter in ihre Texte, sonst rutscht die Betonung; Tonnamen und «Band» stehen dafür in `SAY` lautgetreu.
+  Nach jedem Satz wird der Player geleert (`voiceRelease`), sonst bleibt er auf dem iPhone-Sperrbildschirm stehen.
   Namen des Kindes werden gezeigt, aber nicht vorgelesen (`spokenLine`). Über das Mikrofon hört die App weg, solange Pia spricht.
 - Ton-Art für Safari nur über `audioType()`; `recordVoice` stellt sie fürs Mikrofon um und danach zurück.
 - Kleine Schrift in Fachfarben mit `--grape-t`, `--grass-t`, `--berry-t`, `--tang-t` (Kontrast mindestens 4,5, auch im Dunkelmodus).

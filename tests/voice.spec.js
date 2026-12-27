@@ -51,3 +51,11 @@ test('Über das Mikrofon hört die App weg, solange Pia spricht, mit USB nicht',
     LIVE.ear={mute:s=>m.push(s),mutedUntil:0,time:()=>0}; tutorSay('Und hinunter.',null,true); await new Promise(r=>setTimeout(r,400)); LIVE.kind=''; LIVE.ear=null; return m.length;},name);
   expect(await muted('iPad Mikrofon')).toBeGreaterThan(0); expect(await muted('Digital Piano USB')).toBe(0);
 });
+test('Nach dem Satz und im Hintergrund bleibt kein Player zurück (Sperrbildschirm)',async({page})=>{
+  const src=()=>page.evaluate(()=>VO.el.hasAttribute('src'));
+  await page.evaluate(async()=>{await voicePack('en'); speak('dog');}); await expect.poll(src).toBe(true);
+  await page.evaluate(()=>VO.el.dispatchEvent(new Event('ended'))); expect(await src()).toBe(false);
+  await page.evaluate(()=>speak('cat')); await expect.poll(src).toBe(true);
+  await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true}); document.dispatchEvent(new Event('visibilitychange'));});
+  expect(await src()).toBe(false); expect(await page.evaluate(()=>window.__device)).toEqual([]);
+});

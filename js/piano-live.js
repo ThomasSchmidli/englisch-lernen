@@ -149,7 +149,10 @@ function livePracticeEnd(){
 }
 /* Nach dem Wechsel in eine andere App ist das Mikrofon oft tot: neu verbinden */
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible'||!onPiano) return;
+  if(!onPiano) return;
+  // im Hintergrund nicht als «spielt Musik» gelten (Sperrbildschirm)
+  if(pctx&&!LIVE.stream) audioType(document.visibilityState==='visible'?'playback':'auto');
+  if(document.visibilityState!=='visible') return;
   if(LIVE.stream){const t=LIVE.stream.getAudioTracks()[0]; pianoCtx(); if(!t||t.readyState==='ended'||t.muted) micStart().catch(()=>{liveStop(); liveChanged();});}
   if(liveOn()) keepAwake();
 });
