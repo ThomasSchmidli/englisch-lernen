@@ -80,7 +80,9 @@
   - In «Heute üben» hört die App nur während der Klavier-Aufgabe zu (`livePractice`/`livePracticeEnd`).
   - Einstellungen pro Gerät in `englisch-lernen-klavier` (`who`, `input`, `dev`).
 - Tonerkennung (`js/pitch.js`): ein Anschlag zählt nur, wenn er wie ein Klavier klingt (`pianoLike`: genau auf dem Halbton, stehende Tonhöhe,
-  Zuwachs auf den Obertönen). Grenzen in `accept`: nachsichtig für den erwarteten Ton, streng für falsche. Änderungen immer mit Sprache, Tastenklopfen
+  Zuwachs auf den Obertönen). Grenzen in `acceptOne` (einzelner Ton) und `accept` (Akkord): nachsichtig für den erwarteten Ton, streng für falsche.
+  Die Tonhöhe bestimmt `fitTone`: alter und neuer Ton werden gemeinsam angepasst. Nie aus dem abgezogenen Spektrum messen, das verschiebt gebundene
+  Nachbartöne um bis zu 50 Cent. Unklares hört `single` mit doppelt langem Fenster nochmals an. Die Stimmung des Klaviers lernt `learn` (höchstens ±28 Cent). Änderungen immer mit Sprache, Tastenklopfen
   und Band im Hintergrund messen, nicht nur mit sauberen Tönen (Tests «Reden und Tastenklopfen»).
   Ein USB-Klavier nimmt die App von selbst statt des eingebauten Mikrofons (`usbDevice`), ausser in `liveOpts.dev` steht eine eigene Wahl.
 - Begleitband (`js/band.js`, Muster `harmonize`/`bandEvents` in js/pianologic.js): einzige Ausnahme von `playNote`/`click`, die App hört dabei weiter zu.

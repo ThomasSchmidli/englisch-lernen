@@ -397,6 +397,15 @@ test('Zuhören: Melodie mit Wiederholungen und nachklingenden Tönen, laut und l
   const ms=[64,64,65,67,67,65,64,62,60,60,62,64];
   for(const vol of [.3,.02]) eq(hear(ms.map((m,i)=>({m,t:.4+i*.35,d:i&&ms[i+1]!==m?.5:.25})),5.2,null,RATE,vol).map(x=>x.notes[0]),ms);
 });
+// Gebunden gespielte Nachbartöne: der alte Ton klingt in den neuen hinein (früher einen Halbton daneben oder überhört)
+const legato=(base,cents=0)=>{const ms=[0,2,4,5,7,5,4,2,0,1,0,4,2,5,0].map(x=>base+x); return {ms,r:hear(ms.map((m,i)=>({m:m+cents/100,t:.4+i*.4,d:.52})),6.8)};};
+test('Zuhören: gebunden gespielte Nachbartöne, kein Halbton daneben',()=>{
+  for(const base of [43,48,53,60,67]){const {ms,r}=legato(base), n=r.map(x=>x.notes[0]), at=i=>r.filter(x=>Math.abs(x.t-.4-i*.4)<.08).map(x=>x.notes[0]);
+    ms.forEach((m,i)=>assert.ok(at(i).every(x=>x===m),`${base}: gespielt ${m}, gehört ${at(i)}`)); assert.ok(n.length>=(base<48?12:14),`${base}: nur ${n.length} von 15`);}
+});
+test('Zuhören: leicht anders gestimmtes Klavier wird gelernt, ohne Halbton-Sprung',()=>{
+  for(const c of [18,-18,40,-40]){const {ms,r}=legato(60,c); r.forEach(x=>{const i=Math.round((x.t-.4)/.4); assert.strictEqual(x.notes[0],ms[i],c+' Cent');}); if(Math.abs(c)<20) assert.ok(r.length>=8,`${c} Cent: ${r.length} von 15`);}
+});
 test('Zuhören: gleicher Ton mit Pedal zählt, wenn er erwartet wird',()=>{
   for(const m of [55,60,67,72]) eq(hear([0,1,2,3].map(k=>({m,t:.4+k*.4,d:1})),2.4,[m]).map(x=>x.notes[0]),[m,m,m,m]);
   eq(hear([{m:62,t:.4}],1.2,[60]).map(x=>x.notes),[[62]]);   // falscher Ton bleibt falsch

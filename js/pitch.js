@@ -15,7 +15,7 @@ function fftTab(n){
   t={c,s,rev,re:new Float64Array(n),im:new Float64Array(n)}; FFT_TAB.set(n,t); return t;
 }
 function hann(n){let w=HANN.get(n); if(!w){w=new Float64Array(n); for(let i=0;i<n;i++) w[i]=(.5-.5*Math.cos(2*Math.PI*i/(n-1)))*2/n; HANN.set(n,w);} return w;}
-function spectrum(x,nfft){
+function spectrum(x,nfft,phase){
   const N=nfft/2, T=fftTab(N), big=fftTab(nfft), {re,im,rev}=T, w=hann(x.length), n=x.length;
   re.fill(0); im.fill(0);
   for(let i=0;i<n;i++){const j=rev[i>>1]; if(i&1) im[j]=x[i]*w[i]; else re[j]=x[i]*w[i];}
@@ -26,10 +26,13 @@ function spectrum(x,nfft){
       re[q]=re[p]-xr; im[q]=im[p]-xi; re[p]+=xr; im[p]+=xi;
     }
   }
-  const out=new Float64Array(N); out[0]=Math.abs(re[0]+im[0]);
+  const out=new Float64Array(N); let cr=null, ci=null;
+  if(phase){out.re=cr=new Float64Array(N); out.im=ci=new Float64Array(N); out.n=n;}   // Phase auf die Mitte des Fensters bezogen (für fitTone)
+  out[0]=Math.abs(re[0]+im[0]);
   for(let k=1;k<N;k++){
     const a=re[k], b=im[k], c=re[N-k], d=im[N-k], er=(a+c)/2, ei=(b-d)/2, or=(b+d)/2, oi=(c-a)/2, wr=big.c[k], wi=big.s[k];
     const r=er+or*wr-oi*wi, m=ei+or*wi+oi*wr; out[k]=Math.sqrt(r*r+m*m);
+    if(phase){const q=Math.PI*k*(n-1)/nfft, c0=Math.cos(q), s0=Math.sin(q); cr[k]=r*c0-m*s0; ci[k]=r*s0+m*c0;}
   }
   return out;
 }
@@ -117,39 +120,110 @@ function pianoLike(m,a,a2,d,rate,want){
   let on=0, all=0; for(let i=Math.floor(90*bin);i<4000*bin&&i<d.length;i+=2){const e=d[i]*d[i]; if(!e) continue; all+=e; if(near(i/bin)) on+=e;}
   return {tune:tune/w,drift:drift/w,keep:v2/(v1||1),share:all?on/all:0,n,w};
 }
+/* Tonhöhe genau bestimmen, auch wenn der vorige Ton noch klingt. Zieht man das alte Spektrum einfach ab, verschiebt sich bei
+   Nachbartönen die Spitze um bis zu einen halben Halbton (gebunden gespielt, tiefe Lage) und die App hört eine Taste daneben.
+   Darum werden pro Oberton alter und neuer Ton gemeinsam angepasst (kleinste Quadrate; ein Ton hat im Hann-Fenster eine bekannte Form).
+   a = Spektrum mit Phase, old = Spitzen des Spektrums davor. Liefert {c: Abweichung in Cent, g: erklärte Stärke, e: erklärter Anteil}. */
+const LOBE=Float64Array.from({length:16*256+1},(_,i)=>{const y=i/256; return i===0?1:i===256?.5:Math.sin(Math.PI*y)/(Math.PI*y*(1-y*y));});
+const lobe=x=>{const y=Math.abs(x)*256, i=y|0; return i>=4096?0:LOBE[i]+(LOBE[i+1]-LOBE[i])*(y-i);};
+function peaksOf(b,rate,floor){
+  const bin=b.length*2/rate, out=[], end=Math.min(b.length-1,Math.floor(5000*bin));
+  for(let i=Math.floor(50*bin);i<end;i++) if(b[i]>floor&&b[i]>=b[i-1]&&b[i]>b[i+1]) out.push((i+.5*(b[i-1]-b[i+1])/(b[i-1]-2*b[i]+b[i+1]||1))/bin);
+  return out;
+}
+const CENTS=[-42,-35,-28,-21,-14,-7,0,7,14,21,28,35,42];
+function fitTone(m,a,old,rate){
+  const bin=a.length*2/rate, u=rate/a.n, tot=CENTS.map(()=>0), all=CENTS.map(()=>0), bands=[];
+  for(let h=1;h<=8;h++){
+    const f=HARM_F(m,h); if(f>rate/2.3||f>5000) break;
+    const lo=Math.max(1,Math.floor((f*.975-1.6*u)*bin)), hi=Math.min(a.length-1,Math.ceil((f*1.025+1.6*u)*bin)), n=hi-lo+1;
+    const near=old.filter(p=>p>f*.975-3*u&&p<f*1.025+3*u).map(p=>{const v=new Float64Array(n); for(let i=0;i<n;i++) v[i]=lobe(((lo+i)/bin-p)/u); return {p,v};});
+    bands.push({f,lo,hi,n,near});
+  }
+  const run=ci=>{
+    for(const {f,lo,hi,n,near} of bands){
+      const c=CENTS[ci], fc=f*Math.pow(2,c/1200), v=new Float64Array(n); for(let i=0;i<n;i++) v[i]=lobe(((lo+i)/bin-fc)/u);
+      // alte Spitzen, die nicht mit dem neuen Ton zusammenfallen, zuerst aus allem herausrechnen (Gram-Schmidt)
+      const re=a.re.slice(lo,hi+1), im=a.im.slice(lo,hi+1), base=[];
+      for(const o of near){if(Math.abs(o.p-fc)<.45*u) continue; const w=o.v.slice(); for(const q of base){let d=0; for(let i=0;i<n;i++) d+=w[i]*q[i]; for(let i=0;i<n;i++) w[i]-=d*q[i];}
+        let l=0; for(const x of w) l+=x*x; if(l<.02) continue; l=Math.sqrt(l); for(let i=0;i<n;i++) w[i]/=l; base.push(w);}
+      for(const q of base){let r=0,s=0,d=0; for(let i=0;i<n;i++){r+=re[i]*q[i]; s+=im[i]*q[i]; d+=v[i]*q[i];} for(let i=0;i<n;i++){re[i]-=r*q[i]; im[i]-=s*q[i]; v[i]-=d*q[i];}}
+      let l=0, r=0, s=0; for(let i=0;i<n;i++){l+=v[i]*v[i]; r+=re[i]*v[i]; s+=im[i]*v[i];}
+      if(l<.05) continue; tot[ci]+=(r*r+s*s)/l; for(let i=0;i<n;i++) all[ci]+=re[i]*re[i]+im[i]*im[i];
+    }
+  };
+  // zuerst grob, dann neben dem besten Wert fein
+  let k=0; for(let i=0;i<CENTS.length;i+=2) run(i); tot.forEach((v,i)=>{if(v>tot[k]) k=i;}); [k-1,k+1].forEach(i=>{if(CENTS[i]!==undefined) run(i);});
+  k=0; tot.forEach((v,i)=>{if(v>tot[k]) k=i;});
+  let c=CENTS[k]; if(k&&k<CENTS.length-1){const p=tot[k-1],q=tot[k],r=tot[k+1]; c+=7*.5*(p-r)/(p-2*q+r||1);}
+  return {c,g:tot[k],e:tot[k]/(all[k]||1),edge:!k||k===CENTS.length-1};
+}
 /* Zuhörer: Ton-Stücke mit push() übergeben; onNotes({notes:[m…], t}) meldet jeden Anschlag.
    t = Zeitpunkt des Anschlags in Sekunden seit Beginn (nicht erst der Erkennung).
    L.expect = erwartete Töne: bei mehreren wird der Akkord geprüft, bei einem hilft er, Oktavfehler zu vermeiden.
    Zwei Wege zu einem Anschlag: das ganze Klangbild steigt sprunghaft, oder die Obertöne eines erwarteten Tons steigen
    (so geht er auch nicht unter, wenn jemand redet). Danach entscheidet pianoLike: der erwartete Ton braucht wenig
    Beweise, ein falscher Ton viele. Sonst würde Reden als falsche Taste zählen. */
+const TUNINGS=[18,-18], TUNE_MAX=28;   // Cent; mehr ist kein gestimmtes Klavier, und ab 50 läge die App eine Taste daneben
 let FLUX_MIN=.15;
 function makeListener(rate,onNotes){
   const HOP=rate>30000?512:256, W=HOP*8, WL=W*2, KEEP=W*8, NF=16384, FN=HOP*2, BINS=Math.floor(7000*FN/rate), SKIP=HOP*2;
   const ring=new Float32Array(KEEP); let total=0, hopFill=0, acc=0;
-  let hist=[], flux=[], noise=0, pend=[], lastOn=-1e9, zeros=0, loud=0, blind=0, last=new Map(), trk=[], trkKey='', trkAt=-1e9;
-  const L={expect:null,level:0,mutedUntil:0,sens:1,low:0};   // low: unter dieser Frequenz nicht zuhören (Bass der Begleitband)
+  let hist=[], flux=[], noise=0, pend=[], slow=[], lastOn=-1e9, zeros=0, loud=0, blind=0, last=new Map(), trk=[], trkKey='', trkAt=-1e9;
+  const L={expect:null,level:0,mutedUntil:0,sens:1,low:0,tune:0};   // low: unter dieser Frequenz nicht zuhören (Bass der Begleitband)
   const slice=(from,len)=>{const x=new Float32Array(len); for(let i=0;i<len;i++){const p=from+i; if(p>=0&&p>=total-KEEP) x[i]=ring[p%KEEP];} return x;};
   const wantNow=()=>L.expect&&L.expect.length?L.expect:null;
-  const span=()=>SKIP+(wantNow()&&L.expect.length>1?WL:W)+HOP*4;
-  const analyse=(s0,src)=>{
-    const want=wantNow(), chord=want&&want.length>1, w=chord?WL:W, p=s0+SKIP;
-    const a=spectrum(slice(p,w),NF), a2=spectrum(slice(p+HOP*4,w),NF), b=spectrum(slice(s0-w-HOP,w),NF);
-    const lowBin=L.low*NF/rate, d=a.map((v,i)=>i<lowBin?0:Math.max(0,v-b[i]*1.05));
-    let notes;
-    if(chord){const v=verifyNotes(d,rate,want); notes=v.other===null?v.found:[...v.found,v.other];}
-    else{
-      notes=pitchesFrom(d,rate,{max:1}).map(x=>x.m);
+  const span=long=>SKIP+(long||(wantNow()&&L.expect.length>1)?WL:W)+HOP*4;
+  /* Einzelner Ton: zuerst mit kurzem Fenster. Ist nicht eindeutig, welche Taste es war (tiefe Lage, Nachbartöne klingen noch),
+     hört die App ein doppelt so langes Stück an, statt zu raten. */
+  const single=(s0,want,long)=>{
+    const w=long?WL:W, p=s0+SKIP, a=spectrum(slice(p,w),NF,true), a2=spectrum(slice(p+HOP*4,w),NF,true), b=spectrum(slice(s0-w-HOP,w),NF,true);
+    const lowBin=L.low*NF/rate, d=a.map((v,i)=>i<lowBin?0:Math.max(0,v-b[i]*1.05)), floor=Math.max(...a)*.02;
+    // cents: so viel klingt das Klavier höher als 440 Hz. Alle Frequenzen rechnen dafür mit einer angepassten Abtastrate.
+    const look=(cents,strict)=>{
+      const R=rate*Math.pow(2,-cents/1200), old=peaksOf(b,R,floor), memo=new Map();
+      const fit=m=>{let x=memo.get(m); if(!x) memo.set(m,x=fitTone(m,a,old,R)); return x;};
+      let m=(pitchesFrom(d,R,{max:1})[0]||{}).m;
       // Nur ein Oberton gehört (der Raum schluckt den Grundton, oder der Ton klang mit Pedal noch): als den erwarteten Ton werten
-      if(want&&[12,19,24].includes(notes[0]-want[0])) notes=[want[0]];
-    }
-    const like=m=>{
-      const q=pianoLike(m,a,a2,d,rate,chord?want:null); if(!q) return false;
-      return accept(q,!!want&&want.includes(m),chord);
+      if(want&&!strict&&[12,19,24].includes(m-want[0])) m=want[0];
+      else if(m) m=[m-1,m,m+1].reduce((x,y)=>fit(y).g>fit(x).g?y:x);   // liegt er in Wahrheit eine Taste daneben?
+      const check=m=>{
+        const x=fit(m), q=pianoLike(m,a,a2,d,R); if(!q) return false;
+        q.tune=x.edge?99:x.c; q.drift=x.edge?99:Math.abs(x.c-fitTone(m,a2,old,R).c); q.e=x.e; q.mar=x.g/(Math.max(fit(m-1).g,fit(m+1).g)||1e-12);
+        q.rise=x.g/(fitTone(m,b,old,R).g||1e-12);   // klang er vorher schon so stark, wurde er nicht neu angeschlagen
+        if(strict) return m>=55&&acceptOne(q,false,long)&&Math.abs(q.tune)<9&&q.drift<3&&x.c;
+        if(!acceptOne(q,!!want&&want[0]===m,long)) return false;
+        if(m>=55&&q.e>.9&&q.drift<3) learn(cents+x.c);
+        return true;
+      };
+      if(strict){const c=m?check(m):false; return c===false?null:cents+c;}
+      if(m&&check(m)) return [m];
+      // Etwas anderes war lauter (eine Stimme) und ist kein Klavierton: gezielt nach dem erwarteten Ton sehen
+      return long&&want&&m!==want[0]&&check(want[0])?[want[0]]:[];
     };
-    notes=notes.filter(like);
-    // Etwas anderes war lauter (eine Stimme) und ist kein Klavierton: gezielt nach dem erwarteten Ton sehen
-    if(!notes.length&&want&&!chord&&like(want[0])) notes=[want[0]];
+    const r=look(L.tune);
+    // Kein Ton gefunden: vielleicht ist das Klavier etwas anders gestimmt
+    if(!r.length&&long) for(const c of TUNINGS){if(Math.abs(c-L.tune)<12) continue; const x=look(c,true); if(x!==null){learn(x); break;}}
+    return r;
+  };
+  /* Stimmung lernen: erst wenn mehrere Anschläge übereinstimmen, damit Reden sie nicht verstellt */
+  let seen=[];
+  const learn=c=>{
+    seen.push(c); if(seen.length>8) seen.shift();
+    const near=seen.filter(x=>Math.abs(x-c)<7); if(near.length<5) return;
+    const t=Math.max(-TUNE_MAX,Math.min(TUNE_MAX,near.reduce((x,y)=>x+y,0)/near.length)); if(Math.abs(t-L.tune)>3) L.tune=t;
+  };
+  const analyse=(s0,long)=>{
+    const want=wantNow(), chord=want&&want.length>1;
+    let notes;
+    if(!chord){
+      notes=single(s0,want,long);
+      if(!notes.length&&!long){slow.push(s0); return 0;}
+    }else{
+      const p=s0+SKIP, a=spectrum(slice(p,WL),NF), a2=spectrum(slice(p+HOP*4,WL),NF), b=spectrum(slice(s0-WL-HOP,WL),NF);
+      const R=rate*Math.pow(2,-L.tune/1200), lowBin=L.low*NF/rate, d=a.map((v,i)=>i<lowBin?0:Math.max(0,v-b[i]*1.05)), v=verifyNotes(d,R,want);
+      notes=(v.other===null?v.found:[...v.found,v.other]).filter(m=>{const q=pianoLike(m,a,a2,d,R,want); return q&&accept(q,want.includes(m),true);});
+    }
     notes=notes.filter(m=>{const t=last.get(m); if(t!==undefined&&s0-t<rate*.12) return false; last.set(m,s0); return true;});
     if(notes.length) onNotes({notes,t:s0/rate});
     return notes.length;
@@ -163,7 +237,7 @@ function makeListener(rate,onNotes){
     const wd=hann(W); for(let i=0;i<W;i++) x[i]*=wd[i];
     trk.forEach(k=>{
       let v=0;
-      for(let h=1;h<=3;h++){const c=2*Math.cos(2*Math.PI*HARM_F(k.m,h)/rate); let p=0,q=0; for(let i=0;i<W;i++){const s=x[i]+c*p-q; q=p; p=s;} v+=Math.sqrt(Math.max(0,p*p+q*q-c*p*q));}
+      for(let h=1;h<=3;h++){const c=2*Math.cos(2*Math.PI*HARM_F(k.m,h)*Math.pow(2,L.tune/1200)/rate); let p=0,q=0; for(let i=0;i<W;i++){const s=x[i]+c*p-q; q=p; p=s;} v+=Math.sqrt(Math.max(0,p*p+q*q-c*p*q));}
       k.v.push(v); if(k.v.length>18) k.v.shift();
       if(k.v.length<14) return;
       const base=Math.min(...k.v.slice(-14,-3)), up=v/Math.max(base,noise*.02,1e-6);
@@ -184,10 +258,11 @@ function makeListener(rate,onNotes){
     hist.push(cur); if(hist.length>4) hist.shift();
     const med=flux.length?flux.slice().sort((x,y)=>x-y)[flux.length>>1]:0;
     flux.push(f); if(flux.length>24) flux.shift();
-    if(total<Math.max(L.mutedUntil,blind)){pend=[]; trk=[]; trkKey=''; return;}
+    if(total<Math.max(L.mutedUntil,blind)){pend=[]; slow=[]; trk=[]; trkKey=''; return;}
     if(total>rate*.15&&f>med*1.5+FLUX_MIN&&e>noise*1.6&&total-lastOn>rate*.045){lastOn=total; queue(Math.max(1,total-2*HOP),'f');}
     if(total>rate*.15) track();
-    while(pend.length&&total-pend[0].s0>=span()){const x=pend.shift(); analyse(x.s0,x.src);}
+    while(pend.length&&total-pend[0].s0>=span())analyse(pend.shift().s0);
+    while(slow.length&&total-slow[0]>=span(true)) analyse(slow.shift(),true);
   };
   L.push=chunk=>{
     for(let i=0;i<chunk.length;i++){
@@ -202,11 +277,19 @@ function makeListener(rate,onNotes){
   L.time=()=>total/rate;
   return L;
 }
-/* Grenzen aus Messungen mit Klavieraufnahmen, Sprache, Raumhall und Tastenklopfen */
-const accept=(q,expected,chord)=>{
+/* Grenzen aus Messungen mit Klavieraufnahmen, Sprache, Raumhall und Tastenklopfen.
+   e = wie gut ein Klavierton auf dieser Taste den Klang erklärt, mar = wie viel besser als die Nachbartasten,
+   rise = wie viel stärker als vor dem Anschlag */
+const acceptOne=(q,expected,long)=>{
   const tune=Math.abs(q.tune), k=q.keep>1?1/q.keep:q.keep;
-  const off=tune+q.drift;
-  if(expected) return tune<15&&q.drift<15&&k>(chord?.12:.45)&&(q.share>.6?off<24:q.share>(chord?.4:.25)&&off<13);
+  if(expected) return tune<18&&q.drift<15&&k>.45&&q.rise>1.3&&q.mar>(long?1.08:1.25)&&(q.e>.85?tune+q.drift<26:q.share>.25&&tune+q.drift<13);
+  if(q.keep>1.25||q.keep<.5||q.share<.6||q.rise<2||tune>15||q.drift>5) return false;
+  return long?q.e>.88&&q.mar>1.1&&tune<13&&q.drift<4:q.e>.94&&q.mar>1.3;
+};
+/* Akkorde */
+const accept=(q,expected)=>{
+  const tune=Math.abs(q.tune), k=q.keep>1?1/q.keep:q.keep, off=tune+q.drift;
+  if(expected) return tune<15&&q.drift<15&&k>.12&&(q.share>.6?off<24:q.share>.4&&off<13);
   if(q.n<2||q.keep>1.25||q.keep<.5) return false;
   return q.share>.93?tune<12&&off<25:q.share>.78&&tune<11&&off<14;
 };
