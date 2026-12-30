@@ -119,8 +119,8 @@ function attachKeyboard(root,o={}){
     flash:(m,cls)=>{const k=kb.querySelector(`.key[data-m="${m}"]`); if(k){k.classList.remove(cls); void k.offsetWidth; k.classList.add(cls); later(()=>k.classList.remove(cls),700);}},
     keyEl:m=>kb.querySelector(`.key[data-m="${m}"]`),
     /* Fingernummer auf die Taste setzen, h: Hand r oder l (Farbe und Form) */
-    finger:(m,f,h='r')=>{const k=kb.querySelector(`.key[data-m="${m}"]`); if(k&&f&&!k.querySelector('.kf')) k.insertAdjacentHTML('beforeend',`<i class="kf ${h}">${f}</i>`);},
-    noFingers:()=>kb.querySelectorAll('.kf').forEach(x=>x.remove())
+    finger:(m,f,h='r')=>{const k=kb.querySelector(`.key[data-m="${m}"]`); if(k&&f&&!k.querySelector('.kf')){k.classList.add('hasf'); k.insertAdjacentHTML('beforeend',`<i class="kf ${h}">${f}</i>`);}},
+    noFingers:()=>kb.querySelectorAll('.kf').forEach(x=>{x.parentNode.classList.remove('hasf'); x.remove();})
   };
 }
 /* ---------- Welche Hand, welcher Finger? Rechts blau und rund, links orange und eckig ---------- */
@@ -613,8 +613,8 @@ function songBeat(s,notes,win,head,finish,o={}){
   <div class="pbar">${o.speed?'':`<span class="small">Tempo:</span>${SPEEDS.map((x,i)=>`<button class="btn small${x===sp?' sun':''}" data-sp="${i}">${['🐢 langsam','🚶 mittel','🐇 schnell'][i]}</button>`).join('')}`}
   <button class="btn small" id="band" aria-pressed="${bandOn()}">🥁 Band ${bandOn()?'an':'aus'}</button>
   <button class="btn small sun" id="start">▶ Start</button><span class="hands">${handHTML(notes.some(n=>n.l)?notes.some(n=>!n.l)?'b':'l':'r')}</span></div>
-  <div class="lane" id="lane"><div class="hitline"></div><p class="combo" id="combo" aria-live="off"></p><p class="lanehint" id="lh">${o.hint?o.hint+'<br>':''}${liveOn()?'Spiel einen Ton zum Starten.':'Tipp auf ▶ Start.'} Triff jede Note, wenn sie die Linie berührt.</p></div>
-  ${keyboardHTML(win.from,win.to,true)}`;
+  <div class="lane" id="lane"><div class="hitline"></div><p class="combo" id="combo" aria-live="off"></p><p class="lanehint" id="lh">${o.hint?o.hint+'<br>':''}${liveOn()?'Spiel einen Ton zum Starten.':'Tipp auf ▶ Start.'} Triff jede Note, wenn sie die Linie berührt. Die Zahl ist der Finger.</p></div>
+  ${keyboardHTML(win.from,win.to,'all')}`;
   app.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{data.prefs.pianoSpeed=+b.dataset.sp; save(); go(pianoRoute);});
   const lane=document.getElementById('lane'), startB=document.getElementById('start'), bandB=document.getElementById('band'), combo=document.getElementById('combo');
   const exp=notes.map(n=>({m:n.m,t:n.t*spb})), presses=[], done=new Set(); let t0=0, running=false, els=[], row=0;
@@ -634,12 +634,13 @@ function songBeat(s,notes,win,head,finish,o={}){
     startB.disabled=true; bandB.disabled=true;
     await loadPiano(); if(!document.contains(lane)) return;
     pianoBusy=true; let H=0, W=0, pxb=0;
+    // nur Text in den Noten (Fingerzahl): Elemente darin würden in jedem Bild neu gestaltet und halbieren die Bildrate
     els=notes.map(n=>{const d=document.createElement('div');
-      d.className='fnote'+(isBlack(n.m)?' blk':'')+(n.l?' lh':''); d.innerHTML=`<span>${deName(n.m)}</span>${n.f?`<b>${n.f}</b>`:''}`; lane.appendChild(d); return d;});
+      d.className='fnote'+(isBlack(n.m)?' blk':'')+(n.l?' lh':''); d.textContent=n.f||deName(n.m); lane.appendChild(d); return d;});
     // Noten über ihre Tasten setzen; nach dem Drehen nochmal, ohne das Lied zu unterbrechen
     const place=()=>{H=lane.clientHeight; W=lane.clientWidth; pxb=H/4; const lr=lane.getBoundingClientRect();
       els.forEach((d,i)=>{const n=notes[i], k=kb.keyEl(n.m).getBoundingClientRect();
-        d.style.left=(k.left-lr.left+2)+'px'; d.style.width=(k.width-4)+'px'; d.style.height=Math.max(10,n.d*pxb-4)+'px'; d.classList.toggle('narrow',k.width<34);});};
+        d.style.left=(k.left-lr.left+2)+'px'; d.style.width=(k.width-4)+'px'; d.style.height=Math.max(10,n.d*pxb-4)+'px';});};
     t0=pnow()+pre*spb+.3; running=true;
     for(let i=0;i<pre;i++) click(ctxAt(t0-pre*spb+i*spb),i===0);
     const total=songLength(notes), listening=!!LIVE.ear, band=bandOn();

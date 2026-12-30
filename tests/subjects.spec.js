@@ -416,6 +416,9 @@ test('Klavier: Hand und Finger stehen auf den Tasten, in den Noten und bei den f
   await page.evaluate(()=>go('pscore:ode2:b'));
   await expect(page.locator('.key[data-m="48"] .kf.l')).toHaveText('5'); await expect(page.locator('.key[data-m="64"] .kf.r')).toHaveText('3');
   await expect(page.locator('.hands')).toContainText('Linke Hand');
+  // fallende Noten: Finger als reiner Text (Elemente darin bremsen jedes Bild)
+  await page.evaluate(()=>{loadPiano=()=>Promise.resolve(); go('psongplay:entchen:beat'); document.getElementById('start').click();}); await wait(page,300);
+  await expect(page.locator('.fnote').first()).toHaveText('1'); await expect(page.locator('.fnote *')).toHaveCount(0);
   await page.evaluate(()=>go('pchord')); await expect(page.locator('.kf')).toHaveText(['1','3','5']);
   await page.evaluate(()=>go('preadb')); await expect(page.locator('.hands')).toHaveText(/Linke Hand/); await expect(page.locator('.kf')).toHaveCount(0);
 });

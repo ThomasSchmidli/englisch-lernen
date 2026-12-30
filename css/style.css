@@ -414,7 +414,7 @@ body.wide #app{max-width:1100px;padding-bottom:0;display:flex;flex-direction:col
 .progress span{display:block;height:100%;width:0;background:var(--grass);transition:width .2s}
 .lane{margin-top:auto;position:relative;height:clamp(160px,36vh,380px);background:linear-gradient(var(--soft),var(--card));border:2px solid var(--line);border-bottom:none;border-radius:14px 14px 0 0;overflow:hidden}
 .hitline{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--berry);z-index:2}
-.fnote{position:absolute;top:0;border-radius:8px;background:var(--sky);border:2px solid var(--line);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;will-change:transform}
+.fnote{position:absolute;top:0;border-radius:8px;background:var(--sky);border:2px solid var(--line);color:#fff;font-weight:800;font-size:1.35rem;line-height:1;text-shadow:0 1px 2px #0008;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;will-change:transform}
 .fnote.blk{background:var(--hr)}
 .fnote.perfect{background:var(--grass)} .fnote.good{background:var(--sun)} .fnote.miss{background:var(--berry);opacity:.6}
 .lanehint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;font-weight:700;color:var(--muted);z-index:3;pointer-events:none}
@@ -497,7 +497,6 @@ body[data-page="pconnect"] .livechip{display:none}
 .handpic rect{fill:var(--hr)} .handpic.l rect{fill:var(--hl)} .handpic text{fill:#fff;font-size:15px;font-weight:800;text-anchor:middle}
 .fhelp{margin:.8rem 0} .fhelp summary{cursor:pointer;font-weight:800;padding:.6rem .2rem}
 .staff .fing.now{font-size:16px;fill:var(--ink)}
-.fnote b{background:#fff;color:var(--ink);border-radius:50%;min-width:1.15rem;line-height:1.15rem;text-align:center;font-size:.8rem;margin-left:.2rem} .fnote.lh b{border-radius:25%} .fnote.narrow span{display:none} .fnote.narrow b{margin:0;min-width:1rem;line-height:1rem}
 .fnote.lh{background:var(--hl)} .fnote.lh.perfect{background:var(--grass)} .fnote.lh.good{background:var(--sun)}
 .combo{position:absolute;top:.5rem;left:0;right:0;text-align:center;font-weight:800;font-size:1.6rem;z-index:4;pointer-events:none;color:var(--grape-t)}
 .lanehint.count{font-size:4rem;color:var(--grape-t)}
@@ -511,7 +510,7 @@ body[data-page="plesson"] .kb{height:clamp(96px,26vh,260px)} body[data-page="ple
   body[data-page="plesson"] .staff{max-height:17vh} body[data-page="plesson"] .staff.score{max-height:32vh}}
 /* ---------- Hand und Finger: Platz auf kleinen Bildschirmen ---------- */
 .fguide{margin-top:1rem}
-.key:has(.kf) .kl small{display:none}
+.key.hasf .kl small{display:none}
 @media (max-width:600px) and (min-height:481px){.score-bar{flex-wrap:wrap}}
 /* Handy quer: neben den Titel, damit Noten und Knöpfe ihren Platz behalten */
 @media (max-height:480px){

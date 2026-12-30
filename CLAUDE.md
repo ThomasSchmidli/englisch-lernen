@@ -74,6 +74,7 @@
   `scripts/test.js` prüft, dass er da und spielbar ist (`playable`). Anzeige: `kb.finger(Ton, Finger, 'r'|'l')` auf der Taste, `handLine`/`handHTML` als Text,
   `fingerGuide` als Bild; rechts blau und rund (`--hr`), links orange und eckig (`--hl`). Ohne eigene Angabe gilt `fiveFinger`/`handOf` (js/pianologic.js).
   Beim Notenlesen erscheint der Finger erst nach der Antwort oder nach zwei Fehlern, sonst verrät er die Taste. «Tasten finden» bleibt ohne.
+- «Im Takt»: in den fallenden Noten (`.fnote`) nur Text, keine Elemente; sonst gestaltet der Browser jede Note in jedem Bild neu (Bildrate halbiert).
 - Echtes Klavier (`js/piano-live.js`): Safari kann kein Web-MIDI, und Bluetooth überträgt beim P-145BT nur Ton zum Klavier. Darum hört die App
   über das Mikrofon zu (oder über den USB-Ton des Klaviers); MIDI, wo es der Browser kann. Jede Tastatur (`attachKeyboard`) bekommt die Töne über
   `LIVE.kb` und verhält sich wie beim Tippen, nur ohne Klang aus der App. Neue Übungen sollen `kb.expect([Töne])` setzen: Akkorde werden nur
