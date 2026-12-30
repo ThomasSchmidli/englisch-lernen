@@ -1,4 +1,4 @@
-/* Klavier: Kurs für Erwachsene, Stücke mit beiden Händen, Spickzettel zum P-145BT.
+/* Klavier: Startseite für Erwachsene, Stücke mit beiden Händen, Spickzettel zum P-145BT (weitere Übungen für Erwachsene: js/piano-grown.js).
    Inhalte in js/data-course.js. Ergebnis eines Stücks: tests['piece:<id>:<r|l|b>']. */
 const PC=id=>PIECES.find(p=>p.id===id);
 const HANDS={r:{icon:'🫱',name:'Rechte Hand'},l:{icon:'🫲',name:'Linke Hand'},b:{icon:'🙌',name:'Beide Hände'}};
@@ -22,23 +22,26 @@ function pieceTile(p){
 function courseItem(x){
   const [k,id]=x.split(':');
   if(k==='info'){const i=INFOS[id]; return {go:'pinfo:'+id,icon:i.icon,name:i.title,sub:'Kurz lesen',done:!!data.prefs['read_'+id]};}
-  if(k==='act'){const a=PA(id); return {go:'p'+id,icon:a.icon,name:a.name,sub:a.sub,done:bestOf('piano:'+id)>=75,free:id==='free'};}
+  if(k==='act'){const a=PA(id), n=a.levels?a.levels.filter((l,i)=>actBest(`${id}:${i+1}`)>=75).length:0;
+    return {go:'p'+id,icon:a.icon,name:a.name,sub:a.levels?`${a.sub} · ${n} von ${a.levels.length} Stufen`:a.sub,done:a.levels?n===a.levels.length:actBest(id)>=75,free:id==='free'};}
   const p=PC(id); return {go:'ppiece:'+id,icon:p.icon,name:p.title,sub:p.sub,done:pieceBest(id)>=75};
 }
 function grownHome(){
   const units=COURSE.map(u=>({...u,list:u.items.map(courseItem)}));
   app.innerHTML=`${topbar('home','🎹 Klavier')}
-  ${whoHTML()}${liveBannerHTML()}${lessonsHTML()}${fingerHelp()}
+  ${whoHTML()}${liveBannerHTML()}${lessonsHTML()}${trainingHTML()}${fingerHelp()}
   <h2 class="part">Vertiefen und frei üben</h2>
-  ${units.map(u=>`<h3 class="sec">${u.name} <span class="sub">${u.sub}</span></h3>
+  ${units.map(u=>`<details class="unit" data-unit="${u.name}"${data.prefs.unit===u.name?' open':''}><summary><span class="ui">${u.icon}</span><span class="tx"><b>${u.name}</b><span class="small">${u.sub}</span></span><span class="un">${u.list.filter(x=>x.done).length}/${u.list.filter(x=>!x.free).length}</span></summary>
   <div class="list two">${u.list.map(x=>`<button class="btn tile" data-go="${x.go}"><span class="icon" style="background:${x.done?'var(--grass)':'var(--soft)'}">${x.done?'✓':x.icon}</span>
-    <span class="tx"><span class="name">${x.name}</span><span class="meta">${x.sub}</span></span></button>`).join('')}</div>`).join('')}
+    <span class="tx"><span class="name">${x.name}</span><span class="meta">${x.sub}</span></span></button>`).join('')}</div></details>`).join('')}
   <h3 class="sec">🎵 Melodien <span class="sub">Rechte Hand, auch im Takt mit fallenden Noten</span></h3>
   <div class="list two">${SONGS.map(s=>`<button class="btn tile" data-go="psong:${s.id}"><span class="icon" style="background:var(--sky)">${s.icon}</span><span class="tx"><span class="name">${s.title}</span></span></button>`).join('')}</div>
   <h3 class="sec">📋 P-145BT</h3>
   <div class="list"><button class="btn tile" data-go="pguide"><span class="icon" style="background:var(--sun)">📋</span><span class="tx"><span class="name">Spickzettel</span><span class="meta">Klänge, Metronom, Duo und mehr</span></span></button></div>
   <p class="small center">Dein Fortschritt ist vom Spielstand des Kindes getrennt. Klavierklang: Salamander Grand Piano von Alexander Holm (CC BY 3.0)</p>`;
   bindWho(); bindBanner(); liveChip();
+  // der zuletzt geöffnete Bereich bleibt offen, wenn man aus einer Übung zurückkommt
+  app.querySelectorAll('.unit').forEach(d=>d.querySelector('summary').onclick=()=>{data.prefs.unit=d.open?'':d.dataset.unit; save(); if(!d.open) app.querySelectorAll('.unit[open]').forEach(x=>{if(x!==d) x.open=false;});});
 }
 function pianoInfo(id){
   const i=INFOS[id];
@@ -88,8 +91,8 @@ const flowOf=(id,h)=>(data.prefs.flow||{})[id+':'+h];
 function scoreSVG(steps,cur,p,hand,got){
   const gap=10, dx=46, xs=62, both=hand==='b', W=xs+9*dx;
   const yT=68, yB=hand==='l'?68:178, H=both?232:122;   // unterste Linie je System
-  const flats=/b\d/.test((p.r||'')+p.l);
-  let s=`<svg class="staff score" viewBox="0 0 ${W} ${H}" role="img" aria-label="Noten">`;
+  const flats=p.flats||/b\d/.test((p.r||'')+p.l), sy=p.sym?22:0;   // sy: Platz für Akkordsymbole
+  let s=`<svg class="staff score" viewBox="0 ${-sy} ${W} ${H+sy}" role="img" aria-label="Noten">`;
   const sys=(y0,bass)=>{const y=k=>y0-k*gap/2; let o='';
     for(let k=0;k<=8;k+=2) o+=`<line x1="4" y1="${y(k)}" x2="${W-4}" y2="${y(k)}" class="sl"/>`;
     return o+(bass?bassClef(y):`<text x="6" y="${y(2)+15}" class="clef">𝄞</text>`);};
@@ -100,6 +103,7 @@ function scoreSVG(steps,cur,p,hand,got){
   const bar=t=>Math.floor((t-(p.up||0))/p.beats+1e-6);
   steps.forEach((st,i)=>{
     const x=xs+i*dx;
+    if(p.sym){const c=p.sym.find(c=>Math.abs(c.t-st.t)<1e-6); if(c) s+=`<text x="${x}" y="-4" class="sym">${c.s}</text>`;}
     if(i&&bar(st.t)!==bar(steps[i-1].t)) s+=`<line x1="${x-dx/2-1}" y1="${top}" x2="${x-dx/2-1}" y2="${bot}" class="sl"/>`;
     for(const h of ['r','l']){
       const e=st[h]; if(!e||(hand!=='b'&&hand!==h)) continue;
@@ -127,18 +131,24 @@ function scoreSVG(steps,cur,p,hand,got){
 
 /* ---------- Stück spielen: die Musik wartet, bis alle Töne des Schritts gespielt sind ---------- */
 function pieceScore(id,hand){
-  const p=PC(id), parts=pieceParts(p); pianoPage(`pscore:${id}:${hand}`);
+  const p=PC(id), key=`piece:${id}:${hand}`;
+  scoreRun(p,pieceParts(p),hand,{route:`pscore:${id}:${hand}`,back:'ppiece:'+id,head:`${HANDS[hand].icon} ${p.title}`,key,title:p.title,
+    log:['piano:'+id,`${p.title} (${HANDS[hand].name})`,'p-song'],done:flow=>{if(flow){const f=data.prefs.flow=data.prefs.flow||{}; f[id+':'+hand]=Math.max(f[id+':'+hand]||0,flow);}}});
+}
+/* p: {beats, up, tempo, tech, flats, sym}, parts: {r, l}. o.blind: Blattspiel, ohne Hilfe und Fingersatz; o.hint: Zeile dazu */
+function scoreRun(p,parts,hand,o){
+  pianoPage(o.route); lastRun=null;
   const steps=joinHands(hand==='l'?null:parts.r,hand==='r'?null:parts.l), all=steps.flatMap(s=>s.ms);
   const SHOW=9;
   const {from,to}=keysFor(all);
-  const head=topbar('ppiece:'+id,`${HANDS[hand].icon} ${p.title}`);
+  const head=topbar(o.back,o.head);
   let pos=0, errors=0, got=new Set(), missed=0, miss=0, skipped=0, times=[];
-  app.innerHTML=`${head}<div class="pbar score-bar"><button class="btn small" id="hear">🔊 Vorspielen</button><button class="btn small" id="names">💡 Hilfe an</button><button class="btn small" id="skip" aria-label="Schritt überspringen">Weiter ›</button><span class="hands">${handHTML(hand)}</span></div>
+  app.innerHTML=`${head}<div class="pbar score-bar"><button class="btn small" id="hear">🔊 Vorspielen</button>${o.blind?'':'<button class="btn small" id="names">💡 Hilfe an</button>'}<button class="btn small" id="skip" aria-label="Schritt überspringen">Weiter ›</button><span class="hands">${handHTML(hand,o.hint)}</span></div>
     <div class="pstage"><div id="sw"></div>
     <div class="progress"><span id="pg"></span></div><p class="fb" aria-live="polite">${liveOn()?'Spiel den markierten Schritt.':'Am besten mit verbundenem E-Piano. Tippen geht auch.'}</p></div>
-    ${keyboardHTML(from,to,true)}`;
+    ${keyboardHTML(from,to,!o.blind)}`;
   const $=x=>document.getElementById(x), fb=app.querySelector('.fb');
-  let help=data.prefs.scoreHelp!==false, page=0;
+  let help=!o.blind&&data.prefs.scoreHelp!==false, page=0;
   const draw=()=>{
     // Ausschnitt springt seitenweise, damit die Noten beim Lesen ruhig stehen
     while(pos>=page+SHOW-1&&page+SHOW<steps.length) page=Math.min(pos,Math.max(0,steps.length-SHOW));
@@ -157,11 +167,11 @@ function pieceScore(id,hand){
   function finish(){
     stopAllNotes();
     const flow=skipped?null:flowPct(steps,times,p.tempo);
-    if(flow){const f=data.prefs.flow=data.prefs.flow||{}; f[id+':'+hand]=Math.max(f[id+':'+hand]||0,flow);}
-    lastFlow=flow;
+    if(o.done) o.done(flow);
+    lastRun={key:o.key,flow,tempo:p.tempo,even:p.tech&&!skipped?evenPct(steps,times):null};
     const pct=Math.round(Math.max(0,100-(errors+skipped)*100/steps.length));
-    logAnswer('piano:'+id,`${p.title} (${HANDS[hand].name})`,'p-song',pct>=75,errors?`${errors} Fehler`:null); save();
-    testEnd(`piece:${id}:${hand}`,p.title,'ppiece:'+id,pct,100,`pscore:${id}:${hand}`,true);
+    logAnswer(...o.log,pct>=75,errors?`${errors} Fehler`:null); save();
+    testEnd(o.key,o.title,o.back,pct,100,o.route,true);
   }
   const kb=attachKeyboard(app,{onDown:(m,t)=>{
     if(pos>=steps.length) return;
@@ -178,8 +188,8 @@ function pieceScore(id,hand){
     fb.textContent=want.some(x=>deName(x)===deName(m))?`${deName(m)} stimmt, aber in einer anderen Oktave.`:`Das ist ${deName(m)}. Gesucht: ${want.map(deName).join(' + ')}.`;
     if(!help&&miss===2) draw();
   }});
-  const names=()=>{$('names').textContent=help?'💡 Hilfe aus':'💡 Hilfe an';};
-  $('names').onclick=()=>{help=!help; data.prefs.scoreHelp=help; save(); names(); draw();};
+  const names=()=>{if(!o.blind) $('names').textContent=help?'💡 Hilfe aus':'💡 Hilfe an';};
+  if(!o.blind) $('names').onclick=()=>{help=!help; data.prefs.scoreHelp=help; save(); names(); draw();};
   $('hear').onclick=()=>{
     stopAllNotes(); const spb=60/(p.tempo*.75), part=steps.slice(pos,page+SHOW); if(!part.length) return;
     whenPiano(()=>{const t0=pianoCtx().currentTime+.1;
@@ -200,18 +210,19 @@ function keysFor(ms,min=10){
 const flatNotes=(r,l)=>[...(r||[]).flatMap(e=>e.ms.map((m,i)=>({m,d:e.d,t:e.t,f:e.fs[i]}))),...(l||[]).flatMap(e=>e.ms.map((m,i)=>({m,d:e.d,t:e.t,f:e.fs[i],l:true})))].sort((a,b)=>a.t-b.t);
 function pieceBand(id,hand){
   const p=PC(id), parts=pieceParts(p), notes=flatNotes(parts.r,hand==='b'?parts.l:null);
-  pianoPage(`pband:${id}:${hand}`); lastFlow=null;
+  pianoPage(`pband:${id}:${hand}`); lastRun=null;
   songBeat(p,notes,keysFor(notes.map(n=>n.m)),topbar('ppiece:'+id,`🥁 ${p.title}`),(pct,errors)=>{
     stopAllNotes(); logAnswer('piano:'+id,`${p.title} (mit Band)`,'p-song',pct>=75,errors?`${errors} Fehler`:null); save();
     testEnd(`piece:${id}:m${hand}`,p.title,'ppiece:'+id,Math.round(pct),100,`pband:${id}:${hand}`,true);
   });
 }
 const whiteCount=(a,b)=>{let n=0; for(let m=a;m<=b;m++) if(!isBlack(m)) n++; return n;};
-let lastFlow=null;
+let lastRun=null;   // letzter Durchgang nach Noten: {key, flow (Tempo in %), tempo (Ziel), even (Gleichmässigkeit)}
 EXTRA_END.push(key=>{
-  if(!/^piece:.*:[rlb]$/.test(key)||!lastFlow) return '';
-  const p=PC(key.split(':')[1]);
-  return `<p class="flow">Dein Tempo: <b>${lastFlow} %</b> vom Ziel (♩ = ${p.tempo}). ${lastFlow>=90?'Das fliesst!':lastFlow>=60?'Schon gut im Fluss.':'Ruhig langsam: zuerst sicher, dann schneller.'}</p>`;
+  if(!lastRun||lastRun.key!==key) return '';
+  const {flow,tempo,even}=lastRun;
+  return (flow?`<p class="flow">Dein Tempo: <b>${flow} %</b> vom Ziel (♩ = ${tempo}). ${flow>=90?'Das fliesst!':flow>=60?'Schon gut im Fluss.':'Ruhig langsam: zuerst sicher, dann schneller.'}</p>`:'')
+    +(even!==null?`<p class="flow">Gleichmässigkeit: <b>${even} %</b>. ${even>=90?'Wie ein Metronom!':even>=75?'Schön ruhig.':'Spiel langsamer und hör auf gleiche Abstände, besonders beim Daumen.'}</p>`:'');
 });
 
 Object.assign(ROUTES,{

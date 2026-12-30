@@ -165,7 +165,7 @@ test('Klavier: Startseite mit Weihnachtsliedern, Levels und Übungen',async({pag
   await start(page);
   await page.locator('.tile.subject[data-go="piano"]').click();
   await expect(page.locator('h3.sec').first()).toContainText('Weihnachtslieder');
-  const n=await page.evaluate(()=>({x:SONGS.filter(s=>s.xmas).length,songs:SONGS.length,acts:PIANO_ACTS.length}));
+  const n=await page.evaluate(()=>({x:SONGS.filter(s=>s.xmas).length,songs:SONGS.length,acts:PIANO_ACTS.filter(a=>a.level).length}));
   expect(n.x).toBeGreaterThanOrEqual(5);
   await expect(page.locator('[data-go^="psong:"]')).toHaveCount(n.songs);
   await expect(page.locator('[data-go^="p"][data-go*="find"], [data-go^="pfree"], [data-go^="plearn"], [data-go^="pname"], [data-go^="phigh"], [data-go^="pread"], [data-go^="prhythm"], [data-go^="pecho"], [data-go^="pchord"]')).toHaveCount(n.acts);

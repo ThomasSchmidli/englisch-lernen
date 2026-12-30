@@ -34,8 +34,8 @@ const run=async(page,id)=>{
   }
   throw new Error('Lektion '+id+' endet nicht: '+await page.evaluate(()=>app.innerText.slice(0,200)));
 };
-for(const [who,ids] of [['kid',['k1','k2','k3','k4']],['kid',['k5','k6','k7','k8']],['kid',['k9','k10','k11','k12']],['grown',['e1','e2','e3','e4']],['grown',['e5','e6','e7','e8']],['grown',['e9','e10','e11','e12']]])
-test(`Lektionen ${ids[0]} bis ${ids[3]} lassen sich durchspielen`,async({page})=>{
+for(const [who,ids] of [['kid',['k1','k2','k3','k4']],['kid',['k5','k6','k7','k8']],['kid',['k9','k10','k11','k12']],['grown',['e1','e2','e3','e4']],['grown',['e5','e6','e7','e8']],['grown',['e9','e10','e11','e12']],['grown',['e13','e14','e15']],['grown',['e16','e17','e18']]])
+test(`Lektionen ${ids[0]} bis ${ids[ids.length-1]} lassen sich durchspielen`,async({page})=>{
   test.setTimeout(180000);
   await start(page,who);
   for(const id of ids){await run(page,id); await expect(page.locator('.end h2'),id).toBeVisible(); expect(await page.evaluate(id=>'lesson:'+id in data.tests,id)).toBe(true);}
@@ -64,12 +64,13 @@ test('Lektion: Karte auf der Startseite, unterbrechen und weitermachen, nach Feh
 test('Im Takt mit Band: Treffer sofort sichtbar, Serie, eigener Auftritt',async({page})=>{
   await start(page);
   await page.evaluate(()=>{window.bands=[]; const f=playBand; playBand=(...a)=>{bands.push(a[3]); return f(...a);}; data.prefs.pianoSpeed=2; go('psongplay:entchen:beat');});
+  // eigene Uhr: sonst verschiebt eine ausgelastete Maschine die Töne; Lied beginnt nach 4 Schlägen und 0,3 s
+  await page.evaluate(()=>{window.uhr=0; pnow=()=>uhr;});
   await page.locator('#start').click(); await page.clock.runFor(100);
   const n=await page.evaluate(()=>parseSong(SG('entchen').notes).map(x=>({m:x.m,t:x.t*.6})));
-  await page.clock.runFor(2650-100-20);
-  let at=0; for(const x of n){const d=Math.round((x.t-at)*1000); if(d>0) await page.clock.runFor(d); at=x.t; await page.evaluate(m=>{LIVE.kb.down(m,pnow()); LIVE.kb.up(m);},x.m);
+  for(const x of n){await page.evaluate(x=>{uhr=2.7+x.t; LIVE.kb.down(x.m,uhr); LIVE.kb.up(x.m);},x); await page.clock.runFor(40);
     if(x===n[4]){await expect(page.locator('.combo')).toContainText('🔥 5'); await expect(page.locator('.fnote.perfect,.fnote.good')).toHaveCount(5);}}
-  await page.clock.runFor(4000);
+  await page.evaluate(()=>{uhr+=6;}); await page.clock.runFor(100);
   await expect(page.locator('.end')).toContainText('100 %');
   await page.locator('[data-take]').click(); await expect(page.locator('[data-take]')).toHaveText('⏹ Stopp');
   expect(await page.evaluate(()=>bands)).toEqual([true,true]);

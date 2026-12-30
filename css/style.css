@@ -466,11 +466,11 @@ body.wide #app{max-width:1100px;padding-bottom:0;display:flex;flex-direction:col
 body.grown .stars,body.grown .newstk,.grown .fly{display:none}
 
 /* Tastatur nur zum Schauen: niedriger, damit Noten und Knöpfe Platz haben */
-body[data-page="pscore"] .kb,body[data-page="pconnect"] .kb{height:clamp(84px,22vh,220px)}
+:is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .kb,body[data-page="pconnect"] .kb{height:clamp(84px,22vh,220px)}
 .score-bar{flex-wrap:nowrap;margin-bottom:.4rem} .score-bar .btn{white-space:nowrap}
 .k88 .b.hit{stroke:#1B2559;stroke-width:1}
 @media (max-width:360px){.score-bar .btn{font-size:.85rem;padding:.3rem .5rem}}
-@media (max-height:480px){body[data-page="pscore"] .top{margin-bottom:.2rem} body[data-page="pscore"] .progress{display:none} .staff.score{max-height:37vh} body[data-page="pscore"] .pstage{gap:0} body[data-page="pscore"] .pstage .fb{margin:0;min-height:0;font-size:1rem;line-height:1.2}}
+@media (max-height:480px){:is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .top{margin-bottom:.2rem} :is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .progress{display:none} .staff.score{max-height:37vh} :is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .pstage{gap:0} :is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .pstage .fb{margin:0;min-height:0;font-size:1rem;line-height:1.2}}
 body[data-page="pconnect"] .livechip{display:none}
 @media (max-width:360px){.top h2{font-size:1.15rem} .top .stars{font-size:1rem;padding:.1rem .5rem}}
 .top h2{min-width:0;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:10 4 4;-webkit-hyphenate-limit-before:4;-webkit-hyphenate-limit-after:4;overflow-wrap:anywhere}
@@ -519,3 +519,32 @@ body[data-page="plesson"] .kb{height:clamp(96px,26vh,260px)} body[data-page="ple
   .kf,body[data-page="plesson"] .kf{width:1.35rem;height:1.35rem;font-size:.85rem;bottom:1.65rem!important} .key.black .kf{bottom:.3rem!important}
 }
 @media (max-width:360px){body[data-page="plesson"] .staff:not(.score){max-height:14vh} body[data-page="plesson"] .hands{font-size:.8rem} body[data-page="plesson"] .hd{font-size:.8rem;padding:.05rem .5rem}}
+
+/* Erwachsene: Training, Bereiche, Begleiten */
+.plan{margin:.2rem 0 1rem} .plan h3{margin-top:0}
+.planrow{font:inherit;width:100%;display:flex;align-items:center;gap:.7rem;background:var(--soft);color:var(--ink);border:0;border-radius:14px;padding:.45rem .7rem;margin-bottom:.45rem;min-height:48px;text-align:left;cursor:pointer}
+.planrow .pi{font-size:1.4rem;width:2rem;text-align:center;flex:none} .planrow .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2} .planrow .small{margin:0;white-space:nowrap}
+.planrow.done .pi{color:var(--grass-t);font-weight:800} .planrow.done .tx{color:var(--muted)}
+.week{display:flex;gap:.35rem;margin-top:.7rem} .week span{flex:1;text-align:center;font-size:.9rem;font-weight:700;color:var(--muted);border:2px solid var(--line);border-radius:10px;padding:.15rem 0}
+.week .on{background:var(--grass);border-color:var(--grass);color:#1B2559} .week .now{border-color:var(--ink)}
+.unit{background:var(--card);border:3px solid var(--line);border-radius:20px;margin-bottom:.7rem;padding:0 .8rem} .unit[open]{padding-bottom:.9rem}
+.unit summary{display:flex;align-items:center;gap:.7rem;padding:.7rem 0;cursor:pointer;list-style:none} .unit summary::-webkit-details-marker{display:none}
+.unit .ui{font-size:1.7rem;width:2.2rem;text-align:center} .unit summary .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2} .unit summary b{font-size:1.25rem}
+.unit .un{font-weight:800;color:var(--muted)} .unit summary::after{content:'›';font-size:1.6rem;font-weight:800;transition:transform .15s} .unit[open] summary::after{transform:rotate(90deg)}
+.planrow:focus-visible,.unit summary:focus-visible{outline:4px solid var(--sun);outline-offset:2px;border-radius:14px}
+.staff .sym{font-size:15px;font-weight:800;text-anchor:middle;fill:var(--ink)}
+.chordsym{font-size:2.4rem!important;font-weight:800;line-height:1.1}
+.earopts{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;max-width:44rem} .earopts .btn{flex:0 1 auto;min-height:48px;padding:.4rem .9rem;font-size:1.05rem}
+.earopts .right{background:var(--grass);color:#1B2559} .earopts .wrong{opacity:.55}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem} .jam{margin-bottom:1rem} .jam h3:first-child{margin-top:0}
+.chordrow{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:.9rem 0 .5rem;width:100%;max-width:34rem} .chordrow.many{grid-template-columns:repeat(4,1fr)}
+.chordrow span{background:var(--soft);border-radius:12px;padding:.35rem .2rem;text-align:center;font-size:1.25rem;font-weight:800} .chordrow .on{background:var(--sun);color:#1B2559}
+.key.fits{box-shadow:inset 0 -12px 0 var(--sky)} .key.root{box-shadow:inset 0 -12px 0 var(--sky),inset 0 0 0 4px #1B2559}
+.key.black.root{box-shadow:inset 0 -12px 0 var(--sky),inset 0 0 0 3px #fff}
+@media (max-height:480px){.chordrow{margin:.1rem 0;gap:.25rem} .chordrow.many{grid-template-columns:repeat(12,1fr);max-width:none} .chordrow span{font-size:1rem;padding:.15rem} .chordsym{font-size:1.7rem!important}}
+@media (max-height:480px){body[data-page="ptriad"] .pstage{gap:.1rem} body[data-page="ptriad"] .hint{margin:0} body[data-page="ptriad"] .kb{height:30vh} body[data-page="ptriad"] .top,body[data-page="pjamplay"] .top{margin-bottom:.2rem}}
+.unit .list{grid-template-columns:minmax(0,1fr)} .unit .tile .tx{min-width:0} .unit~.sec{margin-top:1.8rem}
+@media (min-width:520px){.unit .list.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.unit *{box-sizing:border-box}   /* in <details> greift die geerbte Einstellung nicht */
+/* Im Takt, Handy quer: Band, Noten und Tasten zusammen ohne Scrollen */
+@media (max-height:480px){.lane{height:128px} .lane~.kb,.lane~.kb[data-many]{height:30vh}}

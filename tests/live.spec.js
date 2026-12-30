@@ -96,8 +96,10 @@ test('Erwachsene: Kurs, eigener Spielstand, Stück mit beiden Händen und Tempo'
   await page.locator('[data-who="grown"]').click();
   await expect(page.locator('.tile.today')).toContainText('Lektion 1: Erste Töne im Takt');
   await expect(page.locator('.stars')).toBeHidden();
+  await page.locator('[data-unit="Ankommen"] summary').click();
   await page.locator('[data-go="pinfo:haltung"]').click(); await page.locator('#ok').click();
   await expect(page.locator('[data-go="pinfo:haltung"]')).toContainText('✓');
+  await page.locator('[data-unit^="Akkorde"] summary').click(); await expect(page.locator('.unit[open]')).toHaveCount(1);
   await page.locator('[data-go="ppiece:kadenz"]').click();
   await page.locator('[data-go="pscore:kadenz:b"]').click();
   await expect(page.locator('.score .curbox')).toHaveCount(1);
@@ -120,10 +122,10 @@ test('Erwachsene: Kurs, eigener Spielstand, Stück mit beiden Händen und Tempo'
   expect(code.grown.tests['piece:kadenz:b'].best).toBe(75);
 });
 
-test('Alle Stücke in allen Händen lassen sich durchspielen',async({page})=>{
+for(const part of [0,1]) test(`Alle Stücke in allen Händen lassen sich durchspielen (${part+1} von 2)`,async({page})=>{
   await page.setViewportSize({width:1024,height:768});
   await start(page); await midiOn(page);
-  const ids=await page.evaluate(()=>PIECES.map(p=>p.id));
+  const ids=(await page.evaluate(()=>PIECES.map(p=>p.id))).filter((x,i)=>i%2===part);
   for(const id of ids) for(const h of ['r','l','b']){
     await page.evaluate(([id,h])=>{go(`pscore:${id}:${h}`); const p=pieceParts(PC(id)); joinHands(h==='l'?null:p.r,h==='r'?null:p.l).forEach(s=>s.ms.forEach(m=>tap(m)));},[id,h]);
     await page.clock.runFor(1200);
@@ -134,11 +136,11 @@ test('Alle Stücke in allen Händen lassen sich durchspielen',async({page})=>{
 for(const [w,h] of [[320,568],[390,844],[844,390],[768,1024],[1180,820]]) test(`Klavier-Seiten passen auf ${w}×${h}`,async({page})=>{
   await page.setViewportSize({width:w,height:h});
   await start(page); await midiOn(page);
-  for(const who of ['kid','grown']) for(const r of ['piano','plesson:k6','plesson:k10','plesson:e4','pband:twinkle2:b','pconnect','pguide','pinfo:bass','ppiece:elise','pscore:elise:b','pscore:menuett:l','pscore:vier:r','psongplay:stille:notes','preadb','pchord']){
+  for(const who of ['kid','grown']) for(const r of ['piano','plesson:k6','plesson:k10','plesson:e4','pband:twinkle2:b','pconnect','pguide','pinfo:bass','ppiece:elise','pscore:elise:b','pscore:menuett:l','pscore:vier:r','psongplay:stille:notes','preadb','pchord',...(who==='grown'?['pscore:gym:b','pscore:hanon1:b','ptriad','ptriad:4','psight:5','pinter:3','pmood:2','pecho2:3','pjam','pjamplay:0-pop-puls:wait','pjamplay:2-blues-wechsel:band','pjamplay:9-moll-lang:solo','pjamplay:0-blues-lang:solo']:[])]){
     await page.evaluate(([who,r])=>{liveOpts.who=who; go(r);},[who,r]);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),r).toBeLessThanOrEqual(0);
     // Noten und Knöpfe dürfen nicht hinter der Tastatur liegen
     if(r.startsWith('plesson')) expect(await page.evaluate(()=>{const k=document.querySelector('.kb').getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('.tutor,.staff,.lbar .btn')].map(e=>e.getBoundingClientRect().bottom))-k;}),r).toBeLessThanOrEqual(1);
-    if(r.startsWith('pscore')&&h>=700||r.startsWith('pscore')&&w>800) expect(await page.evaluate(()=>{const k=document.querySelector('.kb').getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('.score-bar .btn,.score,.fb')].map(e=>e.getBoundingClientRect().bottom))-k;}),r).toBeLessThanOrEqual(0);
+    if(/^(pscore|psight|pjamplay.*wait)/.test(r)&&(h>=700||w>800)) expect(await page.evaluate(()=>{const k=document.querySelector('.kb').getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('.score-bar .btn,.score,.fb')].map(e=>e.getBoundingClientRect().bottom))-k;}),r).toBeLessThanOrEqual(0);
   }
 });

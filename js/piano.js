@@ -246,14 +246,14 @@ function pianoFree(shift){
 }
 
 /* Übungen mit 10 Runden; Ergebnis als Test (Medaille) */
-function pianoRounds(act,n,makeRound){
+function pianoRounds(act,n,makeRound,lv=''){   // lv: Stufe bei Übungen mit levels
   let r=0, got=0;
-  const next=ok=>{if(ok) got++; r++; if(r>=n) return testEnd('piano:'+act,PA(act).name,'piano',got,n,'p'+act); makeRound(r,next);};
+  const next=ok=>{if(ok) got++; r++; if(r>=n) return testEnd('piano:'+act+(lv&&':'+lv),PA(act).name+(lv&&`, Stufe ${lv}`),lv?'p'+act:'piano',got,n,'p'+act+(lv&&':'+lv)); makeRound(r,next);};
   makeRound(0,next);
 }
 function logPiano(act,e,ok,a,srsKey){
   if(srsKey) data.srs[srsKey]=review(data.srs[srsKey],ok,today());
-  logAnswer('piano:'+act,e,act==='high'||act==='echo'?'p-ear':act.startsWith('read')?'p-read':act.startsWith('find')||act==='learn'?'p-find':'p-'+act,ok,a);
+  logAnswer('piano:'+act,e,['high','echo','echo2','inter','mood'].includes(act)?'p-ear':act==='triad'?'p-chord':act.startsWith('read')?'p-read':act.startsWith('find')||act==='learn'?'p-find':'p-'+act,ok,a);
   save();
 }
 const WHITE_NAMES=['C','D','E','F','G','A','H'], BLACK_NAMES=['Cis','Dis','Fis','Gis','B'];
@@ -441,29 +441,31 @@ function pianoRhythm(){
 }
 
 /* Nachspielen: Töne hören und auf der Tastatur wiederholen */
-function pianoEcho(){
-  pianoPage('pecho');
+/* o (Erwachsene): {lv: Stufe, seq: Runde → Töne}; dann ist der erste Ton gegeben und die Tastatur geht über eine Oktave */
+function pianoEcho(o){
+  const act=o?'echo2':'echo';
+  if(!o) pianoPage('pecho');
   const pool=[60,62,64,65,67];
-  pianoRounds('echo',8,(r,next)=>{
-    const len=2+Math.min(2,Math.floor(r/3)), seq=Array.from({length:len},()=>pick(pool));
+  pianoRounds(act,8,(r,next)=>{
+    const seq=o?o.seq(r):Array.from({length:2+Math.min(2,Math.floor(r/3))},()=>pick(pool)), len=seq.length;
     let pos=0, tries=0, done=false;
-    app.innerHTML=`${topbar('piano','🦜 Nachspielen')}${dots(8,r)}
-    <div class="pstage"><p class="ptask">Hör gut zu und spiel die ${len} Töne nach.</p>${handLine('r')}
+    app.innerHTML=`${o?topbar('pecho2','🎧 Melodien nachspielen'):topbar('piano','🦜 Nachspielen')}${dots(8,r)}
+    <div class="pstage"><p class="ptask">Hör gut zu und spiel die ${len} Töne nach.${o?` Der erste ist <b>${deName(seq[0])}</b>.`:''}</p>${o?'':handLine('r')}
     <div class="ctrl"><button class="btn round sun" id="again" aria-label="Nochmal hören">🔊</button></div><p class="fb" aria-live="polite"></p></div>
-    ${keyboardHTML(60,67,true)}`;
+    ${keyboardHTML(60,o?72:67,true)}`;
     const fb=app.querySelector('.fb');
     let kb=null;
     const play=()=>{const t=pianoCtx().currentTime+.15; seq.forEach((m,i)=>{PLAYING.add(playNote(m,.5,t+i*.6)); later(()=>{const k=kb.keyEl(m); if(k&&tries>=1){k.classList.add('lit'); later(()=>k.classList.remove('lit'),450);}},(i*.6+.15)*1000);}); pos=0; if(kb) kb.expect([seq[0]]);};
     kb=attachKeyboard(app,{onDown:m=>{
       if(done) return;
-      if(m===seq[pos]){pos++; kb.expect([seq[pos]||0]); if(pos===seq.length){done=true; logPiano('echo',seq.map(deName).join(' '),tries===0,null); if(tries===0){addStars(1); starFly(app.querySelector('.ptask'));} fb.textContent=pick(PRAISE); later(()=>next(tries===0),1300);}}
-      else{if(tries===0) logPiano('echo',seq.map(deName).join(' '),false,deName(m)+' statt '+deName(seq[pos])); tries++; kb.flash(m,'bad'); pos=0;
+      if(m===seq[pos]){pos++; kb.expect([seq[pos]||0]); if(pos===seq.length){done=true; logPiano(act,seq.map(deName).join(' '),tries===0,null); if(tries===0){addStars(1); starFly(app.querySelector('.ptask'));} fb.textContent=pick(PRAISE); later(()=>next(tries===0),1300);}}
+      else{if(tries===0) logPiano(act,seq.map(deName).join(' '),false,deName(m)+' statt '+deName(seq[pos])); tries++; kb.flash(m,'bad'); pos=0;
         fb.textContent=tries>=2?`Es war: ${seq.map(deName).join(' – ')}. Probier es nochmal.`:'Fast! Hör nochmal zu, jetzt leuchten die Tasten mit.'; later(play,900);}
     }});
-    pool.forEach(m=>kb.finger(m,fiveFinger(m)));
+    if(!o) pool.forEach(m=>kb.finger(m,fiveFinger(m)));
     document.getElementById('again').onclick=play;
     whenPiano(()=>later(play,300));
-  });
+  },o?o.lv:'');
 }
 
 /* Akkorde: drei Tasten gleichzeitig */
@@ -680,8 +682,8 @@ EXTRA_END.push(key=>{
 });
 
 SUBJECTS.push({id:'piano',icon:'🎹',name:'Klavier',color:'var(--c-pi)',shade:'var(--c-pi-d)',
-  pages:['piano','pfree','plearn','pname','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay','preadb','pconnect','pguide','ppiece','pscore','pinfo','pband','plesson'],
-  resume:(s,id)=>s==='psong'||s==='psongplay'?'psong:'+id:s==='ppiece'||s==='pscore'||s==='pband'?'ppiece:'+id:s==='pinfo'?'pinfo:'+id:s==='plesson'?'plesson:'+id:['piano','pconnect','pguide'].includes(s)?null:s,
+  pages:['piano','pfree','plearn','pname','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay','preadb','pconnect','pguide','ppiece','pscore','pinfo','pband','plesson','ptriad','pjam','pjamplay','psight','pinter','pmood','pecho2'],
+  resume:(s,id)=>s==='psong'||s==='psongplay'?'psong:'+id:s==='ppiece'||s==='pscore'||s==='pband'?'ppiece:'+id:s==='pinfo'?'pinfo:'+id:s==='plesson'?'plesson:'+id:s==='pjamplay'?'pjam':['piano','pconnect','pguide'].includes(s)?null:s,
   resumeName:r=>{const [s,id]=r.split(':');
     if(s==='psong'){const x=SG(id); return x&&x.title;}
     if(s==='ppiece'){const x=PC(id); return x&&x.title;}

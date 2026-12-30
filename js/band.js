@@ -25,11 +25,11 @@ function playBand(events,spb,t0,full){
   });
   const h={stop:()=>{try{bus.gain.value=0; bus.disconnect();}catch(x){}}}; PLAYING.add(h); return h;
 }
-/* Band zu Noten: s = {beats, up, key, style, ch}. ch: feste Akkorde pro Takt («C C F C»), sonst sucht harmonize sie */
+/* Band zu Noten: s = {beats, up, key, style, ch}. ch: feste Akkorde pro Takt («C C F C», «C-G» = zwei im Takt), sonst sucht harmonize sie */
 const CH=x=>{const min=/m$/.test(x), r=((noteMidi(x.replace('m','')+'4')%12)+12)%12; return {root:r,ms:chordMidi({pcs:[0,min?3:4,7].map(i=>(r+i)%12)})};};
 function bandFor(s,notes){
   const total=Math.ceil(songLength(notes)), up=s.up||0;
-  const chords=s.ch?s.ch.split(' ').map((c,i)=>({t:up+i*s.beats,d:s.beats,...CH(c)})):harmonize(notes,s.beats,s.key||'C',up,total);
+  const chords=s.ch?s.ch.split(' ').flatMap((bar,i)=>bar.split('-').map((c,k,a)=>({t:up+(i+k/a.length)*s.beats,d:s.beats/a.length,...CH(c)}))):harmonize(notes,s.beats,s.key||'C',up,total);
   return bandEvents(chords,s.beats,total,s.style||(s.beats===3?'walzer':'pop'),up);
 }
 /* «Dein Auftritt»: was gerade gespielt wurde, nochmal hören, mit voller Band */
@@ -46,4 +46,4 @@ function playTake(btn){
 }
 const takeHTML=()=>lastTake&&lastTake.presses.length>2?'<p class="center"><button class="btn small" data-take>▶ Dein Auftritt mit Band</button></p>':'';
 app.addEventListener('click',e=>{const b=e.target.closest('[data-take]'); if(b) playTake(b);});
-EXTRA_END.push(key=>/^song:.*:beat$|^piece:.*:m[rb]$/.test(key)?takeHTML():'');
+EXTRA_END.push(key=>/^song:.*:beat$|^piece:.*:m[rb]$|^piano:jam:/.test(key)?takeHTML():'');

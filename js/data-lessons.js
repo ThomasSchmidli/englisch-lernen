@@ -167,5 +167,46 @@ grown:[
     {piece:'elise',bars:[0,2],hand:'r',say:'Das Motiv, das alle kennen.'},
     {piece:'elise',bars:[2,4],hand:'r',say:'Zwei Antworten mit der rechten Hand.'},
     {piece:'elise',bars:[0,4],hand:'l',say:'Links gebrochene Akkorde: a-Moll und E-Dur.'},
-    {piece:'elise',bars:[0,4],hand:'b',say:'Die Hände geben sich die Töne weiter. Nimm dir Zeit.'}]}
+    {piece:'elise',bars:[0,4],hand:'b',say:'Die Hände geben sich die Töne weiter. Nimm dir Zeit.'}]},
+  {id:'e13',icon:'13',title:'Umkehrungen',goal:'Akkorde wechseln, ohne zu springen',steps:[
+    {say:'C-Dur in der Grundstellung: C ist unten.',keys:{60:1,64:3,67:5},do:[60,64,67]},
+    {say:'Dieselben drei Töne, aber E ist unten: erste Umkehrung. Der Zeigefinger übernimmt die Mitte.',keys:{64:1,67:2,72:5},do:[64,67,72]},
+    {say:'Und mit G unten: zweite Umkehrung.',keys:{67:1,72:3,76:5},do:[67,72,76]},
+    {r:'C4+E4+G4/135:2 E4+G4+C5/125:2 G4+C5+E5/135:2 E4+G4+C5/125:2',say:'Alle drei nacheinander, hinauf und zurück.'},
+    {r:'E4+G4+C5/125:4 F4+A4+C5/135:4 D4+G4+B4/135:4 E4+G4+C5/125:4',say:'C, F, G, C: Jetzt bewegt sich die Hand kaum noch. Such die Töne, die liegen bleiben.'},
+    {r:'E4+G4+C5/125:4 F4+A4+C5/135:4 D4+G4+B4/135:4 E4+G4+C5/125:4',l:'C3/5:4 F3/2:4 G3/1:4 C3/5:4',say:'Links kommen die Grundtöne dazu, dann die Band.',band:'ballade',tempo:80}]},
+  {id:'e14',icon:'14',title:'Begleitmuster',goal:'Aus Akkorden wird Bewegung',steps:[
+    {r:'C4/1:0.5 E4/3:0.5 G4/5:0.5 E4/3:0.5 C4/1:0.5 E4/3:0.5 G4/5:0.5 E4/3:0.5 C4/1:0.5 F4/3:0.5 A4/5:0.5 F4/3:0.5 C4/1:0.5 F4/3:0.5 A4/5:0.5 F4/3:0.5',say:'Gebrochen: Die Akkordtöne kommen einzeln. Greif trotzdem immer den ganzen Akkord vor.'},
+    {piece:'alberti',bars:[0,2],hand:'l',say:'Der Alberti-Bass: unten, oben, Mitte, oben. Mozart hat ihn geliebt.'},
+    {piece:'alberti',bars:[2,6],hand:'l',say:'Mit Akkordwechseln. Der Daumen bleibt leise.'},
+    {piece:'alberti',bars:[0,8],hand:'r',say:'Die Melodie dazu, gesanglich.'},
+    {piece:'alberti',bars:[0,4],hand:'b',say:'Zusammen. Zuerst ganz langsam, die App wartet.'},
+    {piece:'alberti',bars:[0,8],hand:'b',say:'Alle acht Takte mit Band.',band:'pop',tempo:72,demo:false,play:false}]},
+  {id:'e15',icon:'15',title:'Septakkorde',goal:'Die Jazz-Kadenz II – V – I',steps:[
+    {say:'G-Dur mit einem vierten Ton, dem F: Das ist G7. Er klingt gespannt und will weiter.',keys:{67:1,71:2,74:3,77:5},do:[67,71,74,77]},
+    {say:'Die Auflösung: C-Dur.',keys:{67:1,72:3,76:5},do:[67,72,76]},
+    {r:'F4+A4+C5/135:4 F4+G4+B4/125:4 E4+G4+B4/135:8',say:'Im Jazz spielt links den Grundton, rechts nur den Rest: d-Moll 7, G7, C-Dur mit grosser Septime.'},
+    {r:'F4+A4+C5/135:4 F4+G4+B4/125:4 E4+G4+B4/135:8',l:'D3/4:4 G3/1:4 C3/5:8',say:'Mit den Grundtönen. Von Akkord zu Akkord bewegen sich nur ein oder zwei Finger.'},
+    {r:'F4+A4+C5/135:4 F4+G4+B4/125:4 E4+G4+B4/135:8',l:'D3/4:4 G3/1:4 C3/5:8',say:'Und mit swingender Band. Mehr Tonarten findest du unter «Begleiten mit Band».',band:'swing',tempo:100,demo:false,play:false}]},
+  {id:'e16',icon:'16',title:'Kanon in C',goal:'Pachelbel: eine Basslinie trägt alles',steps:[
+    {piece:'kanon',bars:[0,4],hand:'l',say:'Acht Töne, die sich das ganze Stück lang wiederholen.'},
+    {piece:'kanon',bars:[0,4],hand:'r',say:'Die erste Stimme sinkt Schritt für Schritt.'},
+    {piece:'kanon',bars:[0,4],hand:'b',say:'Zusammen: zwei Töne, die sich gemeinsam bewegen.'},
+    {piece:'kanon',bars:[4,8],hand:'b',say:'Die zweite Stimme, eine Terz tiefer.'},
+    {piece:'kanon',bars:[8,13],hand:'r',say:'Die Variation in Vierteln, eine Lage höher.'},
+    {piece:'kanon',bars:[0,13],hand:'r',say:'Alles nacheinander mit der Band.',band:'ballade',tempo:72,demo:false,play:false}]},
+  {id:'e17',icon:'17',title:'Scarborough Fair',goal:'Dorisch: weder Dur noch gewöhnliches Moll',steps:[
+    {say:'d-Moll: D, F und A. Das Lied benutzt nur weisse Tasten, aber D ist der Ruhepunkt.',keys:{62:1,65:3,69:5},do:[62,65,69]},
+    {piece:'scar',bars:[0,4],hand:'r',say:'Der grosse Sprung vom D zum A gibt dem Lied seine Weite.'},
+    {piece:'scar',bars:[4,8],hand:'r',say:'Das H in dieser Zeile ist der dorische Ton.'},
+    {piece:'scar',bars:[8,16],hand:'r',say:'Die zweite Hälfte sinkt langsam zurück zum D.'},
+    {piece:'scar',bars:[0,8],hand:'l',say:'Links leere Quinten, einen Takt lang gehalten.'},
+    {piece:'scar',bars:[0,8],hand:'b',say:'Beide Hände.',demo:false},
+    {piece:'scar',bars:[0,16],hand:'r',say:'Das ganze Lied mit Band.',band:'walzer',tempo:100,demo:false,play:false}]},
+  {id:'e18',icon:'18',title:'Gymnopédie',goal:'Satie: Ruhe und Klang',steps:[
+    {say:'Fis und Cis sind die schwarzen Tasten in diesem Stück. Links beginnt G, tief unten.',keys:{43:5},do:[43]},
+    {piece:'gym',bars:[4,6],hand:'l',say:'Bass, dann Akkord. Der Akkord ist leiser als der Bass.'},
+    {piece:'gym',bars:[4,8],hand:'r',say:'Die Melodie beginnt erst auf dem zweiten Schlag.'},
+    {piece:'gym',bars:[4,8],hand:'b',say:'Zusammen. Lass dir viel Zeit, die Stille gehört dazu.'},
+    {piece:'gym',bars:[4,12],hand:'b',say:'Bis zum Schluss, ohne Vorspielen. Wer mag, nimmt das Pedal bei jedem Bass neu.',demo:false}]}
 ]};

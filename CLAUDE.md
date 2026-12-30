@@ -7,11 +7,11 @@
 - Keine Frameworks, kein Build-Schritt. Reines HTML/CSS/JavaScript, damit GitHub Pages die Dateien direkt ausliefert.
 - Dateien (Reihenfolge in index.html wichtig; js/main.js startet die App als letzte Datei):
   - Inhalte: `js/data.js` (Englisch, Sticker), `js/data-math.js` (Mathe-Klassen und Themen), `js/data-piano.js` (Klavier-Levels, Übungen, Lieder, Rhythmen, Akkorde),
-    `js/data-course.js` (Stücke mit beiden Händen, Themenliste für Erwachsene, Spickzettel P-145BT), `js/data-lessons.js` (geführte Klavier-Lektionen)
+    `js/data-course.js` (Stücke mit beiden Händen, Übungen, Akkordfolgen, Training und Themenliste für Erwachsene, Spickzettel P-145BT), `js/data-lessons.js` (geführte Klavier-Lektionen)
   - Reine Logik ohne Anzeige, geprüft von `scripts/test.js`: `js/logic.js` (Spielstand, Wiederholung, Sprachvergleich, Auswertung, «Heute üben»),
     `js/mathgen.js` (Mathe-Aufgaben erzeugen und prüfen, englische Zahlwörter), `js/pianologic.js` (Noten, Notenlinien, Lieder, Rhythmus- und Lied-Bewertung),
     `js/pitch.js` (Tonerkennung, MIDI-Nachrichten)
-  - Anzeige: `js/app.js` (Grundgerüst, Englisch, Tests, Sprechen, Eltern-Bereich), `js/math.js`, `js/piano-live.js` (echtes Klavier verbinden), `js/piano.js`, `js/band.js` (Begleitband), `js/piano-course.js`, `js/piano-lesson.js` (Lektionen)
+  - Anzeige: `js/app.js` (Grundgerüst, Englisch, Tests, Sprechen, Eltern-Bereich), `js/math.js`, `js/piano-live.js` (echtes Klavier verbinden), `js/piano.js`, `js/band.js` (Begleitband), `js/piano-course.js` (Stücke, Startseite für Erwachsene), `js/piano-grown.js` (Übungen für Erwachsene), `js/piano-lesson.js` (Lektionen)
   - Fächer melden sich in `js/app.js` an: `SUBJECTS` (Kachel mit `color`/`shade`, `pages` für Farbwelt und `body.dataset.subject`,
     `resume`/`resumeName` für «Weiter:» auf der Startseite), `ROUTES` (Seiten), `PRACTICE_SOURCES` («Heute üben»),
     `PARENT_TABS` (Reiter im Eltern-Bereich), `CLEANUP` (beim Seitenwechsel), `EXTRA_END` (Hinweise auf dem Ergebnis-Bildschirm).
@@ -98,6 +98,11 @@
   Kindertexte kurz (höchstens 130 Zeichen, werden auf Deutsch vorgelesen). `tests/lesson.spec.js` spielt jede Lektion durch.
 - Erwachsene (Umschalter auf der Klavier-Startseite) haben einen eigenen Spielstand `englisch-lernen-v1-erwachsen`; `useProfile` wechselt ihn nur
   auf Klavier-Seiten. Die Sicherung im Eltern-Bereich enthält ihn unter `grown`.
+- Übungen für Erwachsene (`js/piano-grown.js`, Logik am Ende von js/pianologic.js): `PIANO_ACTS` mit `level:0` (beim Kind unsichtbar), `levels` = Stufen,
+  Ergebnis `tests['piano:<id>:<Stufe>']`. «Dein Training heute»: `TRAINING` (Reihenfolge = Schwierigkeit), Auswahl `dailyPlan`, abgehakt über `tests[…].date`.
+  Vom Blatt (`sightPiece`) und Begleiten (`JAMS`, `jamPiece`, `tests['piano:jam:<Tonart>-<Folge>-<Begleitung>']`) erzeugen Noten, gespielt über `scoreRun`/`songBeat`.
+  Akkordsymbole international (B♭, Bm), Namen deutsch (B-Dur, h-Moll): `chordSym`/`chordDe`/`chordTones`. Improvisieren (`:solo`) ohne Bewertung.
+  Stücke mit `tech:true` zeigen am Schluss die Gleichmässigkeit (`evenPct`).
 - Stücke: `PIECES` (`r`/`l` mit Akkorden «C4+E4» und Fingersatz «/135», `up` Auftakt, `kid:true` auch für Kinder), beide Hände müssen gleich lang
   sein (prüft `scripts/test.js`). Ergebnis `tests['piece:<id>:<r|l|b>']`, Tempo in `prefs.flow`. Kurs in `COURSE`.
   Funktionen im Spickzettel nur nach der Yamaha-Anleitung.
@@ -120,7 +125,7 @@
 - Tests (laufen alle auch als GitHub Action):
   - `node scripts/check.js`: Inhalte und Offline-Dateiliste
   - `node scripts/test.js`: Logik aus `js/logic.js`
-  - `npx playwright test`: Bedienung (`tests/fixes.spec.js` Seite verlassen, Test abbrechen, drehen, Mikrofon-Wechsel, sichern; `tests/live.spec.js` echtes Klavier, Kurs, Stücke; `tests/lesson.spec.js` Lektionen, Band, USB-Wahl; `tests/voice.spec.js` aufgenommene Stimmen; `tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
+  - `npx playwright test`: Bedienung (`tests/fixes.spec.js` Seite verlassen, Test abbrechen, drehen, Mikrofon-Wechsel, sichern; `tests/live.spec.js` echtes Klavier, Kurs, Stücke; `tests/lesson.spec.js` Lektionen, Band, USB-Wahl; `tests/grown.spec.js` Übungen für Erwachsene; `tests/voice.spec.js` aufgenommene Stimmen; `tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
     schlägt bei jedem JavaScript-Fehler auf der Seite fehl.
     Einmalig vorher: `npm install` und `npx playwright install chromium`. Pakete nur für Tests, die App selbst braucht keine.
 - Lokal ansehen: `node scripts/serve.js` und http://localhost:8000 öffnen.

@@ -200,3 +200,100 @@ function cutBars(part,p,a,b){
   const up=p.up||0, from=a?up+a*p.beats:0, to=up+b*p.beats;
   return part.filter(e=>e.t>=from-1e-6&&e.t<to-1e-6).map(e=>({...e,t:e.t-from}));
 }
+
+/* ---------- Übungen für Erwachsene: Akkorde, Begleiten, Blattspiel, Training ---------- */
+const CHORD_Q={M:[0,4,7],m:[0,3,7],'7':[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],dim:[0,3,6]};
+const ROOTS_DUR=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'], ROOTS_MOLL=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+const mod12=x=>((x%12)+12)%12;
+const rootName=(pc,q)=>(/^(m|m7|dim)$/.test(q)?ROOTS_MOLL:ROOTS_DUR)[mod12(pc)];
+/* Deutscher Name eines geschriebenen Tons: B → H, Bb → B, Eb → Es, F# → Fis */
+const deSpell=n=>n==='B'?'H':n==='Bb'?'B':n==='Eb'?'Es':n==='Ab'?'As':n[0].replace('B','H')+(n[1]==='#'?'is':n[1]==='b'?'es':'');
+/* Akkordsymbol wie im Songbuch: Am, B♭7 … */
+const chordSym=(pc,q)=>rootName(pc,q).replace('#','♯').replace('b','♭')+{M:'',m:'m','7':'7',m7:'m7',maj7:'maj7',dim:'dim'}[q];
+const chordDe=(pc,q)=>{const n=deSpell(rootName(pc,q)); return {M:`${n}-Dur`,m:`${n.toLowerCase()}-Moll`,'7':`${n}-Dur mit kleiner Septime`,m7:`${n.toLowerCase()}-Moll mit kleiner Septime`,maj7:`${n}-Dur mit grosser Septime`,dim:`${n} vermindert`}[q];};
+/* Akkordtöne richtig geschrieben: jeder zweite Buchstabe (Es-Dur = Es G B, nicht Dis G B) */
+function chordTones(pc,q){
+  const L='CDEFGAB', r=L.indexOf(rootName(pc,q)[0]);
+  return CHORD_Q[q].map((x,i)=>{const l=L[(r+2*i)%7], d=mod12(pc+x-NOTE_STEPS[l]+6)-6; return deSpell(l+(d===1?'#':d===-1?'b':''));});
+}
+/* Fingersatz der rechten Hand für einen Akkord (Töne von tief nach hoch) */
+const chordFs=ms=>ms.length===4?[1,2,3,5]:ms[2]-ms[1]>=5?[1,2,5]:[1,3,5];
+/* Akkord ab dem tiefsten Ton: inv = Umkehrung (0 Grundstellung), tiefster Ton zwischen C4 und H4 */
+function chordKeys(pc,q,inv=0){
+  const iv=CHORD_Q[q], up=iv.slice(inv).concat(iv.slice(0,inv).map(x=>x+12)), low=60+mod12(pc+up[0]);
+  return up.map(x=>low+x-up[0]);
+}
+/* Nächste Lage eines Dreiklangs: so wenig Bewegung wie möglich, die Hand bleibt um das mittlere C */
+function nearChord(pcs,prev){
+  let best=null;
+  for(let i=0;i<3;i++) for(let low=57;low<=69;low++){
+    if(mod12(low)!==mod12(pcs[i])) continue;
+    const ms=[low]; for(let k=1;k<3;k++) ms.push(ms[k-1]+mod12(pcs[(i+k)%3]-ms[k-1]));
+    const s=Math.abs(low-61)*(prev?.3:1)+(prev?ms.reduce((a,m,k)=>a+Math.abs(m-prev[k]),0):0);
+    if(!best||s<best.s) best={s,ms};
+  }
+  return best.ms;
+}
+/* Akkordfolge als Stück für beide Hände: Folge j (aus JAMS) in Tonart key (0 = C), pattern aus JAM_PATTERNS.
+   Septakkorde: links der Grundton, rechts die anderen drei Töne. Zum Schluss ein langer Akkord auf der Tonika. */
+function jamPiece(j,key,pattern){
+  const list=j.ch.length>4?j.ch:[...j.ch,...j.ch], B=j.beats, r=[], l=[], sym=[]; let prev=null;
+  const put=(part,ms,fs,t,d)=>{const q=part[part.length-1]; part.push({ms,fs,d,t,same:!!q&&q.ms.join()===ms.join()});};
+  [...list,[0,j.minor?'m':'M']].forEach(([o,q],bar,all)=>{
+    const root=mod12(key+o), iv=CHORD_Q[q], ms=nearChord((iv.length>3?iv.slice(1):iv).map(x=>root+x),prev), fs=chordFs(ms), t=bar*B, last=bar===all.length-1;
+    const low=root<7?48+root:36+root, lf=[low<=48?5:low<=50?4:low<=52?3:2]; prev=ms;
+    sym.push({t,s:chordSym(root,q),root,q});
+    if(last||pattern==='lang'){put(r,ms,fs,t,B); put(l,[low],lf,t,B); return;}
+    if(pattern==='puls'){for(let b=0;b<B;b++) put(r,ms,fs,t+b,1); if(B===4){put(l,[low],lf,t,2); put(l,[low],lf,t+2,2);} else put(l,[low],lf,t,B); return;}
+    if(pattern==='wechsel'){for(let b=0;b<B;b++) if(B===3?b===0:b%2===0) put(l,[low],lf,t+b,1); else put(r,ms,fs,t+b,1); return;}
+    (B===4?[0,1,2,1,0,1,2,1]:[0,1,2,1,2,1]).forEach((k,i)=>put(r,[ms[k]],[fs[k]],t+i/2,.5)); put(l,[low],lf,t,B);
+  });
+  return {r,l,sym,beats:B,tempo:j.tempo,style:j.style,flats:(j.minor?[2,7,0]:[5]).includes(key),
+    ch:sym.map(x=>rootName(x.root,x.q)+(/^m7?$/.test(x.q)?'m':'')).join(' ')};
+}
+/* Töne, mit denen Improvisieren leicht gut klingt: Pentatonik, im Blues und in Moll die Blues-Tonleiter */
+const jamScale=(j,key)=>(j.minor||j.blues?[0,3,5,6,7,10]:[0,2,4,7,9]).map(x=>mod12(key+x));
+
+/* Neue Noten zum Blattspiel, acht Takte im 4/4-Takt. Stufen wie bei PIANO_ACTS «sight». Ohne Fingersatz, sonst liest man nur die Zahlen. */
+function sightPiece(level,rnd=Math.random){
+  const any=a=>a[Math.floor(rnd()*a.length)];
+  const easy=[[2,2],[2,1,1],[1,1,2],[1,1,1,1]], bars=level===3?[...easy.slice(1),[1,.5,.5,2],[1,1,.5,.5,1],[1.5,.5,2],[.5,.5,.5,.5,1,1]]:easy;
+  const POS={C:'C4 D4 E4 F4 G4',G:'G4 A4 B4 C5 D5',F:'F4 G4 A4 Bb4 C5',D:'D4 E4 F#4 G4 A4'};
+  const low='C3 D3 E3 F3 G3'.split(' '), pos=level===3?any(['G','F','D']):'C', high=POS[pos].split(' ');
+  let k=any([0,2,4]);
+  const step=()=>{const x=rnd(), d=x<.12?0:x<.8?1:2, s=k===0?1:k===4?-1:rnd()<.5?1:-1; k=Math.max(0,Math.min(4,k+d*s)); return k;};
+  const r=[], l=[]; let first=true;
+  for(let b=0;b<8;b++){
+    const left=level===2||level===4&&b%2===1, notes=left?low:high, tok=[], ks=[];
+    if(b===7) {tok.push(notes[0]+':4'); ks.push(0);}
+    else for(const d of any(bars)){const x=first?k:step(); first=false; ks.push(x); tok.push(notes[x]+':'+d);}
+    // beide Hände: links ein langer Ton, der zum ersten Ton rechts passt
+    if(level===5){r.push(...tok); l.push(low[b===7?0:any([[0,3],[4],[0],[3],[0,4]][ks[0]])]+':4');}
+    else {(left?l:r).push(...tok); if(level===4) (left?r:l).push('R:4');}
+  }
+  return {r:r.join(' '),l:l.join(' '),beats:4,tempo:level===3?72:66,hand:level===2?'l':level>=4?'b':'r',pos};
+}
+/* Melodie zum Nachspielen nach Gehör: Töne aus pool, meist in Schritten */
+function earMelody(pool,len,rnd=Math.random){
+  let k=Math.floor(rnd()*pool.length); const out=[pool[k]];
+  while(out.length<len){const d=(rnd()<.7?1:2)*(rnd()<.5?1:-1); k=k+d<0||k+d>=pool.length?k-d:k+d; out.push(pool[k]);}
+  return out;
+}
+/* Wie gleichmässig? Mittlere Abweichung vom eigenen Tempo, 100 = wie ein Metronom. null bei weniger als 8 Abständen */
+function evenPct(steps,times){
+  const v=[];
+  for(let i=1;i<steps.length;i++){const b=steps[i].t-steps[i-1].t, s=times[i]-times[i-1]; if(s>0) v.push(s/b);}
+  if(v.length<8) return null;
+  const m=[...v].sort((a,b)=>a-b)[v.length>>1];
+  return Math.max(0,Math.round(100-250*v.reduce((a,x)=>a+Math.min(1,Math.abs(x/m-1)),0)/v.length));
+}
+/* Training des Tages: pro Bereich ein Eintrag. Heute schon Gemachtes bleibt stehen; sonst das Erste, das noch nicht sitzt,
+   an jedem dritten Tag zur Auffrischung eines, das schon geschafft ist. best(x) = Ergebnis in %, done(x) = heute gemacht */
+function dailyPlan(areas,best,done,day){
+  const n=Math.round(Date.parse(day+'T12:00:00Z')/864e5);
+  return areas.map((a,i)=>{
+    const now=a.items.find(done); if(now) return {...a,x:now,done:true};
+    const ok=a.items.filter(x=>best(x)>=75), next=a.items.find(x=>best(x)<75);
+    return {...a,x:next&&!(ok.length&&(n+i)%3===0)?next:ok[n%ok.length],done:false};
+  });
+}
