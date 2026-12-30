@@ -133,11 +133,23 @@ function joinHands(r,l){
 }
 /* Wie nahe am Zieltempo wurde gespielt? times: Sekunden pro Schritt. Median der Tempi zwischen den Schritten, in % (höchstens 100).
    So zählen einzelne Denkpausen nicht zu stark. null bei weniger als 4 Schritten. */
-function flowPct(steps,times,tempo){
+function flowPct(steps,times,tempo,min=3){
   const v=[];
   for(let i=1;i<steps.length;i++){const beats=steps[i].t-steps[i-1].t, s=times[i]-times[i-1]; if(s>0) v.push(beats*60/s/tempo);}
-  if(v.length<3) return null;
+  if(v.length<min) return null;
   v.sort((a,b)=>a-b); return Math.min(100,Math.round(v[v.length>>1]*100));
+}
+
+/* Takte als Schleife üben. barOf: Taktnummer ab 1, der Auftakt gehört zum ersten Takt */
+const barOf=(p,t)=>Math.max(1,Math.floor((t-(p.up||0))/p.beats+1e-6)+1);
+const barRanges=(p,steps,n)=>{const last=Math.max(...steps.map(s=>barOf(p,s.t))), out=[];
+  for(let a=1;a<=last;a+=n){const b=Math.min(last,a+n-1); if(steps.some(s=>barOf(p,s.t)>=a&&barOf(p,s.t)<=b)) out.push([a,b]);} return out;};
+/* Nächstes Zieltempo in %: fehlerfrei und schnell genug = 10 % schneller, zweimal hintereinander mit Fehlern = 10 % langsamer */
+const LOOP_START=50, LOOP_MIN=30;
+function loopNext(goal,fails,errors,flow){
+  if(errors) return fails>=1?{goal:Math.max(LOOP_MIN,goal-10),fails:0,ok:false}:{goal,fails:fails+1,ok:false};
+  if(flow!==null&&flow<goal-5) return {goal,fails:0,ok:false,slow:true};
+  return {goal:Math.min(100,goal+10),fails:0,ok:true,reached:goal};
 }
 
 /* ---------- Begleitband ---------- */

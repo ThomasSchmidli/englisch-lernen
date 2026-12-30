@@ -15,16 +15,49 @@ function planItem(x){
 }
 function trainingHTML(){
   const plan=planNow(), left=plan.filter(p=>!p.done), week=weekPath(data.days,today());
-  return `<div class="panel plan"><h3>🗓️ Dein Training heute</h3>
+  return `<div class="panel plan"><h3>Dein Training heute</h3>
   <p class="small">${left.length?`Noch etwa ${left.reduce((a,p)=>a+p.min,0)} Minuten, die Reihenfolge ist frei.`:'Alles geschafft für heute. Morgen gibt es ein neues Training.'}</p>
   ${plan.map(p=>{const i=planItem(p.x); return `<button class="planrow${p.done?' done':''}" data-go="${i.go}"><span class="pi">${p.done?'✓':p.icon}</span><span class="tx"><b>${p.name}</b><span>${i.name}</span></span><span class="small">${p.done?'gemacht':p.min+' min'}</span></button>`;}).join('')}
-  <p class="week" aria-label="Diese Woche an ${week.filter(d=>d.done).length} Tagen geübt">${week.map(d=>`<span class="${d.done?'on':''}${d.today?' now':''}">${d.name}</span>`).join('')}</p></div>`;
+  <p class="week" aria-label="Diese Woche an ${week.filter(d=>d.done).length} Tagen geübt">${week.map(d=>`<span class="${d.done?'on':''}${d.today?' now':''}">${d.name}</span>`).join('')}</p>
+  <p><button class="btn small" data-go="pstats">Dein Verlauf ›</button></p></div>`;
 }
 EXTRA_END.push(key=>{
   if(!isGrown()||!/^(piano|piece):/.test(key)) return '';
-  const next=planNow().find(p=>!p.done); if(!next) return '<p class="flow">Dein Training für heute ist komplett. 👏</p>';
+  const next=planNow().find(p=>!p.done); if(!next) return '<p class="flow">Dein Training für heute ist komplett.</p>';
   const i=planItem(next.x); return `<p class="center"><button class="btn small" data-go="${i.go}">Weiter im Training: ${i.name} ›</button></p>`;
 });
+
+/* ---------- Verlauf über Wochen und Monate ---------- */
+/* Ergebnisse festhalten (Übungszeit: playTick in js/piano.js) */
+EXTRA_END.push((key,res)=>{
+  if(dataKey===GROWNKEY){const r=lastRun&&lastRun.key===key?lastRun:{}; addHist(data.hist,today(),{p:res.pct,f:r.flow,e:r.even}); save();}
+  return '';
+});
+const CHARTS=[['min','Übungszeit','Minuten am Klavier',' min'],['p','Ergebnisse','Durchschnitt aller Übungen und Stücke',' %'],
+  ['f','Tempo','Im Vergleich zum Zieltempo der Stücke',' %'],['e','Gleichmässigkeit','Bei Tonleitern und Technikübungen',' %']];
+function pianoStats(unit){
+  unit=unit==='month'?'month':'week';
+  const R=histRange(data.hist,today(),unit), now=R[11], word=unit==='month'?'Monat':'Woche', has=R.some(b=>b.days);
+  const label=b=>unit==='month'?`${b.name} ${b.from.slice(0,4)}`:`Woche ab ${b.from.slice(8)*1}.${b.from.slice(5,7)*1}.`;
+  const chart=([k,title,sub,u])=>{
+    const v=R.map(b=>k==='min'?b.min:b[k]), some=v.some(x=>x), max=k==='min'?Math.max(10,...v):100, last=v.reduce((a,x,i)=>x?i:a,-1);
+    return `<section class="panel chart" data-chart="${k}"><h3>${title}</h3><p class="small">${sub}</p>${some?`<p class="cval" aria-live="polite">${label(R[last])}: <b>${v[last]}${u}</b></p>
+    <div class="cbars">${v.map((x,i)=>`<button type="button" class="cbar${i===last?' on':''}" data-i="${i}" aria-label="${label(R[i])}: ${x===null?'keine Angabe':x+u}"><i style="height:${x?Math.max(2,x/max*100):0}%"></i></button>`).join('')}</div>
+    <div class="cax" aria-hidden="true">${R.map((b,i)=>`<span>${i%(unit==='month'?2:3)===(unit==='month'?1:2)?b.name:''}</span>`).join('')}</div>`:'<p class="small">Noch keine Werte in diesem Zeitraum.</p>'}</section>`;
+  };
+  const flow={}; Object.entries(data.prefs.flow||{}).forEach(([x,f])=>{const id=x.split(':')[0]; if(PC(id)&&f) flow[id]=Math.max(flow[id]||0,f);});
+  const tempo=Object.entries(flow).sort((a,b)=>b[1]-a[1]);
+  app.innerHTML=`${topbar('piano','Dein Verlauf')}
+  <div class="kpis three"><div class="kpi"><b>${now.min}</b><span>Minuten ${unit==='month'?'diesen Monat':'diese Woche'}</span></div><div class="kpi"><b>${now.days}</b><span>${now.days===1?'Übungstag':'Übungstage'}</span></div><div class="kpi"><b>${PIECES.filter(p=>pieceBest(p.id)>=75).length}</b><span>Stücke geschafft</span></div></div>
+  <div class="tabs"><button class="btn small${unit==='week'?' sun':''}" data-go="pstats" aria-pressed="${unit==='week'}">12 Wochen</button><button class="btn small${unit==='month'?' sun':''}" data-go="pstats:month" aria-pressed="${unit==='month'}">12 Monate</button></div>
+  ${has?'':'<p class="lead small">Der Verlauf beginnt mit deinem nächsten Üben.</p>'}
+  <div class="charts">${CHARTS.map(chart).join('')}</div>
+  ${tempo.length?`<section class="panel"><h3>Stücke im Tempo</h3><p class="small">Dein schnellster Durchgang im Vergleich zum Zieltempo</p>${tempo.map(([id,f])=>`<div class="trow"><span>${PC(id).title}</span><span class="tbar"><i style="width:${f}%"></i></span><b>${f} %</b></div>`).join('')}</section>`:''}
+  ${has?`<details class="panel ctable"><summary>Werte als Tabelle</summary><table><thead><tr><th>${word}</th><th>Minuten</th><th>Tage</th><th>Ergebnis</th><th>Tempo</th><th>Gleichm.</th></tr></thead><tbody>${[...R].reverse().filter(b=>b.days).map(b=>`<tr><td>${b.name}</td><td>${b.min}</td><td>${b.days}</td>${['p','f','e'].map(k=>`<td>${b[k]===null?'–':b[k]+' %'}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`:''}
+  <p class="small center">Gezählt wird die Zeit, in der du spielst. Alles bleibt auf diesem Gerät und gehört zur Sicherung im Eltern-Bereich.</p>`;
+  app.querySelectorAll('.chart').forEach(c=>{const [,,,u]=CHARTS.find(x=>x[0]===c.dataset.chart), k=c.dataset.chart;
+    c.querySelectorAll('.cbar').forEach(b=>{const show=()=>{const r=R[b.dataset.i], x=r[k]; c.querySelectorAll('.cbar').forEach(q=>q.classList.toggle('on',q===b)); c.querySelector('.cval').innerHTML=`${label(r)}: <b>${x===null?'keine Angabe':x+u}</b>`;}; b.onclick=b.onmouseenter=b.onfocus=show;});});
+}
 
 /* ---------- Stufe wählen ---------- */
 function levelMenu(id){
@@ -52,7 +85,7 @@ const triadRun=leveled('triad',lv=>{
     if(n<12) return rotateAct(head,next,()=>round(r,next,q));
     let pressed=[], done=false, tries=0;
     app.innerHTML=`${head}<div class="pstage"><p class="ptask chordsym">${chordSym(pc,type)}${inv?`/${chordSym(mod12(target[0]),'M')}`:''}</p><p class="hint">${name}</p>${handLine('r')}
-      <div class="ctrl"><button class="btn small" id="again">🔊 Anhören</button><button class="btn small" id="tip">💡 Zeigen</button></div><p class="fb" aria-live="polite">${inv?`Unten liegt ${order[0]}.`:'Der Grundton liegt unten.'}</p></div>
+      <div class="ctrl"><button class="btn small" id="again">Anhören</button><button class="btn small" id="tip">Zeigen</button></div><p class="fb" aria-live="polite">${inv?`Unten liegt ${order[0]}.`:'Der Grundton liegt unten.'}</p></div>
       ${keyboardHTML(60,whitesFrom(60,n),false)}`;
     const fb=app.querySelector('.fb');
     const miss=a=>{if(tries===0) logPiano('triad',name,false,a); tries++;};
@@ -127,7 +160,7 @@ function jamMenu(){
   const chips=(name,list,cur)=>`<h3>${name}</h3><div class="chips" role="group" aria-label="${name}">${list.map(([v,t])=>`<button class="btn small${v===cur?' sun':''}" data-set="${name}" data-v="${v}" aria-pressed="${v===cur}">${t}</button>`).join('')}</div>`;
   const ch=jamChords(j,k);
   app.innerHTML=`${topbar('piano','🎸 Begleiten mit Band')}
-  <div class="panel jam">${chips('Akkordfolge',JAMS.map(x=>[x.id,`${x.icon} ${x.name}`]),j.id)}${chips('Tonart',keys.map(x=>[x,keyName(j,x)]),k)}${chips('Begleitung',Object.entries(JAM_PATTERNS).map(([v,x])=>[v,x.name]),p)}
+  <div class="panel jam">${chips('Akkordfolge',JAMS.map(x=>[x.id,x.name]),j.id)}${chips('Tonart',keys.map(x=>[x,keyName(j,x)]),k)}${chips('Begleitung',Object.entries(JAM_PATTERNS).map(([v,x])=>[v,x.name]),p)}
   <div class="chordrow${ch.length>4?' many':''}">${ch.map((c,i)=>`<span title="${chordDe(mod12(k+j.ch[i][0]),j.ch[i][1])}">${c}</span>`).join('')}</div>
   <p class="small">${JAM_PATTERNS[p].sub}. ${[...new Set(j.ch.map(([o,q])=>`${chordSym(mod12(k+o),q)} = ${chordDe(mod12(k+o),q)}`))].join(', ')}.</p></div>
   <div class="list"><button class="btn tile" data-go="pjamplay:${id}:wait"><span class="icon" style="background:var(--grape)">🎼</span><span class="tx"><span class="name">Griffe lernen</span><span class="meta">Nach Noten, die Musik wartet auf dich</span></span></button>
@@ -172,4 +205,4 @@ function jamSolo(x,p,route){
   };
 }
 
-Object.assign(ROUTES,{ptriad:triadRun,psight:sightRun,pinter:interRun,pmood:moodRun,pecho2:echo2Run,pjam:()=>jamMenu(),pjamplay:(id,mode)=>jamPlay(id,mode)});
+Object.assign(ROUTES,{pstats:u=>pianoStats(u),ptriad:triadRun,psight:sightRun,pinter:interRun,pmood:moodRun,pecho2:echo2Run,pjam:()=>jamMenu(),pjamplay:(id,mode)=>jamPlay(id,mode)});

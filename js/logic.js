@@ -12,8 +12,9 @@ function addDays(s,n){const [y,m,d]=s.split('-').map(Number); return fmt(new Dat
    stickers (freigeschaltete Sticker-Emojis), earned (alle je verdienten Sterne; stars ist das, was noch übrig ist),
    speak (Sprechversuche n und davon erkannt ok, für die Übersicht der Eltern),
    log (letzte Antworten für die Fehler-Auswertung der Eltern, siehe addLog), prefs (Einstellungen),
-   days (Übungstage für den Wochenweg), resume (pro Fach die zuletzt geöffnete Seite für «Weiter:») */
-const fresh=()=>({stars:0,known:{},srs:{},streak:{n:0,last:''},bonus:'',tests:{},stickers:[],earned:0,speak:{n:0,ok:0},log:[],prefs:{},days:[],resume:{}});
+   days (Übungstage für den Wochenweg), resume (pro Fach die zuletzt geöffnete Seite für «Weiter:»),
+   hist (Verlauf am Klavier pro Tag, siehe addHist) */
+const fresh=()=>({stars:0,known:{},srs:{},streak:{n:0,last:''},bonus:'',tests:{},stickers:[],earned:0,speak:{n:0,ok:0},log:[],prefs:{},days:[],resume:{},hist:{}});
 /* Gespeicherte Daten (auch ältere Formate und Sicherungen) in die aktuelle Form bringen */
 function normalize(d,day=today()){
   if(!d||typeof d!=='object'||typeof d.stars!=='number'||typeof (d.known||{})!=='object') return null;
@@ -21,7 +22,8 @@ function normalize(d,day=today()){
     stickers:Array.isArray(d.stickers)?d.stickers:[],earned:typeof d.earned==='number'?d.earned:d.stars||0,
     speak:d.speak&&typeof d.speak.n==='number'?d.speak:{n:0,ok:0},log:Array.isArray(d.log)?d.log:[],
     prefs:d.prefs&&typeof d.prefs==='object'?d.prefs:{},
-    days:Array.isArray(d.days)?d.days:streakDays(d.streak),resume:d.resume&&typeof d.resume==='object'?d.resume:{}};
+    days:Array.isArray(d.days)?d.days:streakDays(d.streak),resume:d.resume&&typeof d.resume==='object'?d.resume:{},
+    hist:d.hist&&typeof d.hist==='object'&&!Array.isArray(d.hist)?d.hist:{}};
   // Übernahme aus v1 ohne Wiederholung: Gelerntes kommt heute zum ersten Mal wieder
   for(const tid in x.known) for(const en of x.known[tid]){const k=tid+'|'+en; if(!x.srs[k]) x.srs[k]={l:1,d:day};}
   return x;
@@ -59,6 +61,26 @@ const WEEKDAYS=['Mo','Di','Mi','Do','Fr','Sa','So'];
 function weekPath(days,day){
   const [y,m,dd]=day.split('-').map(Number), wd=(new Date(y,m-1,dd).getDay()+6)%7, mon=addDays(day,-wd);
   return WEEKDAYS.map((name,i)=>{const d=addDays(mon,i); return {d,name,done:days.includes(d),today:d===day,future:d>day};});
+}
+
+/* Verlauf pro Tag: {s: Sekunden am Klavier, p: [Summe, Anzahl] der Ergebnisse in %, f: ebenso Tempo in % vom Ziel, e: Gleichmässigkeit in %} */
+const HIST_MAX=800;
+function addHist(hist,day,x){
+  if(!hist[day]){hist[day]={s:0}; const k=Object.keys(hist).sort(); while(k.length>HIST_MAX) delete hist[k.shift()];}
+  const h=hist[day]; h.s+=x.s||0;
+  for(const k of ['p','f','e']) if(typeof x[k]==='number'){h[k]=h[k]||[0,0]; h[k][0]+=x[k]; h[k][1]++;}
+  return hist;
+}
+/* Verlauf zusammenfassen: die letzten n Wochen oder Monate, älteste zuerst: [{from, name, min, days, p, f, e}] (p, f, e: Mittel oder null) */
+const MONTHS=['Jan','Feb','März','April','Mai','Juni','Juli','Aug','Sept','Okt','Nov','Dez'];
+function histRange(hist,day,unit,n=12){
+  const start=d=>{if(unit==='month') return d.slice(0,8)+'01'; return weekPath([],d)[0].d;}, out=[];
+  let s=start(day); for(let i=0;i<n;i++){out.unshift({from:s}); s=start(addDays(s,-1));}
+  return out.map((b,i)=>{
+    const end=out[i+1]?out[i+1].from:'9999', x=Object.entries(hist).filter(([d])=>d>=b.from&&d<end).map(e=>e[1]);
+    const mean=k=>{let a=0,c=0; x.forEach(h=>{if(h[k]){a+=h[k][0]; c+=h[k][1];}}); return c?Math.round(a/c):null;}, [,m,d]=b.from.split('-').map(Number);
+    return {from:b.from,name:unit==='month'?MONTHS[m-1]:`${d}.${m}.`,min:Math.round(x.reduce((a,h)=>a+(h.s||0),0)/60),days:x.length,p:mean('p'),f:mean('f'),e:mean('e')};
+  });
 }
 
 /* Vergleich von Gesprochenem mit dem Ziel. SOUNDS: gleich klingende Wörter und amerikanische Varianten */

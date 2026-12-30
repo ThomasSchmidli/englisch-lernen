@@ -188,7 +188,7 @@ function pianoLesson(id){
       app.innerHTML=`${head()}<div class="end"><div class="trophy">${pct>=90?'🤩':pct>=75?'🎉':pct>=50?'👏':'💪'}</div>
         <h2>${pct>=90?'Das groovt!':pct>=75?'Stark gespielt!':pct>=50?'Gut dabei!':'Der Anfang ist gemacht!'}</h2>
         <p>${pct} % der Töne im Takt.${pct<50?' Probier es ruhig nochmal, etwas langsamer.':''}</p>${takeHTML()}
-        <div class="col"><button class="btn sun" id="n">Weiter</button><button class="btn" id="a">${pct<50?'🐢 Nochmal, langsamer':'🔁 Nochmal'}</button>
+        <div class="col"><button class="btn sun" id="n">Weiter</button><button class="btn" id="a">${plain(pct<50?'🐢 Nochmal, langsamer':'🔁 Nochmal')}</button>
         ${pct>=75&&speed<1.1?'<button class="btn" id="f">🐇 Nochmal, schneller</button>':''}</div></div>`;
       liveChip(); if(pct>=50) praise(app.querySelector('.trophy'));
       document.getElementById('n').onclick=()=>next(score);

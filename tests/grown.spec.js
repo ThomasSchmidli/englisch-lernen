@@ -93,3 +93,32 @@ test('Technik: Gleichmässigkeit nach der Tonleiter',async({page})=>{
   await page.clock.runFor(1200);
   await expect(page.locator('.end')).toContainText('Gleichmässigkeit: 100 %'); await expect(page.locator('.end')).toContainText('Dein Tempo: 100 %');
 });
+
+test('Takte als Schleife: Auswahl, schneller nach fehlerfreiem Durchgang, langsamer nach Fehlern',async({page})=>{
+  await page.evaluate(()=>go('ppiece:kanon')); await page.locator('[data-go="ploop:kanon"]').click();
+  await page.locator('.chips .btn',{hasText:'Beide Hände'}).click(); await expect(page.locator('.chips .sun')).toHaveText(['Beide Hände','2 Takte']);
+  await page.locator('.bars-pick .btn',{hasText:'Takte 3–4'}).click(); await expect(page.locator('#goal')).toHaveText('50 %');
+  await page.evaluate(()=>{window.uhr=0; window.pnow=()=>uhr; const p=PC('kanon'), x=pieceParts(p); window.st=joinHands(x.r,x.l).filter(s=>[3,4].includes(barOf(p,s.t)));
+    window.lap=(pct,bad)=>{const a=uhr+5; st.forEach((s,i)=>{uhr=a+(s.t-st[0].t)*60/p.tempo/pct*100; if(bad&&!i) hit(st[0].ms[0]+1); chord(s.ms);});};});
+  const lap=async(...a)=>{await page.evaluate(a=>lap(...a),a); await page.clock.runFor(700);};
+  await lap(60); await expect(page.locator('#goal')).toHaveText('60 %'); await expect(page.locator('.fb')).toContainText('fehlerfrei');
+  await lap(40); await expect(page.locator('#goal')).toHaveText('60 %'); await expect(page.locator('.fb')).toContainText('langsamer');
+  await lap(80,true); await expect(page.locator('#goal')).toHaveText('60 %'); await lap(80,true); await expect(page.locator('#goal')).toHaveText('50 %');
+  await page.locator('.top .btn').first().click(); await expect(page.locator('.bars-pick .btn',{hasText:'Takte 3–4'})).toContainText('50 %');
+  // nach einem Stück mit Fehlern: Hinweis auf die Stelle
+  await page.evaluate(()=>{go('pscore:kanon:r'); const p=PC('kanon'), x=joinHands(pieceParts(p).r,null); x.forEach(s=>{uhr+=1; if(barOf(p,s.t)===5) hit(s.ms[0]+1); hit(...s.ms);});});
+  await page.clock.runFor(1300); await page.locator('.end .btn',{hasText:'Takte 4–5'}).click(); await expect(page.locator('.top h2')).toContainText('Takte 4–5');
+});
+
+test('Verlauf: Übungszeit und Ergebnisse, nur für Erwachsene, ruhige Gestaltung ohne Emoji im Titel',async({page})=>{
+  await expect(page.locator('.top h2')).toHaveText('Klavier');
+  await page.evaluate(()=>go('pstats')); await expect(page.locator('.lead')).toContainText('nächsten Üben');
+  await page.evaluate(()=>{const real=Date.now; let ms=real(); Date.now=()=>ms; go('pscore:ddur:r'); let t=0; window.pnow=()=>t; pieceParts(PC('ddur')).r.forEach(e=>{ms+=20000; t=e.t+1; hit(...e.ms);}); Date.now=real;});
+  await page.clock.runFor(1200); await page.evaluate(()=>go('piano')); await page.locator('[data-go="pstats"]').click();
+  await expect(page.locator('.chart')).toHaveCount(4); await expect(page.locator('[data-chart="p"] .cval')).toContainText('100 %'); await expect(page.locator('[data-chart="e"] .cval')).toContainText('100 %');
+  expect(+await page.locator('.kpi b').first().textContent()).toBeGreaterThan(3);
+  await page.locator('[data-chart="min"] .cbar').first().click(); await expect(page.locator('[data-chart="min"] .cval')).toContainText('0 min');
+  await page.locator('[data-go="pstats:month"]').click(); await expect(page.locator('.tabs .sun')).toHaveText('12 Monate');
+  await page.reload(); expect(await page.evaluate(()=>[Object.keys(data.hist).length,Object.keys(loadData(GROWNKEY).hist).length])).toEqual([0,1]);
+  await page.evaluate(()=>{liveOpts.who='kid'; go('piano');}); await expect(page.locator('.top h2')).toHaveText('🎹 Klavier'); await expect(page.locator('body')).not.toHaveClass(/grown/);
+});

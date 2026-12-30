@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
 for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/data-lessons.js','js/logic.js','js/mathgen.js','js/pianologic.js','js/pitch.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({JAMS,JAM_KEYS,JAM_PATTERNS,TRAINING,CHORD_Q,chordSym,chordDe,chordTones,chordKeys,chordFs,nearChord,jamPiece,jamScale,sightPiece,earMelody,evenPct,dailyPlan,fiveFinger,handOf,LESSONS,harmonize,bandEvents,hitNote,cutBars,PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({barOf,barRanges,loopNext,addHist,histRange,JAMS,JAM_KEYS,JAM_PATTERNS,TRAINING,CHORD_Q,chordSym,chordDe,chordTones,chordKeys,chordFs,nearChord,jamPiece,jamScale,sightPiece,earMelody,evenPct,dailyPlan,fiveFinger,handOf,LESSONS,harmonize,bandEvents,hitNote,cutBars,PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -87,7 +87,7 @@ test('Spielstand aus Version 1 wird übernommen',()=>{
 test('ungültige Sicherungen werden abgelehnt',()=>{
   for(const bad of [null,'x',{},{stars:'5'},{foo:1}]) assert.strictEqual(L.normalize(bad),null);
 });
-test('neuer Spielstand hat alle Felder',()=>assert.deepStrictEqual(Object.keys(L.fresh()).sort(),['bonus','days','earned','known','log','prefs','resume','speak','srs','stars','stickers','streak','tests']));
+test('neuer Spielstand hat alle Felder',()=>assert.deepStrictEqual(Object.keys(L.fresh()).sort(),['bonus','days','earned','hist','known','log','prefs','resume','speak','srs','stars','stickers','streak','tests']));
 
 /* Lieder in Teile */
 test('splitSong: ganze Takte, höchstens 8 Töne, kein Rest unter 3 Tönen',()=>{
@@ -414,6 +414,32 @@ test('Zuhören: Akkord wird geprüft, falscher Akkord nicht angenommen',()=>{
   const all=(ms,want)=>[...new Set(hear(ms.map(m=>({m,t:.4,d:1})),1.4,want).flatMap(x=>x.notes))].sort((a,b)=>a-b);
   eq(all([60,64,67],[60,64,67]),[60,64,67]); eq(all([48,60,64,67],[48,60,64,67]),[48,60,64,67]);
   assert.ok(!all([60,63,67],[60,64,67]).includes(64)); assert.ok(!all([60,67],[60,64,67]).includes(64));
+});
+test('Zuhören: gemeinsame Töne zweier Griffe zählen, auch wenn sie noch klingen',()=>{
+  // C-Dur-Griff, dann Bass dazu: einmal mit neu angeschlagenem, einmal mit liegendem Griff, einmal losgelassen
+  const run=(ms2,want2,d=1.05)=>{const y=synth([...[60,64,67].map(m=>({m,t:.4,d})),...ms2.map(m=>({m,t:1.4,d:.9}))],2.6), out=[], l=L.makeListener(RATE,x=>out.push(x));
+    for(let i=0;i+1024<=y.length;i+=1024){l.expect=i/RATE<1.3?[60,64,67]:want2; l.push(y.subarray(i,i+1024));}
+    return [...new Set(out.filter(x=>x.t>1.3).flatMap(x=>x.notes))].sort((a,b)=>a-b);};
+  eq(run([48,60,64,67],[48,60,64,67]),[48,60,64,67]);
+  eq(run([48],[48,60,64,67],2),[48,60,64,67]);
+  assert.ok(!run([48],[48,60,64,67],.7).includes(64),'losgelassene Töne zählen nicht');
+  assert.ok(!run([48],[48,60,65,69]).some(m=>m===65||m===69),'nicht gespielte Töne dürfen nicht zählen');
+});
+test('Takte als Schleife: Taktnummern, Stellen, nächstes Tempo',()=>{
+  eq([0,1,3.9,4,5].map(t=>L.barOf({beats:4,up:1},t)),[1,1,1,1,2]);
+  const p={beats:3}, st=[0,1,2,3,6,9,12].map(t=>({t})); eq(L.barRanges(p,st,2),[[1,2],[3,4],[5,5]]);
+  eq(L.loopNext(50,0,0,60),{goal:60,fails:0,ok:true,reached:50}); eq(L.loopNext(100,0,0,100).goal,100);
+  const slow=L.loopNext(80,1,0,60); eq([slow.goal,slow.ok,slow.slow],[80,false,true]);
+  eq([L.loopNext(70,0,2,90).goal,L.loopNext(70,0,2,90).fails,L.loopNext(70,1,1,90).goal,L.loopNext(30,1,1,90).goal],[70,1,60,30]);
+  eq(L.flowPct([{t:0},{t:2}],[0,2],60,1),100); eq(L.flowPct([{t:0},{t:2}],[0,2],60),null);
+});
+test('Verlauf: Zeit und Ergebnisse pro Woche und Monat',()=>{
+  const h={}; L.addHist(h,'2026-12-28',{s:600,p:80}); L.addHist(h,'2026-12-30',{s:300,p:90,f:70}); L.addHist(h,'2026-12-27',{s:120,e:60});
+  const w=L.histRange(h,'2026-12-30','week'), m=L.histRange(h,'2027-01-02','month');
+  eq(w.length,12); eq(w[11],{from:'2026-12-28',name:'28.12.',min:15,days:2,p:85,f:70,e:null}); eq([w[10].min,w[10].e],[2,60]);
+  eq([m[11].name,m[11].days,m[10].name,m[10].min,m[0].from],['Jan',0,'Dez',17,'2026-02-01']);
+  for(let i=0;i<900;i++) L.addHist(h,L.addDays('2020-01-01',i),{s:1}); eq(Object.keys(h).length,800); assert.ok(h['2026-12-30']);
+  eq(L.normalize({stars:1}).hist,{}); assert.ok(L.normalize({stars:1,hist:h}).hist===h);
 });
 test('Zuhören: Stille und Rauschen ergeben keine Töne; stumm während die App spielt',()=>{
   eq(hear([],3),[]);

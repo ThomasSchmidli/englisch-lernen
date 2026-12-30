@@ -466,11 +466,11 @@ body.wide #app{max-width:1100px;padding-bottom:0;display:flex;flex-direction:col
 body.grown .stars,body.grown .newstk,.grown .fly{display:none}
 
 /* Tastatur nur zum Schauen: niedriger, damit Noten und Knöpfe Platz haben */
-:is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .kb,body[data-page="pconnect"] .kb{height:clamp(84px,22vh,220px)}
+:is(body[data-page="pscore"],body[data-page="ploop"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .kb,body[data-page="pconnect"] .kb{height:clamp(84px,22vh,220px)}
 .score-bar{flex-wrap:nowrap;margin-bottom:.4rem} .score-bar .btn{white-space:nowrap}
 .k88 .b.hit{stroke:#1B2559;stroke-width:1}
 @media (max-width:360px){.score-bar .btn{font-size:.85rem;padding:.3rem .5rem}}
-@media (max-height:480px){:is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .top{margin-bottom:.2rem} :is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .progress{display:none} .staff.score{max-height:37vh} :is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .pstage{gap:0} :is(body[data-page="pscore"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .pstage .fb{margin:0;min-height:0;font-size:1rem;line-height:1.2}}
+@media (max-height:480px){:is(body[data-page="pscore"],body[data-page="ploop"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .top{margin-bottom:.2rem} :is(body[data-page="pscore"],body[data-page="ploop"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .progress{display:none} .staff.score{max-height:37vh} :is(body[data-page="pscore"],body[data-page="ploop"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .pstage{gap:0} :is(body[data-page="pscore"],body[data-page="ploop"],body[data-page="psight"],body[data-page="pjamplay"]:has(.score)) .pstage .fb{margin:0;min-height:0;font-size:1rem;line-height:1.2}}
 body[data-page="pconnect"] .livechip{display:none}
 @media (max-width:360px){.top h2{font-size:1.15rem} .top .stars{font-size:1rem;padding:.1rem .5rem}}
 .top h2{min-width:0;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:10 4 4;-webkit-hyphenate-limit-before:4;-webkit-hyphenate-limit-after:4;overflow-wrap:anywhere}
@@ -548,3 +548,46 @@ body[data-page="plesson"] .kb{height:clamp(96px,26vh,260px)} body[data-page="ple
 .unit *{box-sizing:border-box}   /* in <details> greift die geerbte Einstellung nicht */
 /* Im Takt, Handy quer: Band, Noten und Tasten zusammen ohne Scrollen */
 @media (max-height:480px){.lane{height:128px} .lane~.kb,.lane~.kb[data-many]{height:30vh}}
+
+/* ---------- Takte als Schleife ---------- */
+.bars-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.2rem,1fr));gap:.5rem;margin-bottom:.8rem}
+.bars-pick .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;min-height:48px} .bars-pick .small{margin:0;font-size:.8rem}
+.beat{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;background:var(--hr);margin-right:.4rem;vertical-align:-.05rem;animation:beat 1s linear infinite}
+@keyframes beat{0%{transform:scale(1.3);opacity:1}45%,100%{transform:scale(.7);opacity:.3}}
+
+/* ---------- Verlauf ---------- */
+.charts{display:grid;gap:.8rem;margin:.8rem 0} @media (min-width:700px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chart{min-width:0} .chart h3,.chart p{margin:0} .kpis+.tabs{margin-top:.8rem} .charts~.panel{margin-top:.8rem} .charts~.panel h3{margin-top:0} .charts~.center{margin-top:1rem} .week+p{margin-top:.7rem}
+.cval{margin-top:.4rem!important;font-size:1.05rem}
+.cbars{display:flex;gap:2px;height:110px;border-bottom:1px solid var(--muted);margin-top:.4rem}
+.cbar{flex:1;display:flex;align-items:flex-end;justify-content:center;background:none;border:0;padding:0;min-width:0;cursor:pointer}
+.cbar i{display:block;width:min(100%,24px);background:var(--chart);border-radius:4px 4px 0 0;opacity:.55} .cbar.on i{opacity:1} .cbar.on{background:var(--soft)}
+.cbar:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.cax{display:flex;gap:2px} .cax span{flex:1;min-width:0;font-size:.75rem;color:var(--muted);display:flex;justify-content:center;white-space:nowrap}
+.trow{display:grid;grid-template-columns:minmax(0,11rem) 1fr 3.4rem;align-items:center;gap:.6rem;margin-top:.5rem;line-height:1.2} .trow b{text-align:right}
+.tbar{height:10px;border-radius:4px;background:var(--soft);overflow:hidden} .tbar i{display:block;height:100%;background:var(--chart);border-radius:4px}
+.ctable{margin-top:.8rem;overflow-x:auto} .ctable summary{cursor:pointer;font-weight:700} .ctable table{border-collapse:collapse;width:100%;font-size:.9rem;margin-top:.5rem;font-variant-numeric:tabular-nums} .ctable th,.ctable td{text-align:right;padding:.3rem .25rem;border-bottom:1px solid var(--line)} .ctable th:first-child,.ctable td:first-child{text-align:left}
+:root{--chart:#2F5F9E}
+
+/* ---------- Erwachsene: ruhiger. Schrift des Geräts, wenig Farbe, feine Linien, keine bunten Symbole ---------- */
+body.grown{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body.grown[data-subject="piano"]{--bg:#F3F4F6; --card:#FFFFFF; --soft:#E9ECF1; --ink:#1C2430; --muted:#566070; --line:#C9CFD9; --acc:#2F5F9E; --acc-soft:#DCE7F5; --grape:#2F5F9E; --grape-t:#2F5F9E}
+body.grown .btn{border-width:1px;border-radius:10px;box-shadow:none;font-weight:600;font-size:1.05rem} body.grown .btn.small{border-radius:9px;font-size:.95rem;min-height:40px} body.grown .btn:active{transform:none;box-shadow:none;background:var(--soft)}
+body.grown .btn.sun,body.grown .panel .btn.small.sun{background:var(--acc);border-color:var(--acc);color:#fff}
+body.grown :is(.panel,.unit,.tile){border-width:1px;border-radius:12px;box-shadow:none}
+body.grown .tile .icon{background:var(--soft)!important;border:0;border-radius:9px;color:var(--ink);box-shadow:none} body.grown :is(.tile .icon,.ui,.pi,.lstep b,.pia){filter:grayscale(1)}
+body.grown :is(h2,h3,.sec,.part,.name,.unit summary b){font-weight:650;letter-spacing:-.01em} body.grown :is(.sec,.part){font-size:1.3rem} body.grown .top h2{font-size:1.2rem} body.grown .name{font-size:1.05rem} body.grown .unit summary b{font-size:1.1rem} body.grown .unit .ui{font-size:1.3rem}
+body.grown .planrow{border-radius:9px} body.grown .week span{border-width:1px;border-radius:7px} body.grown .week .on{background:var(--acc);border-color:var(--acc);color:#fff}
+body.grown .planrow.done .pi{color:var(--acc)}
+body.grown .lstep b{border-width:1px} body.grown .lstep.done b{background:var(--acc-soft);color:#1C2430} body.grown .lstep.now b{background:var(--acc);color:#fff;filter:none;box-shadow:none}
+body.grown .livechip{border-width:1px} body.grown .kpi{border:0;border-radius:9px} body.grown .tutor p{border-width:1px;border-radius:12px;font-weight:500}
+body.grown .key.white{border:1px solid #8A93A3;border-radius:0 0 6px 6px;margin-right:-1px;box-shadow:none} body.grown .key.black{background:#1C2430;border-radius:0 0 5px 5px}
+body.grown .key.next{animation:none} body.grown .key.next.white,body.grown .key.hintk.white{background:#A9CBF2} body.grown .key.next.black,body.grown .key.hintk.black{background:#5B93D6}
+body.grown .key.lit.white{background:#A9CBF2} body.grown .kl small{color:#566070}
+body.grown .staff .curbox{fill:#5B93D6;opacity:.22}
+body.grown .tile.today{background:var(--acc-soft);color:#1C2430;border-color:var(--acc)} body.grown .tile.today .icon{background:var(--acc)!important;color:#fff;filter:none} body.grown .tile.today .meta{color:#36465C} body.grown .list~.center.small{margin-top:1rem}
+body.grown .em{display:none} .em{font-style:normal}
+body.grown .trophy{font-size:3rem;animation:none} body.grown .progress{border-width:1px;height:8px} body.grown .progress span{background:var(--acc)} body.grown .chordrow .on{background:var(--acc);color:#fff}
+body.grown .lane{border-width:1px;border-radius:10px 10px 0 0} body.grown .fnote{border-width:1px;border-radius:5px} body.grown .hitline{background:var(--acc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.grown[data-subject="piano"]{--bg:#14181F; --card:#1E242D; --soft:#2A323E; --ink:#E9EDF3; --muted:#A8B2C1; --line:#3B4553; --acc:#3D74BD; --acc-soft:#A9CBF2; --grape:#8DB8EE; --grape-t:#8DB8EE; --chart:#4F86CC}}
+:root[data-theme="dark"] body.grown[data-subject="piano"]{--bg:#14181F; --card:#1E242D; --soft:#2A323E; --ink:#E9EDF3; --muted:#A8B2C1; --line:#3B4553; --acc:#3D74BD; --acc-soft:#A9CBF2; --grape:#8DB8EE; --grape-t:#8DB8EE; --chart:#4F86CC}

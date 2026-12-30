@@ -85,6 +85,15 @@ function keyboardHTML(from,to,labels){
   ${blacks.map(b=>`<div class="key black" data-m="${b.m}" style="left:${b.left}%;width:${W*.64}%"><span class="kl">${labels==='all'?deName(b.m):''}</span></div>`).join('')}</div>`;
 }
 /* Tastatur bedienbar machen: mehrere Finger, Gleiten über Tasten. onDown(m,t), onUp(m) */
+const bravo=()=>isGrown()?'Richtig.':pick(PRAISE);   // Lob: für Erwachsene sachlich
+/* Übungszeit für den Verlauf der Erwachsenen: Zeit zwischen zwei Anschlägen, längere Pausen zählen nur kurz */
+let lastTick=0;
+function playTick(){
+  if(dataKey!==GROWNKEY) return;
+  const n=Date.now(), d=(n-lastTick)/1000; lastTick=n; addHist(data.hist,today(),{s:d>0&&d<30?d:3});
+}
+const saveTime=()=>{if(dataKey===GROWNKEY&&lastTick) save();};
+CLEANUP.push(saveTime); document.addEventListener('visibilitychange',()=>{if(document.hidden) saveTime();}); window.addEventListener('pagehide',saveTime);
 function attachKeyboard(root,o={}){
   const kb=root.querySelector('.kb'), held=new Map();
   const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y); return el&&el.closest('.key')&&kb.contains(el)?el.closest('.key'):null;};
@@ -92,7 +101,7 @@ function attachKeyboard(root,o={}){
     const m=+key.dataset.m; held.set(id,{m,key});
     key.classList.add('down');
     const h=o.silent?null:playNote(m); if(h){PLAYING.add(h); key._h=h;}
-    if(o.onDown) o.onDown(m,pnow(),key);
+    playTick(); if(o.onDown) o.onDown(m,pnow(),key);
   };
   const up=id=>{
     const x=held.get(id); if(!x) return; held.delete(id);
@@ -109,7 +118,7 @@ function attachKeyboard(root,o={}){
   loadPiano();
   /* Töne vom echten Klavier (js/piano-live.js): gleich behandeln wie Tippen, aber ohne Klang aus der App */
   const el=m=>kb.querySelector(`.key[data-m="${m}"]`);
-  LIVE.kb={down:(m,t)=>{if(!pianoRoute.startsWith('pfree')) pianoBusy=true; const k=el(m); if(k) k.classList.add('down'); if(o.onDown) o.onDown(m,t,k,true);},
+  LIVE.kb={down:(m,t)=>{if(!pianoRoute.startsWith('pfree')) pianoBusy=true; const k=el(m); if(k) k.classList.add('down'); playTick(); if(o.onDown) o.onDown(m,t,k,true);},
     up:m=>{const k=el(m); if(k) k.classList.remove('down'); if(o.onUp) o.onUp(m);}};
   liveExpect(null); liveChip();
   return {
@@ -124,7 +133,7 @@ function attachKeyboard(root,o={}){
   };
 }
 /* ---------- Welche Hand, welcher Finger? Rechts blau und rund, links orange und eckig ---------- */
-const HAND_CHIP={r:'<span class="hd r">🫱 Rechte Hand</span>',l:'<span class="hd l">🫲 Linke Hand</span>'};
+const HAND_CHIP={r:'<span class="hd r"><i class="em">🫱 </i>Rechte Hand</span>',l:'<span class="hd l"><i class="em">🫲 </i>Linke Hand</span>'};
 /* hands: 'r', 'l' oder 'b'; f: Fingernummer oder Text dazu */
 const handHTML=(hands,f)=>(hands==='b'?HAND_CHIP.l+HAND_CHIP.r:HAND_CHIP[hands])+(f?`<span class="hf">${typeof f==='number'?`Finger ${f} (${FINGER_NAMES[f]})`:f}</span>`:'');
 const handLine=(hands,f)=>`<p class="hands">${handHTML(hands,f)}</p>`;
@@ -268,7 +277,7 @@ function findStep(act,name,head,onDone){
     if(done) return;
     if(deName(m)===name){done=true; logPiano(act,name,tries===0,null,`piano:find|${name}`); kb.flash(m,'good');
       if(tries===0){addStars(1); starFly(app.querySelector('.ptask'));}
-      fb.textContent=pick(PRAISE)+` Das ist ${name}.`; later(()=>onDone(tries===0),1200);}
+      fb.textContent=bravo()+` Das ist ${name}.`; later(()=>onDone(tries===0),1200);}
     else{if(tries===0) logPiano(act,name,false,deName(m),`piano:find|${name}`); tries++; kb.flash(m,'bad'); fb.textContent=`Das ist ${deName(m)}. Such weiter! ${KEY_TIPS[name]||''}`;
       if(tries>=2){kb.unmark('hintk'); for(let x=60;x<=whitesFrom(60,n);x++) if(deName(x)===name) kb.mark(x,'hintk');}}
   }});
@@ -312,7 +321,7 @@ function pianoLearn(){
       if(done) return;
       if(deName(x)===name){done=true; kb.flash(x,'good'); logPiano('learn',name,tries===0,null,`piano:find|${name}`);
         if(tries===0){got++; addStars(1); starFly(app.querySelector('.ptask'));}
-        fb.textContent=pick(PRAISE)+` Das ist ${name}.`;
+        fb.textContent=bravo()+` Das ist ${name}.`;
         later(()=>{i++; if(i>=LEARN_KEYS.length) return testEnd('piano:learn','Tasten kennenlernen','piano',got,LEARN_KEYS.length,'plearn'); intro();},1300);}
       else{if(tries===0) logPiano('learn',name,false,deName(x),`piano:find|${name}`); tries++; kb.flash(x,'bad');
         fb.textContent=`Das ist ${deName(x)}. ${KEY_TIPS[name]}`; if(tries>=2){kb.mark(m,'hintk'); kb.finger(m,fiveFinger(m)||5);}}
@@ -337,7 +346,7 @@ function nameStep(act,m,head,onDone){
     if(n===deName(m)){done=true; b.classList.add('right'); PLAYING.add(playNote(m,.8));
       logPiano(act,deName(m),tries===0,null,key);
       if(tries===0){addStars(1); starFly(b);}
-      fb.textContent=`${pick(PRAISE)} Das ist ${n}.`; later(()=>onDone(tries===0),1300);}
+      fb.textContent=`${bravo()} Das ist ${n}.`; later(()=>onDone(tries===0),1300);}
     else{if(tries===0) logPiano(act,deName(m),false,n,key); tries++; b.classList.add('wrong'); b.disabled=true;
       fb.textContent=`Nein, nicht ${n}. ${NOTE_TIPS[m]||''}`;}
   });
@@ -364,7 +373,7 @@ function pianoHigh(){
     whenPiano(()=>later(play,200));
     document.getElementById('again').onclick=play;
     const ans=up=>{if(done) return; done=true; const ok=(b>a)===up; logPiano('high',`${deName(a)} → ${deName(b)}`,ok,up?'höher':'tiefer');
-      const fb=app.querySelector('.fb'); fb.textContent=ok?pick(PRAISE):`Der zweite Ton war ${b>a?'höher':'tiefer'}.`;
+      const fb=app.querySelector('.fb'); fb.textContent=ok?bravo():`Der zweite Ton war ${b>a?'höher':'tiefer'}.`;
       if(ok){addStars(1); starFly(document.getElementById(up?'hi':'lo'));} else play();
       later(()=>next(ok),ok?1200:2600);};
     document.getElementById('hi').onclick=()=>ans(true);
@@ -384,7 +393,7 @@ function readStep(act,m,head,onDone){
     if(done) return;
     if(x===m){done=true; logPiano(act,deName(m)+midiOctave(m),tries===0,null,key); kb.flash(x,'good');
       if(tries===0){addStars(1); starFly(app.querySelector('.staff'));}
-      kb.finger(m,five,bass?'l':'r'); fb.textContent=`${pick(PRAISE)} Das ist ${deName(m)}.${five?fingerText(m):''}`; later(()=>onDone(tries===0),1200);}
+      kb.finger(m,five,bass?'l':'r'); fb.textContent=`${bravo()} Das ist ${deName(m)}.${five?fingerText(m):''}`; later(()=>onDone(tries===0),1200);}
     else{if(tries===0) logPiano(act,deName(m)+midiOctave(m),false,deName(x)+midiOctave(x),key); tries++; kb.flash(x,'bad');
       fb.textContent=deName(x)===deName(m)?'Richtiger Name, aber andere Oktave!':`Das ist ${deName(x)}. Die Note heisst ${deName(m)}. Wo ist ${deName(m)}?`;
       if(tries>=2){kb.mark(m,'hintk'); kb.finger(m,five,bass?'l':'r');}}
@@ -428,7 +437,7 @@ function pianoRhythm(){
         const sc=scoreTiming(times(start),taps), ok=sc.pct>=70;
         app.querySelector('.rhy').outerHTML=rhythmSVG(pat,sc.res);
         logPiano('rhythm',pat.join('-'),ok,`${sc.perfect} genau, ${sc.good} knapp, ${sc.miss} verpasst`);
-        fb.textContent=ok?`${pick(PRAISE)} ${sc.pct} %`:`${sc.pct} %. Grün = genau, gelb = knapp, rot = verpasst.`;
+        fb.textContent=ok?`${bravo()} ${sc.pct} %`:`${sc.pct} %. Grün = genau, gelb = knapp, rot = verpasst.`;
         if(ok){addStars(1); starFly(drum);}
         later(()=>next(ok),ok?1600:3000);
       },(4+beats+1)*spb*1000+300);
@@ -458,7 +467,7 @@ function pianoEcho(o){
     const play=()=>{const t=pianoCtx().currentTime+.15; seq.forEach((m,i)=>{PLAYING.add(playNote(m,.5,t+i*.6)); later(()=>{const k=kb.keyEl(m); if(k&&tries>=1){k.classList.add('lit'); later(()=>k.classList.remove('lit'),450);}},(i*.6+.15)*1000);}); pos=0; if(kb) kb.expect([seq[0]]);};
     kb=attachKeyboard(app,{onDown:m=>{
       if(done) return;
-      if(m===seq[pos]){pos++; kb.expect([seq[pos]||0]); if(pos===seq.length){done=true; logPiano(act,seq.map(deName).join(' '),tries===0,null); if(tries===0){addStars(1); starFly(app.querySelector('.ptask'));} fb.textContent=pick(PRAISE); later(()=>next(tries===0),1300);}}
+      if(m===seq[pos]){pos++; kb.expect([seq[pos]||0]); if(pos===seq.length){done=true; logPiano(act,seq.map(deName).join(' '),tries===0,null); if(tries===0){addStars(1); starFly(app.querySelector('.ptask'));} fb.textContent=bravo(); later(()=>next(tries===0),1300);}}
       else{if(tries===0) logPiano(act,seq.map(deName).join(' '),false,deName(m)+' statt '+deName(seq[pos])); tries++; kb.flash(m,'bad'); pos=0;
         fb.textContent=tries>=2?`Es war: ${seq.map(deName).join(' – ')}. Probier es nochmal.`:'Fast! Hör nochmal zu, jetzt leuchten die Tasten mit.'; later(play,900);}
     }});
@@ -479,14 +488,14 @@ function pianoChord(){
     app.innerHTML=`${topbar('piano','🎶 Akkorde')}${dots(8,r)}
     <div class="pstage"><p class="ptask">Spiel <b>${c.name}</b>: ${c.notes.map(x=>deName(noteMidi(x))).join(' – ')}</p>
     <p class="hint">${help?'Drück die leuchtenden Tasten gleichzeitig.':'Jetzt ohne Leuchttasten!'}</p>${handLine('r','Finger 1, 3 und 5')}
-    <div class="ctrl"><button class="btn small" id="again">🔊 Anhören</button></div><p class="fb" aria-live="polite"></p></div>
+    <div class="ctrl"><button class="btn small" id="again">${plain('🔊 Anhören')}</button></div><p class="fb" aria-live="polite"></p></div>
     ${keyboardHTML(60,whitesFrom(60,Math.min(n,15)),false)}`;
     const fb=app.querySelector('.fb');
     const show=()=>target.forEach((x,i)=>{kb.mark(x,'hintk'); kb.finger(x,[1,3,5][i]);});
     const kb=attachKeyboard(app,{onDown:(m,t)=>{
       if(done) return;
       pressed=pressed.filter(p=>t-p.t<.5).concat({m,t});
-      if(chordOK(target,pressed)){done=true; logPiano('chord',c.name,tries===0,null); if(tries===0){addStars(1); starFly(app.querySelector('.ptask'));} fb.textContent=pick(PRAISE)+' Schön!'; later(()=>next(tries===0),1300);}
+      if(chordOK(target,pressed)){done=true; logPiano('chord',c.name,tries===0,null); if(tries===0){addStars(1); starFly(app.querySelector('.ptask'));} fb.textContent=bravo()+' Schön!'; later(()=>next(tries===0),1300);}
       else if(!target.includes(m)){if(tries===0) logPiano('chord',c.name,false,deName(m)); tries++; kb.flash(m,'bad'); fb.textContent=`${deName(m)} gehört nicht dazu.`; if(tries>=2) show();}
     },onUp:m=>{pressed=pressed.filter(p=>p.m!==m);}});
     kb.expect(target);
@@ -555,7 +564,7 @@ function songPlay(id,mode,small){
   const kb=attachKeyboard(app,{onDown:m=>{
     if(pos>=notes.length) return;
     if(m===notes[pos].m){pos++; fb.textContent=''; show();
-      if(pos>=notes.length){fb.textContent=pick(PRAISE)+' Geschafft!'; later(()=>finish(Math.max(0,100-errors*100/notes.length),errors),1200);}}
+      if(pos>=notes.length){fb.textContent=bravo()+' Geschafft!'; later(()=>finish(Math.max(0,100-errors*100/notes.length),errors),1200);}}
     else{errors++; wrongHere++; kb.flash(m,'bad'); fb.textContent=deName(m)===deName(notes[pos].m)?`Richtiger Ton, aber zu ${m>notes[pos].m?'hoch':'tief'}. Such das andere ${deName(m)}.`:mode==='light'?'Die leuchtende Taste!':`Das ist ${deName(m)}.`;
       if(mode==='notes'&&wrongHere>=2){kb.mark(notes[pos].m,'hintk'); kb.finger(notes[pos].m,notes[pos].f);}}
   }});
@@ -597,8 +606,8 @@ function songPieces(s,notes,win,head,finish){
     if(m===part[pos].m){pos++; played++; fb.textContent=''; mark();
       if(pos>=part.length){
         phase='done'; kb.unmark('next');
-        if(whole()){fb.textContent=pick(PRAISE)+' Du kannst das ganze Lied!'; later(()=>finish(Math.max(0,100-errors*100/played),errors),1400);}
-        else{p++; fb.textContent=pick(PRAISE)+(whole()?' Alle Teile geschafft!':' Weiter zum nächsten Teil.'); progress();
+        if(whole()){fb.textContent=bravo()+' Du kannst das ganze Lied!'; later(()=>finish(Math.max(0,100-errors*100/played),errors),1400);}
+        else{p++; fb.textContent=bravo()+(whole()?' Alle Teile geschafft!':' Weiter zum nächsten Teil.'); progress();
           later(()=>{if(whole()){againB.hidden=true; play();} else listen();},1400);}
       }}
     else{errors++; kb.flash(m,'bad'); fb.textContent=`Das ist ${deName(m)}. Die leuchtende Taste ist ${deName(part[pos].m)}.`;}
@@ -612,15 +621,15 @@ const SPEEDS=[.6,.8,1];
 function songBeat(s,notes,win,head,finish,o={}){
   const sp=o.speed||SPEEDS[+(data.prefs.pianoSpeed??0)]||.6, bpm=Math.round(s.tempo*sp), spb=60/bpm, pre=s.beats===3?3:4;
   app.innerHTML=`${head}
-  <div class="pbar">${o.speed?'':`<span class="small">Tempo:</span>${SPEEDS.map((x,i)=>`<button class="btn small${x===sp?' sun':''}" data-sp="${i}">${['🐢 langsam','🚶 mittel','🐇 schnell'][i]}</button>`).join('')}`}
-  <button class="btn small" id="band" aria-pressed="${bandOn()}">🥁 Band ${bandOn()?'an':'aus'}</button>
+  <div class="pbar">${o.speed?'':`<span class="small">Tempo:</span>${SPEEDS.map((x,i)=>`<button class="btn small${x===sp?' sun':''}" data-sp="${i}">${plain(['🐢 langsam','🚶 mittel','🐇 schnell'][i])}</button>`).join('')}`}
+  <button class="btn small" id="band" aria-pressed="${bandOn()}">${plain('🥁 Band')} ${bandOn()?'an':'aus'}</button>
   <button class="btn small sun" id="start">▶ Start</button><span class="hands">${handHTML(notes.some(n=>n.l)?notes.some(n=>!n.l)?'b':'l':'r')}</span></div>
   <div class="lane" id="lane"><div class="hitline"></div><p class="combo" id="combo" aria-live="off"></p><p class="lanehint" id="lh">${o.hint?o.hint+'<br>':''}${liveOn()?'Spiel einen Ton zum Starten.':'Tipp auf ▶ Start.'} Triff jede Note, wenn sie die Linie berührt. Die Zahl ist der Finger.</p></div>
   ${keyboardHTML(win.from,win.to,'all')}`;
   app.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{data.prefs.pianoSpeed=+b.dataset.sp; save(); go(pianoRoute);});
   const lane=document.getElementById('lane'), startB=document.getElementById('start'), bandB=document.getElementById('band'), combo=document.getElementById('combo');
   const exp=notes.map(n=>({m:n.m,t:n.t*spb})), presses=[], done=new Set(); let t0=0, running=false, els=[], row=0;
-  bandB.onclick=()=>{if(running) return; data.prefs.band=!bandOn(); save(); bandB.textContent='🥁 Band '+(bandOn()?'an':'aus'); bandB.setAttribute('aria-pressed',bandOn());};
+  bandB.onclick=()=>{if(running) return; data.prefs.band=!bandOn(); save(); bandB.textContent=plain('🥁 Band '+(bandOn()?'an':'aus')); bandB.setAttribute('aria-pressed',bandOn());};
   const kb=attachKeyboard(app,{onDown:(m,t,key,live)=>{
     if(!running){if(live&&!startB.disabled) begin(); return;}
     const at=t-t0, i=hitNote(exp,done,m,at);
@@ -682,8 +691,8 @@ EXTRA_END.push(key=>{
 });
 
 SUBJECTS.push({id:'piano',icon:'🎹',name:'Klavier',color:'var(--c-pi)',shade:'var(--c-pi-d)',
-  pages:['piano','pfree','plearn','pname','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay','preadb','pconnect','pguide','ppiece','pscore','pinfo','pband','plesson','ptriad','pjam','pjamplay','psight','pinter','pmood','pecho2'],
-  resume:(s,id)=>s==='psong'||s==='psongplay'?'psong:'+id:s==='ppiece'||s==='pscore'||s==='pband'?'ppiece:'+id:s==='pinfo'?'pinfo:'+id:s==='plesson'?'plesson:'+id:s==='pjamplay'?'pjam':['piano','pconnect','pguide'].includes(s)?null:s,
+  pages:['piano','pfree','plearn','pname','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay','preadb','pconnect','pguide','ppiece','pscore','pinfo','pband','ploop','pstats','plesson','ptriad','pjam','pjamplay','psight','pinter','pmood','pecho2'],
+  resume:(s,id)=>s==='psong'||s==='psongplay'?'psong:'+id:['ppiece','pscore','pband','ploop'].includes(s)?'ppiece:'+id:s==='pinfo'?'pinfo:'+id:s==='plesson'?'plesson:'+id:s==='pjamplay'?'pjam':['piano','pconnect','pguide','pstats'].includes(s)?null:s,
   resumeName:r=>{const [s,id]=r.split(':');
     if(s==='psong'){const x=SG(id); return x&&x.title;}
     if(s==='ppiece'){const x=PC(id); return x&&x.title;}

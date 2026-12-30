@@ -99,6 +99,28 @@ function verifyNotes(diff,rate,want){
   return {found,other};
 }
 
+/* Gemeinsame Töne zweier Griffe: wird ein klingender Ton nochmals (leise) angeschlagen oder liegen gelassen, kommt im Spektrum
+   nichts dazu. Er zählt, wenn er schon als angeschlagen gehört wurde (last), vorher als eigener Ton klang und jetzt nicht verklingt wie ein losgelassener.
+   a, a2 = Spektrum nach dem Anschlag und etwas später, b = davor. */
+function heldNotes(a,a2,b,rate,want,found){
+  const bin=a.length*2/rate, pk=(x,f,c=.01)=>{let v=0; for(let i=Math.max(1,Math.floor(f*(1-c)*bin));i<=Math.ceil(f*(1+c)*bin)&&i<x.length;i++) if(x[i]>v) v=x[i]; return v;};
+  const top=x=>Math.max(...want.map(m=>pk(x,HARM_F(m,1)))), ta=top(a2), tb=top(b);
+  return want.filter(m=>{
+    if(found.includes(m)) return false;
+    let now=0, was=0, n=0;
+    for(let h=1;h<=4;h++){
+      const f=HARM_F(m,h);
+      // nur Obertöne, die kein anderer Ton des Griffs mitbringt
+      if(want.some(w=>w!==m&&[1,2,3,4,5,6,7,8].some(k=>Math.abs(HARM_F(w,k)/f-1)<.02))) continue;
+      const p=pk(a2,f), q=pk(b,f), side=x=>Math.max(pk(x,f*.9439,.006),pk(x,f*1.0595,.006));
+      if(q<tb*HELD.min||p<ta*HELD.min||p<side(a2)||q<side(b)) continue;
+      now+=p; was+=q; n++;
+    }
+    return n>0&&now>was*HELD.keep;
+  });
+}
+const HELD={min:.04,keep:.6};   // Mindeststärke neben dem lautesten Ton; so viel muss vom alten Klang noch da sein
+
 /* Klingt es wie ein Klavierton? Ein Klavier trifft genau den Halbton, die Tonhöhe steht still und der Ton klingt aus.
    Eine Stimme gleitet, liegt zwischen den Halbtönen und schwillt an; das Klopfen der Tasten hat gar keine Tonhöhe.
    a, a2 = Spektrum gleich nach dem Anschlag und kurz darauf, d = Zuwachs. Liefert Kennzahlen (Cent, Verhältnisse). */
@@ -221,8 +243,12 @@ function makeListener(rate,onNotes){
       if(!notes.length&&!long){slow.push(s0); return 0;}
     }else{
       const p=s0+SKIP, a=spectrum(slice(p,WL),NF), a2=spectrum(slice(p+HOP*4,WL),NF), b=spectrum(slice(s0-WL-HOP,WL),NF);
+      // Kurz vorher losgelassen und gleich wieder angeschlagen: dafür zählt, was unmittelbar vor dem Anschlag noch klang
+      const c=spectrum(slice(s0-W-HOP,W),NF); for(let i=0;i<b.length;i++) if(c[i]<b[i]) b[i]=c[i];
       const R=rate*Math.pow(2,-L.tune/1200), lowBin=L.low*NF/rate, d=a.map((v,i)=>i<lowBin?0:Math.max(0,v-b[i]*1.05)), v=verifyNotes(d,R,want);
       notes=(v.other===null?v.found:[...v.found,v.other]).filter(m=>{const q=pianoLike(m,a,a2,d,R,want); return q&&accept(q,want.includes(m),true);});
+      // Mindestens ein Ton ist neu angeschlagen: dann zählen auch die, die aus dem Griff davor schon klingen und nicht losgelassen wurden
+      if(notes.some(m=>want.includes(m))) notes.push(...heldNotes(a,a2,b,R,want,notes).filter(m=>s0-last.get(m)<rate*6));
     }
     notes=notes.filter(m=>{const t=last.get(m); if(t!==undefined&&s0-t<rate*.12) return false; last.set(m,s0); return true;});
     if(notes.length) onNotes({notes,t:s0/rate});

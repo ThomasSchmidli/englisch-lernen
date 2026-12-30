@@ -11,7 +11,7 @@ Lern-App für Kinder der 1. bis 3. Klasse, auf iPad und Handy:
   Gehör, Akkorde und Lieder (auch Weihnachtslieder) mit Leuchttasten, Noten oder im Takt mit fallenden Noten.
   Alles geht auch auf dem echten E-Piano (Yamaha P-145BT): die App hört über das Mikrofon zu. Dazu Stücke mit beiden
   Händen, ein Kurs für Erwachsene mit eigenem Fortschritt (tägliches Training, Blattspiel, Akkorde, Begleiten mit Band,
-  Improvisieren, Gehör, Technik) und ein Spickzettel zu den Funktionen des Klaviers.
+  Improvisieren, Gehör, Technik, Takte als Schleife, Verlauf über Wochen und Monate) und ein Spickzettel zu den Funktionen des Klaviers.
 
 «Heute üben» wiederholt aus allen Fächern, was fällig ist. Sterne gibt es überall, dafür Sticker im Album.
 Der Eltern-Bereich zeigt pro Fach, wo Fehler passieren (beim Einmaleins als farbige Tafel).

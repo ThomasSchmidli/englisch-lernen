@@ -38,7 +38,7 @@
     `speak` (`{n, ok}`: Sprechversuche und davon erkannt),
     `log` (letzte 500 Antworten `{d, t, e, k, ok, a}` für die Fehler-Auswertung: Übungsart k, gewählte/gehörte Antwort a;
     t mit `math:`/`piano:`/`song:` gehört zu Mathe bzw. Klavier, siehe `subjectOf`), `prefs` (Einstellungen wie Klavier-Aufnahme und Tempo),
-    `days` (Übungstage, letzte 14, für den Wochenweg `weekPath`; alte Stände aus der Serie), `resume` (pro Fach zuletzt geöffnete Seite).
+    `days` (Übungstage, letzte 14, für den Wochenweg `weekPath`; alte Stände aus der Serie), `resume` (pro Fach zuletzt geöffnete Seite), `hist` (Verlauf am Klavier).
 - Zeitverzögertes in einer Seite immer über `later()` (js/app.js), nie `setTimeout`: `go()` räumt es weg, sonst zeichnet sich die alte Übung
   über die neue Seite. Auf den Klavierklang warten: `whenPiano()`. In Tests `testRunning` setzen, dann fragt «Zurück» nach («Aufhören?»).
 - Wiederholung steigt höchstens eine Stufe pro Tag (`srs[…].u` = Tag des letzten Aufstiegs, `review`).
@@ -87,7 +87,8 @@
 - Tonerkennung (`js/pitch.js`): ein Anschlag zählt nur, wenn er wie ein Klavier klingt (`pianoLike`: genau auf dem Halbton, stehende Tonhöhe,
   Zuwachs auf den Obertönen). Grenzen in `acceptOne` (einzelner Ton) und `accept` (Akkord): nachsichtig für den erwarteten Ton, streng für falsche.
   Die Tonhöhe bestimmt `fitTone`: alter und neuer Ton werden gemeinsam angepasst. Nie aus dem abgezogenen Spektrum messen, das verschiebt gebundene
-  Nachbartöne um bis zu 50 Cent. Unklares hört `single` mit doppelt langem Fenster nochmals an. Die Stimmung des Klaviers lernt `learn` (höchstens ±28 Cent). Änderungen immer mit Sprache, Tastenklopfen
+  Nachbartöne um bis zu 50 Cent. Unklares hört `single` mit doppelt langem Fenster nochmals an. Die Stimmung des Klaviers lernt `learn` (höchstens ±28 Cent).
+  Akkorde: Töne, die aus dem Griff davor noch klingen und nochmals angeschlagen werden, ergänzt `heldNotes` (nur wenn schon als angeschlagen gehört). Änderungen immer mit Sprache, Tastenklopfen
   und Band im Hintergrund messen, nicht nur mit sauberen Tönen (Tests «Reden und Tastenklopfen»).
   Ein USB-Klavier nimmt die App von selbst statt des eingebauten Mikrofons (`usbDevice`), ausser in `liveOpts.dev` steht eine eigene Wahl.
 - Begleitband (`js/band.js`, Muster `harmonize`/`bandEvents` in js/pianologic.js): einzige Ausnahme von `playNote`/`click`, die App hört dabei weiter zu.
@@ -102,6 +103,10 @@
   Ergebnis `tests['piano:<id>:<Stufe>']`. «Dein Training heute»: `TRAINING` (Reihenfolge = Schwierigkeit), Auswahl `dailyPlan`, abgehakt über `tests[…].date`.
   Vom Blatt (`sightPiece`) und Begleiten (`JAMS`, `jamPiece`, `tests['piano:jam:<Tonart>-<Folge>-<Begleitung>']`) erzeugen Noten, gespielt über `scoreRun`/`songBeat`.
   Akkordsymbole international (B♭, Bm), Namen deutsch (B-Dur, h-Moll): `chordSym`/`chordDe`/`chordTones`. Improvisieren (`:solo`) ohne Bewertung.
+  Titel und Knöpfe über `plain()` (für Erwachsene ohne Emoji), Lob über `bravo()`; ruhige Farben und Systemschrift unter `body.grown` am Ende von css/style.css.
+- Takte als Schleife (`ploop:<id>:<Hand>-<Takt>-<Anzahl>`, `pieceLoop`): `scoreRun` mit `keep`/`round`, nächstes Tempo `loopNext`, bestes Tempo in `prefs.loop`.
+  Nach einem Stück mit Fehlern zeigt der Schluss die schwierigste Stelle (`lastRun.hard`).
+- Verlauf (`pstats`): `data.hist` pro Tag, nur beim Spielstand der Erwachsenen: Zeit über `playTick` (jeder Anschlag), Ergebnisse über `EXTRA_END`, Auswertung `histRange`.
   Stücke mit `tech:true` zeigen am Schluss die Gleichmässigkeit (`evenPct`).
 - Stücke: `PIECES` (`r`/`l` mit Akkorden «C4+E4» und Fingersatz «/135», `up` Auftakt, `kid:true` auch für Kinder), beide Hände müssen gleich lang
   sein (prüft `scripts/test.js`). Ergebnis `tests['piece:<id>:<r|l|b>']`, Tempo in `prefs.flow`. Kurs in `COURSE`.
