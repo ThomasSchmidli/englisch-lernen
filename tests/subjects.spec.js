@@ -404,3 +404,18 @@ test('Handy-Breite: Mathe und Klavier ohne seitliches Scrollen',async({page})=>{
     expect(w,r).toBeLessThanOrEqual(360);
   }
 });
+
+test('Klavier: Hand und Finger stehen auf den Tasten, in den Noten und bei den fallenden Noten',async({page})=>{
+  await start(page);
+  await page.evaluate(()=>go('psong:entchen')); await expect(page.locator('.fguide .handpic')).toHaveCount(1);
+  await page.evaluate(()=>go('psongplay:entchen:light'));
+  await expect(page.locator('.key[data-m="60"] .kf.r')).toHaveText('1'); await expect(page.locator('#hl')).toContainText('Finger 1 (Daumen)');
+  await page.evaluate(()=>LIVE.kb.down(60,pnow()));
+  await expect(page.locator('.kf')).toHaveCount(1); await expect(page.locator('.key[data-m="62"] .kf')).toHaveText('2');
+  await page.evaluate(()=>go('psongplay:ode:notes')); await expect(page.locator('.staff .fing.now')).toHaveText('3'); await expect(page.locator('.kf')).toHaveCount(0);
+  await page.evaluate(()=>go('pscore:ode2:b'));
+  await expect(page.locator('.key[data-m="48"] .kf.l')).toHaveText('5'); await expect(page.locator('.key[data-m="64"] .kf.r')).toHaveText('3');
+  await expect(page.locator('.hands')).toContainText('Linke Hand');
+  await page.evaluate(()=>go('pchord')); await expect(page.locator('.kf')).toHaveText(['1','3','5']);
+  await page.evaluate(()=>go('preadb')); await expect(page.locator('.hands')).toHaveText(/Linke Hand/); await expect(page.locator('.kf')).toHaveCount(0);
+});

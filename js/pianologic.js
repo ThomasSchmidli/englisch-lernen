@@ -19,8 +19,8 @@ const midiFreq=m=>440*Math.pow(2,(m-69)/12);
 function parseSong(str){
   let t=0; const out=[];
   for(const tok of str.trim().split(/\s+/)){
-    const [n,d]=tok.split(':'); const dur=d?+d:1;
-    if(n!=='R') out.push({m:noteMidi(n),d:dur,t});
+    const [head,d]=tok.split(':'), [n,f]=head.split('/'), dur=d?+d:1, prev=out[out.length-1];
+    if(n!=='R'){const m=noteMidi(n); out.push({m,d:dur,t,f:f?+f:prev&&prev.m===m?prev.f:0});}
     t+=dur;
   }
   return out;
@@ -110,11 +110,18 @@ function parsePart(str){
   let t=0; const out=[];
   for(const tok of str.trim().split(/\s+/)){
     const [head,d]=tok.split(':'), [ns,fs]=head.split('/'), dur=d?+d:1;
-    if(ns!=='R') out.push({ms:ns.split('+').map(noteMidi),fs:fs?[...fs].map(Number):[],d:dur,t});
+    if(ns!=='R'){
+      const ms=ns.split('+').map(noteMidi), prev=out[out.length-1], same=!!prev&&prev.ms.join()===ms.join()&&(!fs||fs===prev.fs.join(''));
+      out.push({ms,fs:fs?[...fs].map(Number):same?prev.fs:[],same,d:dur,t});   // same: wie davor, die Noten zeigen den Finger nur einmal
+    }
     t+=dur;
   }
   return out;
 }
+/* Hand und Finger, wenn nichts anderes dasteht: Fünffingerlage rechts ab dem mittleren C, links ab dem C darunter */
+const fiveFinger=m=>({60:1,62:2,64:3,65:4,67:5,48:5,50:4,52:3,53:2,55:1})[m]||0;
+const handOf=m=>m<57?'l':'r';
+const FINGER_NAMES=['','Daumen','Zeigefinger','Mittelfinger','Ringfinger','kleiner Finger'];
 /* Beide Hände zu Schritten verbinden: alles, was gleichzeitig beginnt, ist ein Schritt {t, r, l, ms} (ms ohne Doppelte) */
 function joinHands(r,l){
   const at=new Map(), k=t=>Math.round(t*1000);

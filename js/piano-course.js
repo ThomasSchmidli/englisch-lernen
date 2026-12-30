@@ -28,7 +28,7 @@ function courseItem(x){
 function grownHome(){
   const units=COURSE.map(u=>({...u,list:u.items.map(courseItem)}));
   app.innerHTML=`${topbar('home','🎹 Klavier')}
-  ${whoHTML()}${liveBannerHTML()}${lessonsHTML()}
+  ${whoHTML()}${liveBannerHTML()}${lessonsHTML()}${fingerHelp()}
   <h2 class="part">Vertiefen und frei üben</h2>
   ${units.map(u=>`<h3 class="sec">${u.name} <span class="sub">${u.sub}</span></h3>
   <div class="list two">${u.list.map(x=>`<button class="btn tile" data-go="${x.go}"><span class="icon" style="background:${x.done?'var(--grass)':'var(--soft)'}">${x.done?'✓':x.icon}</span>
@@ -69,7 +69,7 @@ function pieceMenu(id){
   ${Object.entries(HANDS).map(([h,x])=>`<button class="btn tile" data-go="pscore:${id}:${h}"><span class="icon" style="background:var(--grape)">${x.icon}</span>
     <span class="tx"><span class="name">${x.name} ${medalBadge(`piece:${id}:${h}`)}</span><span class="meta">${bestOf(`piece:${id}:${h}`)?`Bestes Ergebnis: ${bestOf(`piece:${id}:${h}`)} %`:'Noten lesen, die Musik wartet auf dich'}${flowOf(id,h)?` · Tempo ${flowOf(id,h)} %`:''}</span></span></button>`).join('')}
   ${p.style?['r','b'].map(h=>`<button class="btn tile" data-go="pband:${id}:${h}"><span class="icon" style="background:var(--berry)">🥁</span>
-    <span class="tx"><span class="name">Mit Band, ${HANDS[h].name.toLowerCase()} ${medalBadge(`piece:${id}:m${h}`)}</span><span class="meta">Im Takt spielen, die Noten fallen auf die Tasten</span></span></button>`).join(''):''}</div>`;
+    <span class="tx"><span class="name">Mit Band, ${HANDS[h].name.toLowerCase()} ${medalBadge(`piece:${id}:m${h}`)}</span><span class="meta">Im Takt spielen, die Noten fallen auf die Tasten</span></span></button>`).join(''):''}</div>${fingerGuide()}`;
   liveChip();
   const b=document.getElementById('listen'), nm=b.querySelector('.name'); let on=0;
   const reset=()=>{clearTimeout(on); on=0; nm.textContent='Anhören';};
@@ -119,7 +119,7 @@ function scoreSVG(steps,cur,p,hand,got){
         s+=`<line x1="${sx}" y1="${y1}" x2="${sx}" y2="${y2}" class="stem ${cls}"/>`;
         for(let f=0;f<(d<.5?2:d<1?1:0);f++){const yy=y2+(up?f*7:-f*7); s+=`<path d="M${sx} ${yy} q 9 ${up?8:-8} 6 ${up?17:-17}" class="flag ${cls}"/>`;}
       }
-      if(e.fs.length) s+=`<text x="${x}" y="${bass?Math.max(yB+16,y(lo)+(y(lo)>yB-20?34:0)):Math.min(yT-48,y(hi)-(hi<4?36:12))}" class="fing">${e.fs.join(' ')}</text>`;
+      if(e.fs.length&&(!e.same||i===cur||!i)) s+=`<text x="${x}" y="${bass?Math.max(yB+16,y(lo)+(y(lo)>yB-20?34:0)):Math.min(yT-48,y(hi)-(hi<4?36:12))}" class="fing ${h}${i===cur?' now':''}">${e.fs.join(' ')}</text>`;
     }
   });
   return s+'</svg>';
@@ -133,7 +133,7 @@ function pieceScore(id,hand){
   const {from,to}=keysFor(all);
   const head=topbar('ppiece:'+id,`${HANDS[hand].icon} ${p.title}`);
   let pos=0, errors=0, got=new Set(), missed=0, miss=0, skipped=0, times=[];
-  app.innerHTML=`${head}<div class="pbar score-bar"><button class="btn small" id="hear">🔊 Vorspielen</button><button class="btn small" id="names">💡 Hilfe an</button><button class="btn small" id="skip" aria-label="Schritt überspringen">Weiter ›</button></div>
+  app.innerHTML=`${head}<div class="pbar score-bar"><button class="btn small" id="hear">🔊 Vorspielen</button><button class="btn small" id="names">💡 Hilfe an</button><button class="btn small" id="skip" aria-label="Schritt überspringen">Weiter ›</button><span class="hands">${handHTML(hand)}</span></div>
     <div class="pstage"><div id="sw"></div>
     <div class="progress"><span id="pg"></span></div><p class="fb" aria-live="polite">${liveOn()?'Spiel den markierten Schritt.':'Am besten mit verbundenem E-Piano. Tippen geht auch.'}</p></div>
     ${keyboardHTML(from,to,true)}`;
@@ -144,9 +144,10 @@ function pieceScore(id,hand){
     while(pos>=page+SHOW-1&&page+SHOW<steps.length) page=Math.min(pos,Math.max(0,steps.length-SHOW));
     $('sw').innerHTML=scoreSVG(steps.slice(page,page+SHOW),pos-page,p,hand,got);
     $('pg').style.width=Math.round(pos/steps.length*100)+'%';
-    kb.unmark('next'); kb.unmark('hintk'); if(pos>=steps.length) return;
+    kb.unmark('next'); kb.unmark('hintk'); kb.noFingers(); if(pos>=steps.length) return;
     const left=steps[pos].ms.filter(m=>!got.has(m));
     if(help) left.forEach(m=>kb.mark(m,'next')); else if(miss>=2) left.forEach(m=>kb.mark(m,'hintk'));
+    if(help||miss>=2) stepFingers(kb,steps[pos]);
     kb.expect(steps[pos].ms);
   };
   const advance=t=>{
@@ -187,6 +188,8 @@ function pieceScore(id,hand){
   $('skip').onclick=()=>{if(pos>=steps.length) return; skipped++; advance(pnow());};
   names(); draw();
 }
+/* Fingernummern eines Schritts auf die Tasten setzen */
+const stepFingers=(kb,s)=>['r','l'].forEach(h=>s[h]&&s[h].fs.forEach((f,j)=>kb.finger(s[h].ms[j],f,h)));
 /* Tastatur: so viele Tasten wie nötig, ab einem C oder F */
 function keysFor(ms,min=10){
   let from=Math.min(...ms); while(![0,5].includes(from%12)) from--;
@@ -194,7 +197,7 @@ function keysFor(ms,min=10){
   return {from,to};
 }
 /* Stimmen zu einzelnen Tönen für «Im Takt» (l = linke Hand) */
-const flatNotes=(r,l)=>[...(r||[]).flatMap(e=>e.ms.map(m=>({m,d:e.d,t:e.t}))),...(l||[]).flatMap(e=>e.ms.map(m=>({m,d:e.d,t:e.t,l:true})))].sort((a,b)=>a.t-b.t);
+const flatNotes=(r,l)=>[...(r||[]).flatMap(e=>e.ms.map((m,i)=>({m,d:e.d,t:e.t,f:e.fs[i]}))),...(l||[]).flatMap(e=>e.ms.map((m,i)=>({m,d:e.d,t:e.t,f:e.fs[i],l:true})))].sort((a,b)=>a.t-b.t);
 function pieceBand(id,hand){
   const p=PC(id), parts=pieceParts(p), notes=flatNotes(parts.r,hand==='b'?parts.l:null);
   pianoPage(`pband:${id}:${hand}`); lastFlow=null;

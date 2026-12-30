@@ -32,14 +32,11 @@ function tutorSay(text,then,force){
 CLEANUP.push(()=>{if(document.body.dataset.page==='plesson') stopVoice();});
 
 /* ---------- Notenmaterial eines Schritts ---------- */
-const SONG_FING={60:1,62:2,64:3,65:4,67:5,69:5};
 function lessonMaterial(st){
   const p=st.piece?PC(st.piece):st.song?SG(st.song):null, hand=st.hand||(st.r&&st.l?'b':st.l?'l':'r');
   const base=p?{...p,r:p.r||(p.song?SG(p.song).notes:p.notes),l:p.l||''}:{r:st.r||'',l:st.l||'',beats:st.beats||4,tempo:80};
   let r=base.r?parsePart(base.r):[], l=base.l?parsePart(base.l):[], up=base.up||0;
   if(st.bars){r=cutBars(r,base,...st.bars); l=cutBars(l,base,...st.bars); up=st.bars[0]?0:up;}
-  // Lieder stehen ohne Fingersatz da: in der Lage C bis G (mit A für den kleinen Finger) ist er klar
-  if(p&&r.every(e=>!e.fs.length&&e.ms.length===1&&SONG_FING[e.ms[0]])) r=r.map(e=>({...e,fs:[SONG_FING[e.ms[0]]]}));
   const m={r:hand==='l'?[]:r,l:hand==='r'?[]:l,beats:base.beats,up,tempo:st.tempo||base.tempo,key:base.key,style:st.band||base.style,hand,src:{r:base.r,l:base.l,beats:base.beats,up}};
   // feste Akkorde mitschneiden
   if(base.ch&&st.bars) m.ch=base.ch.split(' ').slice(...st.bars).join(' ');
@@ -78,8 +75,6 @@ function pianoLesson(id){
   }
   function praise(el){if(kid){addStars(1); starFly(el||app.querySelector('.tutor'));}}
   const bindTalk=text=>{const b=document.getElementById('talk'); if(b) b.onclick=()=>{data.prefs.tutorVoice=true; tutorSay(text,null,true);};};
-  const finger=(kb,m,f)=>{const k=kb.keyEl(m); if(k&&f){const s=document.createElement('i'); s.className='kf'; s.textContent=f; k.appendChild(s);}};
-  const noFingers=()=>app.querySelectorAll('.kf').forEach(x=>x.remove());
   function step(){
     seq++; const st=steps[i];
     if(st.find||st.read) return ask(st);
@@ -90,9 +85,11 @@ function pianoLesson(id){
   /* Erklären: weiter geht es, wenn die gezeigten Tasten gespielt sind */
   function explain(st){
     const ks=[...Object.keys(st.keys||{}).map(Number),...st.do], {from,to}=keysFor(ks.length?ks:[60],12), got=new Set(); let done=false;
+    // ohne eigene Angabe (Noten kennenlernen): Finger aus der Fünffingerlage
+    const keys=Object.entries(st.keys||(st.any?{}:Object.fromEntries(st.do.map(m=>[m,fiveFinger(m)])))), hs=new Set(keys.map(([m])=>handOf(+m)));
     const lo=st.any?48:from, hi=st.any?72:to;
     app.innerHTML=`${head()}<div class="pstage">${bubble(st.say)}${st.note?staffSVG([{m:st.note,d:4,cls:'cur'}],{width:160,x0:96,bass:st.bass}):''}
-      <div class="lbar"><p class="fb" aria-live="polite"></p>${skipBtn}</div></div>${keyboardHTML(lo,hi,!st.any)}`;
+      ${hs.size?handLine(hs.size>1?'b':[...hs][0]):''}<div class="lbar"><p class="fb" aria-live="polite"></p>${skipBtn}</div></div>${keyboardHTML(lo,hi,!st.any)}`;
     const fb=app.querySelector('.fb');
     const kb=attachKeyboard(app,{onDown:m=>{
       if(done) return; const ok=st.any?st.do.some(x=>deName(x)===deName(m)):st.do.includes(m);
@@ -101,7 +98,7 @@ function pianoLesson(id){
       if(st.any||st.do.every(x=>got.has(x))){done=true; kb.unmark('next'); fb.textContent=kid?pick(PRAISE):'Genau.'; on(()=>next(),900);}
       else fb.textContent='Noch: '+st.do.filter(x=>!got.has(x)).map(deName).join(', ');
     }});
-    Object.entries(st.keys||{}).forEach(([m,f])=>finger(kb,+m,f));
+    keys.forEach(([m,f])=>kb.finger(+m,f,handOf(+m)));
     if(!st.any){st.do.forEach(m=>kb.mark(m,'next')); kb.expect(st.do);}
     document.getElementById('next').onclick=()=>next();
     bindTalk(st.say); if(tutorTalks()) on(()=>tutorSay(st.say),250);
@@ -112,9 +109,9 @@ function pianoLesson(id){
     const list=st.find||st.read, read=!!st.read; let k=0, ok=0, tries=0, wait=false;
     const {from,to}=read?keysFor(list,8):{from:60,to:72};
     app.innerHTML=`${head()}<div class="pstage">${bubble(st.say||(read?(kid?TUTOR.read:'Lies die Note und spiel sie.'):(kid?TUTOR.find:'Finde die Taste ohne Hilfe.')))}
-      <div id="q"></div><div class="lbar"><p class="fb" aria-live="polite"></p>${skipBtn}</div></div>${keyboardHTML(from,to,false)}`;
+      <div id="q"></div>${read?handLine(st.bass?'l':'r'):''}<div class="lbar"><p class="fb" aria-live="polite"></p>${skipBtn}</div></div>${keyboardHTML(from,to,false)}`;
     const fb=app.querySelector('.fb'), q=document.getElementById('q');
-    const show=()=>{tries=0; wait=false; fb.textContent=''; kb.unmark('hintk');
+    const show=()=>{tries=0; wait=false; fb.textContent=''; kb.unmark('hintk'); kb.noFingers();
       q.innerHTML=read?staffSVG([{m:list[k],d:4}],{width:160,x0:96,bass:st.bass}):`<p class="ptask">Wo ist <b>${list[k]}</b>?</p>`;
       if(read) kb.expect([list[k]]);};
     const kb=attachKeyboard(app,{onDown:m=>{
@@ -123,6 +120,7 @@ function pianoLesson(id){
       if(good){wait=true; if(!tries) ok++; kb.flash(m,'good'); fb.textContent=`${kid?pick(PRAISE):'Richtig.'} Das ist ${name}.`; k++;
         on(()=>k<list.length?show():(praise(q),next(Math.round(ok/list.length*100))),1000);}
       else{tries++; kb.flash(m,'bad'); fb.textContent=read&&deName(m)===name?'Richtiger Name, aber andere Oktave!':`Das ist ${deName(m)}. ${read?NOTE_TIPS[want]||`Gesucht ist ${name}.`:KEY_TIPS[name]||''}`;
+        if(read&&tries>=2) kb.finger(want,fiveFinger(want),handOf(want));
         if(tries>=2) for(let x=from;x<=to;x++) if(read?x===want:deName(x)===name) kb.mark(x,'hintk');}
     }});
     document.getElementById('next').onclick=()=>next(Math.round(ok/list.length*100));
@@ -135,18 +133,17 @@ function pianoLesson(id){
     const M=lessonMaterial(st), SHOW=9, {from,to}=keysFor(M.all), blind=st.demo===false&&st.play!==true;
     let round=0, pos=0, errors=0, got=new Set(), missed=0, miss=0, page=0, phase='wait', best=0, lastAt=0;
     if(st.play===false) return withBand(st,M);
-    app.innerHTML=`${head()}<div class="pstage">${bubble(st.say)}<div id="sw"></div>
+    app.innerHTML=`${head()}<div class="pstage">${bubble(st.say)}<div id="sw"></div>${handLine(M.hand)}
       <div class="lbar"><p class="fb" aria-live="polite"></p><button class="btn small" id="again">👂 Vorspielen</button>${skipBtn}</div></div>${keyboardHTML(from,to,true)}`;
     const fb=app.querySelector('.fb'), sw=document.getElementById('sw');
     const draw=()=>{
       while(pos>=page+SHOW-1&&page+SHOW<M.steps.length) page=Math.min(pos,Math.max(0,M.steps.length-SHOW));
       if(pos<page) page=0;
       sw.innerHTML=scoreSVG(M.steps.slice(page,page+SHOW),pos-page,M.src,M.hand,got);
-      kb.unmark('next'); kb.unmark('hintk'); noFingers();
-      if(phase!=='play'||pos>=M.steps.length) return;
-      const s=M.steps[pos];
+      kb.unmark('next'); kb.unmark('hintk'); kb.noFingers();
+      if(pos>=M.steps.length||phase!=='play'&&phase!=='demo') return;
+      const s=M.steps[pos]; if(!blind||miss>=2) stepFingers(kb,s); if(phase==='demo') return;
       s.ms.filter(m=>!got.has(m)).forEach(m=>{if(!blind) kb.mark(m,'next'); else if(miss>=2) kb.mark(m,'hintk');});
-      if(!blind) ['r','l'].forEach(h=>s[h]&&s[h].fs.forEach((f,j)=>finger(kb,s[h].ms[j],f)));
       kb.expect(s.ms);
     };
     function demo(){

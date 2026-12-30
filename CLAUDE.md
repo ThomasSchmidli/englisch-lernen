@@ -70,6 +70,10 @@
   Zeit immer über `pnow()`/`ctxAt()` (die Bedienungs-Tests ersetzen `pnow`, weil die Audio-Uhr in Playwright stillsteht).
   Klavierseiten nutzen die volle Breite (`pianoPage`), die Tastatur steht unten; passt ein Lied nicht, kommt der Hinweis «Gerät drehen» (`rotateStep`).
   Ändert sich die Fenstergrösse, bleibt der Fortschritt (`onPianoResize`): neu gezeichnet wird nur vor dem ersten Antippen.
+- Hand und Finger: jeder Ton in `SONGS` und `PIECES` hat einen Fingersatz («C4/1:2», 1 = Daumen; bei gleichem Ton danach weglassen, er gilt weiter).
+  `scripts/test.js` prüft, dass er da und spielbar ist (`playable`). Anzeige: `kb.finger(Ton, Finger, 'r'|'l')` auf der Taste, `handLine`/`handHTML` als Text,
+  `fingerGuide` als Bild; rechts blau und rund (`--hr`), links orange und eckig (`--hl`). Ohne eigene Angabe gilt `fiveFinger`/`handOf` (js/pianologic.js).
+  Beim Notenlesen erscheint der Finger erst nach der Antwort oder nach zwei Fehlern, sonst verrät er die Taste. «Tasten finden» bleibt ohne.
 - Echtes Klavier (`js/piano-live.js`): Safari kann kein Web-MIDI, und Bluetooth überträgt beim P-145BT nur Ton zum Klavier. Darum hört die App
   über das Mikrofon zu (oder über den USB-Ton des Klaviers); MIDI, wo es der Browser kann. Jede Tastatur (`attachKeyboard`) bekommt die Töne über
   `LIVE.kb` und verhält sich wie beim Tippen, nur ohne Klang aus der App. Neue Übungen sollen `kb.expect([Töne])` setzen: Akkorde werden nur

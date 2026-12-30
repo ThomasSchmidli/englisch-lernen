@@ -35,7 +35,7 @@ kid:[
     {r:'C4/1 E4/3 G4/5:2 C4/1 E4/3 G4/5:2 G4/5 F4/4 E4/3 D4/2 C4/1:4',say:'Alles zusammen mit der Band!',band:'pop',tempo:92}]},
   {id:'k4',icon:'🦆',title:'Alle meine Entchen',goal:'Dein erstes grosses Lied',steps:[
     {song:'entchen',bars:[0,2],say:'Das kennst du sicher! Der Anfang geht die Treppe hinauf.'},
-    {say:'Jetzt brauchen wir das A. Es wohnt rechts neben dem G. Der kleine Finger macht einen Schritt nach rechts.',keys:{67:4,69:5},do:[69]},
+    {say:'Jetzt brauchen wir das A. Es wohnt rechts neben dem G. Der kleine Finger macht einen Schritt nach rechts.',keys:{69:5},do:[69]},
     {song:'entchen',bars:[2,4],say:'Köpfchen in das Wasser! Viermal A, dann G.'},
     {song:'entchen',bars:[6,10],say:'Und so hört das Lied auf.'},
     {song:'entchen',bars:[0,10],say:'Bereit? Die Band wartet auf dich!',band:'pop',tempo:92,demo:false,play:false}]},
@@ -153,7 +153,7 @@ grown:[
   {id:'e10',icon:'10',title:'Blues',goal:'Shuffle links, Ruf rechts',steps:[
     {say:'Der Blues lebt vom B. Es ist die letzte der drei schwarzen Tasten.',keys:{70:4,72:5},do:[70]},
     {r:'C5/5:0.5 Bb4/4:0.5 G4/3 F4/2:0.5 Eb4/1:0.5 C4/1',say:'Der Ruf: fünf Töne der Blues-Tonleiter.'},
-    {l:'C3+G3/51 C3+A3/51 C3+G3/51 C3+A3/51',say:'Links wechselt nur ein Finger, das C bleibt.'},
+    {l:'C3+G3/52 C3+A3/51 C3+G3/52 C3+A3/51',say:'Links wechselt nur ein Finger, das C bleibt.'},
     {piece:'blues',bars:[0,4],hand:'l',say:'Vier Takte lang gleichmässig durchhalten.',demo:false},
     {piece:'blues',bars:[0,4],hand:'r',say:'Und jetzt rufst du, die Band antwortet.',band:'swing',tempo:100}]},
   {id:'e11',icon:'11',title:'When the Saints',goal:'Ein Jazz-Klassiker mit beiden Händen',steps:[

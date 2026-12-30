@@ -117,9 +117,30 @@ function attachKeyboard(root,o={}){
     mark:(m,cls)=>{const k=kb.querySelector(`.key[data-m="${m}"]`); if(k) k.classList.add(cls); return k;},
     unmark:cls=>kb.querySelectorAll('.'+cls).forEach(k=>k.classList.remove(cls)),
     flash:(m,cls)=>{const k=kb.querySelector(`.key[data-m="${m}"]`); if(k){k.classList.remove(cls); void k.offsetWidth; k.classList.add(cls); later(()=>k.classList.remove(cls),700);}},
-    keyEl:m=>kb.querySelector(`.key[data-m="${m}"]`)
+    keyEl:m=>kb.querySelector(`.key[data-m="${m}"]`),
+    /* Fingernummer auf die Taste setzen, h: Hand r oder l (Farbe und Form) */
+    finger:(m,f,h='r')=>{const k=kb.querySelector(`.key[data-m="${m}"]`); if(k&&f&&!k.querySelector('.kf')) k.insertAdjacentHTML('beforeend',`<i class="kf ${h}">${f}</i>`);},
+    noFingers:()=>kb.querySelectorAll('.kf').forEach(x=>x.remove())
   };
 }
+/* ---------- Welche Hand, welcher Finger? Rechts blau und rund, links orange und eckig ---------- */
+const HAND_CHIP={r:'<span class="hd r">🫱 Rechte Hand</span>',l:'<span class="hd l">🫲 Linke Hand</span>'};
+/* hands: 'r', 'l' oder 'b'; f: Fingernummer oder Text dazu */
+const handHTML=(hands,f)=>(hands==='b'?HAND_CHIP.l+HAND_CHIP.r:HAND_CHIP[hands])+(f?`<span class="hf">${typeof f==='number'?`Finger ${f} (${FINGER_NAMES[f]})`:f}</span>`:'');
+const handLine=(hands,f)=>`<p class="hands">${handHTML(hands,f)}</p>`;
+const fingerText=m=>fiveFinger(m)?` ${handOf(m)==='l'?'Linke':'Rechte'} Hand, Finger ${fiveFinger(m)}.`:'';
+/* Bild mit den Fingernummern, Hände von oben gesehen */
+function handSVG(h){
+  // [x, oberes Ende, Neigung] vom Daumen zum kleinen Finger, für die rechte Hand
+  const F=[[20,62,-38],[42,22,-8],[62,12,0],[82,20,7],[101,38,16]], X=x=>h==='l'?124-x:x;
+  return `<svg class="handpic ${h}" viewBox="0 0 124 136" role="img" aria-label="${h==='l'?'Linke':'Rechte'} Hand: 1 Daumen, 2 Zeigefinger, 3 Mittelfinger, 4 Ringfinger, 5 kleiner Finger">
+  <rect x="${h==='l'?20:34}" y="68" width="70" height="62" rx="24"/>${F.map(([x,y,a],i)=>`<g transform="rotate(${h==='l'?-a:a} ${X(x)} ${y+10})"><rect x="${X(x)-10}" y="${y}" width="20" height="${i?64:50}" rx="10"/></g>`).join('')}
+  ${F.map(([x,y],i)=>`<text x="${X(x)}" y="${y+16}">${i+1}</text>`).join('')}</svg>`;
+}
+const fingerGuide=(hands='b')=>`<div class="panel fguide"><div class="hpics">${(hands==='b'?['l','r']:[hands]).map(h=>`<div>${handSVG(h)}<p>${HAND_CHIP[h]}</p></div>`).join('')}</div>
+  <p class="small">Die Zahl auf der Taste sagt dir, welcher Finger spielt: <b>1</b> Daumen, <b>2</b> Zeigefinger, <b>3</b> Mittelfinger, <b>4</b> Ringfinger, <b>5</b> kleiner Finger.</p></div>`;
+const fingerHelp=()=>`<details class="fhelp"><summary>🖐️ Welcher Finger ist welche Zahl?</summary>${fingerGuide()}</details>`;
+
 /* Hinweis, wenn das Gerät für diese Übung quer gehalten werden muss */
 function rotateStep(head,label,onBtn,redraw){
   app.innerHTML=`${head}<div class="rotate"><div class="big">📱↻</div><p>Dreh das Gerät quer, dann haben alle Tasten Platz.</p><button class="btn small" id="rskip">${label}</button></div>`;
@@ -160,6 +181,7 @@ function staffSVG(notes,o={}){
       svg+=`<line x1="${sx}" y1="${cy}" x2="${sx}" y2="${ey}" class="stem ${cls}"/>`;
       if(base<1) svg+=`<path d="M${sx} ${ey} q 9 ${up?8:-8} 6 ${up?18:-18}" class="flag ${cls}"/>`;}
     if([1.5,3,.75].includes(d)) svg+=`<circle cx="${x+11}" cy="${cy-(step%2?0:3)}" r="1.8" class="dot ${cls}"/>`;
+    if(o.fingers&&n.f) svg+=`<text x="${x}" y="${Math.max(112,cy+18)}" class="fing ${n.cls==='cur'?'now':''}">${n.f}</text>`;
   });
   return svg+'</svg>';
 }
@@ -187,7 +209,7 @@ function pianoHome(){
     <span class="tx"><span class="name">${s.title} ${medalFor(b)?medalFor(b).icon:''}</span><span class="meta">${b?`Bestes Ergebnis: ${b} %`:'Mit Leuchttasten, Noten oder im Takt'}</span></span></button>`;};
   if(isGrown()) return grownHome();
   app.innerHTML=`${topbar('home','🎹 Klavier')}
-  ${whoHTML()}${liveBannerHTML()}${lessonsHTML()}
+  ${whoHTML()}${liveBannerHTML()}${lessonsHTML()}${fingerHelp()}
   <h3 class="sec">🎄 Weihnachtslieder <span class="sub">${data.stickers.includes(XMAS_STICKER[0])?'alle gespielt ✓':'Spiel alle für einen Spezial-Sticker'}</span></h3>
   <div class="list two">${SONGS.filter(s=>s.xmas).map(songTile).join('')}</div>
   ${PIANO_LEVELS.map(l=>`<h3 class="sec">${l.icon} ${l.name} <span class="sub">${l.sub}</span></h3>
@@ -270,7 +292,7 @@ function pianoLearn(){
   const label=(kb,upto)=>LEARN_KEYS.slice(0,upto).forEach(m=>{const k=kb.keyEl(m); if(k) k.querySelector('.kl').textContent=deName(m);});
   function intro(){
     const m=LEARN_KEYS[i], name=deName(m); let done=false;
-    app.innerHTML=`${head(i)}<div class="pstage"><p class="ptask">Das ist <b>${name}</b></p><p class="lead small">${KEY_TIPS[name]}</p>
+    app.innerHTML=`${head(i)}<div class="pstage"><p class="ptask">Das ist <b>${name}</b></p><p class="lead small">${KEY_TIPS[name]}</p>${handLine('r',m>67?'Finger 5: Die Hand rutscht nach rechts':fiveFinger(m))}
     <p class="fb" aria-live="polite">Tipp auf die leuchtende Taste.</p></div>${kbd()}`;
     const fb=app.querySelector('.fb');
     const kb=attachKeyboard(app,{onDown:x=>{
@@ -278,7 +300,7 @@ function pianoLearn(){
       if(x===m){done=true; kb.unmark('hintk'); kb.flash(x,'good'); label(kb,i+1); fb.textContent=`Genau, so klingt ${name}!`; later(check,1300);}
       else fb.textContent=`Das ist ${deName(x)}. Die Taste ${name} leuchtet.`;
     }});
-    label(kb,i); kb.mark(m,'hintk');
+    label(kb,i); kb.mark(m,'hintk'); kb.finger(m,fiveFinger(m)||5);
   }
   function check(){
     const learned=LEARN_KEYS.slice(0,i+1), m=i<2?LEARN_KEYS[i]:pick(learned.slice(0,-1).concat(LEARN_KEYS[i],LEARN_KEYS[i])), name=deName(m);
@@ -293,7 +315,7 @@ function pianoLearn(){
         fb.textContent=pick(PRAISE)+` Das ist ${name}.`;
         later(()=>{i++; if(i>=LEARN_KEYS.length) return testEnd('piano:learn','Tasten kennenlernen','piano',got,LEARN_KEYS.length,'plearn'); intro();},1300);}
       else{if(tries===0) logPiano('learn',name,false,deName(x),`piano:find|${name}`); tries++; kb.flash(x,'bad');
-        fb.textContent=`Das ist ${deName(x)}. ${KEY_TIPS[name]}`; if(tries>=2) kb.mark(m,'hintk');}
+        fb.textContent=`Das ist ${deName(x)}. ${KEY_TIPS[name]}`; if(tries>=2){kb.mark(m,'hintk'); kb.finger(m,fiveFinger(m)||5);}}
     }});
   }
   intro();
@@ -352,20 +374,20 @@ function pianoHigh(){
 
 /* Noten lesen: Note sehen, genau diese Taste drücken */
 function readStep(act,m,head,onDone){
-  const n=whiteFit(), bass=act==='readb', need=act==='read'?5:bass?8:13, low=bass?48:60;
+  const n=whiteFit(), bass=act==='readb', need=act==='read'?5:bass?8:13, low=bass?48:60, five=bass===(m<57)?fiveFinger(m):0;
   if(n<need) return rotateAct(head,onDone,()=>readStep(act,m,head,onDone));
   let tries=0, done=false;
-  app.innerHTML=`${head}<div class="pstage">${staffSVG([{m,d:4}],{width:160,x0:96,bass})}<p class="ptask">Welche Taste ist das?</p><p class="fb" aria-live="polite"></p></div>
+  app.innerHTML=`${head}<div class="pstage">${staffSVG([{m,d:4}],{width:160,x0:96,bass})}<p class="ptask">Welche Taste ist das?</p>${handLine(bass?'l':'r')}<p class="fb" aria-live="polite"></p></div>
   ${keyboardHTML(low,whitesFrom(low,Math.max(need,Math.min(n,15))),false)}`;
   const fb=app.querySelector('.fb'), key=`piano:read|${m}`;
   const kb=attachKeyboard(app,{onDown:x=>{
     if(done) return;
     if(x===m){done=true; logPiano(act,deName(m)+midiOctave(m),tries===0,null,key); kb.flash(x,'good');
       if(tries===0){addStars(1); starFly(app.querySelector('.staff'));}
-      fb.textContent=`${pick(PRAISE)} Das ist ${deName(m)}.`; later(()=>onDone(tries===0),1200);}
+      kb.finger(m,five,bass?'l':'r'); fb.textContent=`${pick(PRAISE)} Das ist ${deName(m)}.${five?fingerText(m):''}`; later(()=>onDone(tries===0),1200);}
     else{if(tries===0) logPiano(act,deName(m)+midiOctave(m),false,deName(x)+midiOctave(x),key); tries++; kb.flash(x,'bad');
       fb.textContent=deName(x)===deName(m)?'Richtiger Name, aber andere Oktave!':`Das ist ${deName(x)}. Die Note heisst ${deName(m)}. Wo ist ${deName(m)}?`;
-      if(tries>=2) kb.mark(m,'hintk');}
+      if(tries>=2){kb.mark(m,'hintk'); kb.finger(m,five,bass?'l':'r');}}
   }});
   kb.expect([m]);
 }
@@ -426,7 +448,7 @@ function pianoEcho(){
     const len=2+Math.min(2,Math.floor(r/3)), seq=Array.from({length:len},()=>pick(pool));
     let pos=0, tries=0, done=false;
     app.innerHTML=`${topbar('piano','🦜 Nachspielen')}${dots(8,r)}
-    <div class="pstage"><p class="ptask">Hör gut zu und spiel die ${len} Töne nach.</p>
+    <div class="pstage"><p class="ptask">Hör gut zu und spiel die ${len} Töne nach.</p>${handLine('r')}
     <div class="ctrl"><button class="btn round sun" id="again" aria-label="Nochmal hören">🔊</button></div><p class="fb" aria-live="polite"></p></div>
     ${keyboardHTML(60,67,true)}`;
     const fb=app.querySelector('.fb');
@@ -438,6 +460,7 @@ function pianoEcho(){
       else{if(tries===0) logPiano('echo',seq.map(deName).join(' '),false,deName(m)+' statt '+deName(seq[pos])); tries++; kb.flash(m,'bad'); pos=0;
         fb.textContent=tries>=2?`Es war: ${seq.map(deName).join(' – ')}. Probier es nochmal.`:'Fast! Hör nochmal zu, jetzt leuchten die Tasten mit.'; later(play,900);}
     }});
+    pool.forEach(m=>kb.finger(m,fiveFinger(m)));
     document.getElementById('again').onclick=play;
     whenPiano(()=>later(play,300));
   });
@@ -453,18 +476,19 @@ function pianoChord(){
     if(n<9) return rotateAct(topbar('piano','🎶 Akkorde'),next,()=>chordStep(r,next));
     app.innerHTML=`${topbar('piano','🎶 Akkorde')}${dots(8,r)}
     <div class="pstage"><p class="ptask">Spiel <b>${c.name}</b>: ${c.notes.map(x=>deName(noteMidi(x))).join(' – ')}</p>
-    <p class="hint">${help?'Drück die leuchtenden Tasten gleichzeitig.':'Jetzt ohne Leuchttasten!'}</p>
+    <p class="hint">${help?'Drück die leuchtenden Tasten gleichzeitig.':'Jetzt ohne Leuchttasten!'}</p>${handLine('r','Finger 1, 3 und 5')}
     <div class="ctrl"><button class="btn small" id="again">🔊 Anhören</button></div><p class="fb" aria-live="polite"></p></div>
     ${keyboardHTML(60,whitesFrom(60,Math.min(n,15)),false)}`;
     const fb=app.querySelector('.fb');
+    const show=()=>target.forEach((x,i)=>{kb.mark(x,'hintk'); kb.finger(x,[1,3,5][i]);});
     const kb=attachKeyboard(app,{onDown:(m,t)=>{
       if(done) return;
       pressed=pressed.filter(p=>t-p.t<.5).concat({m,t});
       if(chordOK(target,pressed)){done=true; logPiano('chord',c.name,tries===0,null); if(tries===0){addStars(1); starFly(app.querySelector('.ptask'));} fb.textContent=pick(PRAISE)+' Schön!'; later(()=>next(tries===0),1300);}
-      else if(!target.includes(m)){if(tries===0) logPiano('chord',c.name,false,deName(m)); tries++; kb.flash(m,'bad'); fb.textContent=`${deName(m)} gehört nicht dazu.`; if(tries>=2) target.forEach(x=>kb.mark(x,'hintk'));}
+      else if(!target.includes(m)){if(tries===0) logPiano('chord',c.name,false,deName(m)); tries++; kb.flash(m,'bad'); fb.textContent=`${deName(m)} gehört nicht dazu.`; if(tries>=2) show();}
     },onUp:m=>{pressed=pressed.filter(p=>p.m!==m);}});
     kb.expect(target);
-    if(help) target.forEach(x=>kb.mark(x,'hintk'));
+    if(help) show();
     document.getElementById('again').onclick=()=>{const t=pianoCtx().currentTime+.05; target.forEach(m=>PLAYING.add(playNote(m,1.2,t)));};
   });
 }
@@ -481,7 +505,7 @@ function songMenu(id){
   <button class="btn tile" id="listen"><span class="icon" style="background:var(--sun)">👂</span><span class="tx"><span class="name">Anhören</span><span class="meta">So klingt das Lied</span></span></button>
   ${Object.entries(SONG_MODES).map(([m,x])=>`<button class="btn tile" data-go="psongplay:${id}:${m}"><span class="icon" style="background:var(--grape)">${x.icon}</span>
     <span class="tx"><span class="name">${x.name} ${medalBadge(`song:${id}:${m}`)}</span><span class="meta">${x.sub}${bestOf(`song:${id}:${m}`)?` · Bestes Ergebnis: ${bestOf(`song:${id}:${m}`)} %`:''}</span></span></button>`).join('')}
-  </div>`;
+  </div>${fingerGuide('r')}`;
   /* Anhören: der Knopf wird während des Lieds zu «Stopp» */
   const lb=document.getElementById('listen'), lIcon=lb.querySelector('.icon'), lName=lb.querySelector('.name'), lMeta=lb.querySelector('.meta');
   let playing=0;
@@ -512,18 +536,18 @@ function songPlay(id,mode,small){
   // Warte-Modi: nächster Ton leuchtet (light) oder steht in den Noten (notes)
   let pos=0, errors=0, wrongHere=0;
   app.innerHTML=`${head}<div class="pstage">
-    ${mode==='notes'?'<div id="sw"></div>':'<p class="ptask" id="nn"></p>'}
+    ${mode==='notes'?'<div id="sw"></div>':'<p class="ptask" id="nn"></p>'}<p class="hands" id="hl"></p>
     <div class="progress"><span id="pg"></span></div><p class="fb" aria-live="polite"></p></div>
     ${keyboardHTML(win.from,win.to,mode==='light'?'all':false)}`;
   const fb=app.querySelector('.fb');
   const show=()=>{
-    kb.unmark('next'); kb.unmark('hintk');
+    kb.unmark('next'); kb.unmark('hintk'); kb.noFingers();
     document.getElementById('pg').style.width=Math.round(pos/notes.length*100)+'%';
     if(pos>=notes.length) return;
-    const cur=notes[pos]; kb.expect([cur.m]);
-    if(mode==='light'){kb.mark(cur.m,'next'); document.getElementById('nn').textContent=deName(cur.m);}
+    const cur=notes[pos]; kb.expect([cur.m]); document.getElementById('hl').innerHTML=handHTML('r',cur.f);
+    if(mode==='light'){kb.mark(cur.m,'next'); kb.finger(cur.m,cur.f); document.getElementById('nn').textContent=deName(cur.m);}
     else{const from=Math.max(0,pos-1), part=notes.slice(from,from+8).map((x,i)=>({...x,cls:from+i===pos?'cur':from+i<pos?'past':''}));
-      document.getElementById('sw').innerHTML=staffSVG(part,{dx:36,flats});}
+      document.getElementById('sw').innerHTML=staffSVG(part,{dx:36,flats,fingers:true});}
     wrongHere=0;
   };
   const kb=attachKeyboard(app,{onDown:m=>{
@@ -531,7 +555,7 @@ function songPlay(id,mode,small){
     if(m===notes[pos].m){pos++; fb.textContent=''; show();
       if(pos>=notes.length){fb.textContent=pick(PRAISE)+' Geschafft!'; later(()=>finish(Math.max(0,100-errors*100/notes.length),errors),1200);}}
     else{errors++; wrongHere++; kb.flash(m,'bad'); fb.textContent=deName(m)===deName(notes[pos].m)?`Richtiger Ton, aber zu ${m>notes[pos].m?'hoch':'tief'}. Such das andere ${deName(m)}.`:mode==='light'?'Die leuchtende Taste!':`Das ist ${deName(m)}.`;
-      if(mode==='notes'&&wrongHere>=2) kb.mark(notes[pos].m,'hintk');}
+      if(mode==='notes'&&wrongHere>=2){kb.mark(notes[pos].m,'hintk'); kb.finger(notes[pos].m,notes[pos].f);}}
   }});
   show();
 }
@@ -540,21 +564,23 @@ function songPlay(id,mode,small){
 function songPieces(s,notes,win,head,finish){
   const parts=splitSong(notes,s.beats||4), spb=60/(s.tempo*.8);
   let p=0, pos=0, errors=0, played=0, phase='listen';
-  app.innerHTML=`${head}<div class="pstage"><p class="ptask" id="pt"></p>
+  app.innerHTML=`${head}<div class="pstage"><p class="ptask" id="pt"></p><p class="hands" id="hl">${handHTML('r')}</p>
     <div class="ctrl"><button class="btn small" id="again">🔊 Nochmal vorspielen</button></div>
     <div class="progress"><span id="pg"></span></div><p class="fb" aria-live="polite"></p></div>
     ${keyboardHTML(win.from,win.to,'all')}`;
   const pt=document.getElementById('pt'), fb=app.querySelector('.fb'), againB=document.getElementById('again');
   const whole=()=>p>=parts.length, cur=()=>whole()?notes:parts[p];
   const progress=()=>{document.getElementById('pg').style.width=Math.round(Math.min(p,parts.length)/(parts.length+1)*100)+'%';};
-  const mark=()=>{kb.unmark('next'); if(phase==='play'&&pos<cur().length){kb.mark(cur()[pos].m,'next'); kb.expect([cur()[pos].m]);}};
+  const mark=()=>{kb.unmark('next'); kb.noFingers(); const n=phase==='play'&&cur()[pos];
+    document.getElementById('hl').innerHTML=handHTML('r',n?n.f:0);
+    if(n){kb.mark(n.m,'next'); kb.finger(n.m,n.f); kb.expect([n.m]);}};
   function listen(){
     phase='listen'; pos=0; mark(); stopAllNotes(); progress();
     pt.innerHTML=`Teil ${p+1} von ${parts.length}: <b>Hör zu</b> 👂`; fb.textContent='';
     const part=cur(), t0=part[0].t;
     whenPiano(()=>{const c=pianoCtx().currentTime+.2;
       part.forEach(n=>PLAYING.add(playNote(n.m,n.d*spb*.9,c+(n.t-t0)*spb)));});
-    part.forEach(n=>later(()=>{const k=kb.keyEl(n.m); if(k){k.classList.add('lit'); later(()=>k.classList.remove('lit'),Math.max(150,n.d*spb*800));}},200+(n.t-t0)*spb*1000));
+    part.forEach(n=>later(()=>{const k=kb.keyEl(n.m); if(k){kb.noFingers(); kb.finger(n.m,n.f); k.classList.add('lit'); later(()=>k.classList.remove('lit'),Math.max(150,n.d*spb*800));}},200+(n.t-t0)*spb*1000));
     const end=part[part.length-1]; later(play,200+(end.t+end.d-t0)*spb*1000+300);
   }
   function play(){
@@ -586,7 +612,7 @@ function songBeat(s,notes,win,head,finish,o={}){
   app.innerHTML=`${head}
   <div class="pbar">${o.speed?'':`<span class="small">Tempo:</span>${SPEEDS.map((x,i)=>`<button class="btn small${x===sp?' sun':''}" data-sp="${i}">${['🐢 langsam','🚶 mittel','🐇 schnell'][i]}</button>`).join('')}`}
   <button class="btn small" id="band" aria-pressed="${bandOn()}">🥁 Band ${bandOn()?'an':'aus'}</button>
-  <button class="btn small sun" id="start">▶ Start</button></div>
+  <button class="btn small sun" id="start">▶ Start</button><span class="hands">${handHTML(notes.some(n=>n.l)?notes.some(n=>!n.l)?'b':'l':'r')}</span></div>
   <div class="lane" id="lane"><div class="hitline"></div><p class="combo" id="combo" aria-live="off"></p><p class="lanehint" id="lh">${o.hint?o.hint+'<br>':''}${liveOn()?'Spiel einen Ton zum Starten.':'Tipp auf ▶ Start.'} Triff jede Note, wenn sie die Linie berührt.</p></div>
   ${keyboardHTML(win.from,win.to,true)}`;
   app.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{data.prefs.pianoSpeed=+b.dataset.sp; save(); go(pianoRoute);});
@@ -609,11 +635,11 @@ function songBeat(s,notes,win,head,finish,o={}){
     await loadPiano(); if(!document.contains(lane)) return;
     pianoBusy=true; let H=0, W=0, pxb=0;
     els=notes.map(n=>{const d=document.createElement('div');
-      d.className='fnote'+(isBlack(n.m)?' blk':'')+(n.l?' lh':''); d.textContent=deName(n.m); lane.appendChild(d); return d;});
+      d.className='fnote'+(isBlack(n.m)?' blk':'')+(n.l?' lh':''); d.innerHTML=`<span>${deName(n.m)}</span>${n.f?`<b>${n.f}</b>`:''}`; lane.appendChild(d); return d;});
     // Noten über ihre Tasten setzen; nach dem Drehen nochmal, ohne das Lied zu unterbrechen
     const place=()=>{H=lane.clientHeight; W=lane.clientWidth; pxb=H/4; const lr=lane.getBoundingClientRect();
       els.forEach((d,i)=>{const n=notes[i], k=kb.keyEl(n.m).getBoundingClientRect();
-        d.style.left=(k.left-lr.left+2)+'px'; d.style.width=(k.width-4)+'px'; d.style.height=Math.max(10,n.d*pxb-4)+'px';});};
+        d.style.left=(k.left-lr.left+2)+'px'; d.style.width=(k.width-4)+'px'; d.style.height=Math.max(10,n.d*pxb-4)+'px'; d.classList.toggle('narrow',k.width<34);});};
     t0=pnow()+pre*spb+.3; running=true;
     for(let i=0;i<pre;i++) click(ctxAt(t0-pre*spb+i*spb),i===0);
     const total=songLength(notes), listening=!!LIVE.ear, band=bandOn();

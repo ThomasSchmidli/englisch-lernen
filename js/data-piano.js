@@ -1,5 +1,5 @@
 /* Klavier: Levels, Übungen, Lieder, Rhythmen, Akkorde.
-   Lieder: Noten «C4:1» (Ton:Schläge, Viertel = 1), Pause «R:1». up = Auftakt, key = Tonart für die Band (sonst C). Nur gemeinfreie Melodien (Volks-, Kinder-, Weihnachtslieder).
+   Lieder: Noten «C4/1:2» (Ton/Finger:Schläge, Viertel = 1; rechte Hand, 1 = Daumen; ohne Angabe gilt bei gleichem Ton der Finger davor), Pause «R:1». up = Auftakt, key = Tonart für die Band (sonst C). Nur gemeinfreie Melodien (Volks-, Kinder-, Weihnachtslieder).
    Bestehende ids nicht ändern: daran hängen Ergebnisse und Wiederholung. */
 const PIANO_LEVELS=[
   {n:1,icon:'🎹',name:'Klavier 1',sub:'Tasten kennen'},
@@ -25,27 +25,28 @@ const PIANO_ACTS=[
 ];
 const SONGS=[
   {id:'entchen',level:2,title:'Alle meine Entchen',icon:'🦆',tempo:100,beats:4,
-   notes:'C4 D4 E4 F4 G4:2 G4:2 A4 A4 A4 A4 G4:4 A4 A4 A4 A4 G4:4 F4 F4 F4 F4 E4:2 E4:2 D4 D4 D4 D4 C4:4'},
+   notes:'C4/1 D4/2 E4/3 F4/4 G4/5:2 G4:2 A4/5 A4 A4 A4 G4/5:4 A4/5 A4 A4 A4 G4/5:4 F4/4 F4 F4 F4 E4/3:2 E4:2 D4/2 D4 D4 D4 C4/1:4'},
   {id:'haenschen',level:2,title:'Hänschen klein',icon:'🎒',tempo:100,beats:4,
-   notes:'G4 E4 E4:2 F4 D4 D4:2 C4 D4 E4 F4 G4 G4 G4:2 G4 E4 E4:2 F4 D4 D4:2 C4 E4 G4 G4 C4:4'},
+   notes:'G4/5 E4/3 E4:2 F4/4 D4/2 D4:2 C4/1 D4/2 E4/3 F4/4 G4/5 G4 G4:2 G4 E4/3 E4:2 F4/4 D4/2 D4:2 C4/1 E4/3 G4/5 G4 C4/1:4'},
   {id:'twinkle',level:2,title:'Twinkle, Twinkle, Little Star',icon:'⭐',tempo:100,beats:4,
-   notes:'C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2'},
+   notes:'C4/1 C4 G4/5 G4 A4/5 A4 G4/5:2 F4/4 F4 E4/3 E4 D4/2 D4 C4/1:2 G4/5 G4 F4/4 F4 E4/3 E4 D4/2:2 G4/5 G4 F4/4 F4 E4/3 E4 D4/2:2 C4/1 C4 G4/5 G4 A4/5 A4 G4/5:2 F4/4 F4 E4/3 E4 D4/2 D4 C4/1:2'},
   {id:'ode',level:3,title:'Ode an die Freude',icon:'🎻',tempo:100,beats:4,
-   notes:'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:0.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:0.5 C4:2'},
+   notes:'E4/3 E4 F4/4 G4/5 G4 F4/4 E4/3 D4/2 C4/1 C4 D4/2 E4/3 E4:1.5 D4/2:0.5 D4:2 E4/3 E4 F4/4 G4/5 G4 F4/4 E4/3 D4/2 C4/1 C4 D4/2 E4/3 D4/2:1.5 C4/1:0.5 C4:2'},
   {id:'jingle',level:3,xmas:true,title:'Jingle Bells',icon:'🔔',tempo:120,beats:4,
-   notes:'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4 F4 F4 E4 E4 E4:0.5 E4:0.5 G4 G4 F4 D4 C4:4'},
+   notes:'E4/3 E4 E4:2 E4 E4 E4:2 E4 G4/5 C4/1:1.5 D4/2:0.5 E4/3:4 F4/4 F4 F4:1.5 F4:0.5 F4 E4/3 E4 E4:0.5 E4:0.5 E4 D4/2 D4 E4/3 D4/2:2 G4/5:2 E4/3 E4 E4:2 E4 E4 E4:2 E4 G4/5 C4/1:1.5 D4/2:0.5 E4/3:4 F4/4 F4 F4 F4 F4 E4/3 E4 E4:0.5 E4:0.5 G4/5 G4 F4/4 D4/2 C4/1:4'},
   {id:'wewish',level:4,xmas:true,title:'We Wish You a Merry Christmas',icon:'🎁',tempo:110,beats:3,up:1,
-   notes:'G4 C5 C5:0.5 D5:0.5 C5:0.5 B4:0.5 A4 A4 A4 D5 D5:0.5 E5:0.5 D5:0.5 C5:0.5 B4 G4 G4 E5 E5:0.5 F5:0.5 E5:0.5 D5:0.5 C5 A4 G4:0.5 G4:0.5 A4 D5 B4 C5:2'},
+   notes:'G4/1 C5/4 C5:0.5 D5/5:0.5 C5/4:0.5 B4/3:0.5 A4/2 A4 A4 D5/4 D5:0.5 E5/5:0.5 D5/4:0.5 C5/3:0.5 B4/2 G4/1 G4 E5/4 E5:0.5 F5/5:0.5 E5/4:0.5 D5/3:0.5 C5/2 A4/1 G4/1:0.5 G4:0.5 A4/2 D5/5 B4/3 C5/4:2'},
   {id:'joy',level:4,xmas:true,title:'Joy to the World',icon:'🌟',tempo:90,beats:4,
-   notes:'C5 B4:0.75 A4:0.25 G4:1.5 F4:0.5 E4 D4 C4:1.5 G4:0.5 A4:1.5 A4:0.5 B4:1.5 B4:0.5 C5:3'},
+   notes:'C5/5 B4/4:0.75 A4/3:0.25 G4/2:1.5 F4/1:0.5 E4/3 D4/2 C4/1:1.5 G4/2:0.5 A4/3:1.5 A4:0.5 B4/4:1.5 B4:0.5 C5/5:3'},
   {id:'stille',level:4,xmas:true,title:'Stille Nacht',icon:'🌙',tempo:80,beats:3,
-   notes:'G4:1.5 A4:0.5 G4 E4:3 G4:1.5 A4:0.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3 A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3 D5:2 D5 F5:1.5 D5:0.5 B4 C5:3 E5:3 C5 G4 E4 G4:1.5 F4:0.5 D4 C4:3'},
+   notes:'G4/3:1.5 A4/4:0.5 G4/3 E4/1:3 G4/3:1.5 A4/4:0.5 G4/3 E4/1:3 D5/5:2 D5 B4/3:3 C5/4:2 C5 G4/1:3 A4/3:2 A4 C5/5:1.5 B4/4:0.5 A4/3 G4/2:1.5 A4/3:0.5 G4/2 E4/1:3 A4/3:2 A4 C5/5:1.5 B4/4:0.5 A4/3 G4/2:1.5 A4/3:0.5 G4/2 E4/1:3 D5/3:2 D5 F5/5:1.5 D5/3:0.5 B4/1 C5/2:3 E5/4:3 C5/5 G4/3 E4/1 G4/5:1.5 F4/4:0.5 D4/2 C4/1:3'},
   {id:'deck',level:5,xmas:true,title:'Deck the Halls',icon:'🎄',tempo:110,beats:4,key:'F',
-   notes:'C5:1.5 Bb4:0.5 A4 G4 F4 G4 A4 F4 G4:0.5 A4:0.5 Bb4:0.5 G4:0.5 A4:1.5 G4:0.5 F4 E4 F4:2 C5:1.5 Bb4:0.5 A4 G4 F4 G4 A4 F4 G4:0.5 A4:0.5 Bb4:0.5 G4:0.5 A4:1.5 G4:0.5 F4 E4 F4:2'}
+   notes:'C5/5:1.5 Bb4/4:0.5 A4/3 G4/2 F4/1 G4/2 A4/3 F4/1 G4/3:0.5 A4/4:0.5 Bb4/5:0.5 G4/3:0.5 A4/4:1.5 G4/3:0.5 F4/2 E4/1 F4/2:2 C5/5:1.5 Bb4/4:0.5 A4/3 G4/2 F4/1 G4/2 A4/3 F4/1 G4/3:0.5 A4/4:0.5 Bb4/5:0.5 G4/3:0.5 A4/4:1.5 G4/3:0.5 F4/2 E4/1 F4/2:2'}
 ];
 /* Rhythmen im 4/4-Takt: Notenlängen in Schlägen (Viertel = 1) */
 const RHYTHMS=[[1,1,1,1],[2,2],[1,1,2],[2,1,1],[4],[1,0.5,0.5,1,1],[0.5,0.5,1,0.5,0.5,1],[1,1,0.5,0.5,1],[2,0.5,0.5,1],[1,2,1]];
 const CHORDS=[
+  // alle in Grundstellung: rechte Hand, Finger 1, 3 und 5
   {name:'C-Dur',notes:['C4','E4','G4']},{name:'F-Dur',notes:['F4','A4','C5']},{name:'G-Dur',notes:['G4','B4','D5']},
   {name:'a-Moll',notes:['A4','C5','E5']},{name:'D-Dur',notes:['D4','F#4','A4']}
 ];

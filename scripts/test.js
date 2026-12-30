@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
 for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/data-lessons.js','js/logic.js','js/mathgen.js','js/pianologic.js','js/pitch.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({LESSONS,harmonize,bandEvents,hitNote,cutBars,PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({fiveFinger,handOf,LESSONS,harmonize,bandEvents,hitNote,cutBars,PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -459,6 +459,33 @@ for(const p of L.PIECES) test(`Stück «${p.title}»: beide Hände gleich lang, 
     assert.ok(e.ms.every(m=>m>=36&&m<=96),JSON.stringify(e)); assert.ok(Math.max(...e.ms)-Math.min(...e.ms)<=12);
     assert.ok(!e.fs.length||e.fs.length===e.ms.length&&e.fs.every(f=>f>=1&&f<=5),JSON.stringify(e));
   }
+});
+/* Fingersatz spielbar? Jeder Ton hat einen Finger; bei Nachbartönen läuft die Hand mit, gekreuzt wird nur über den Daumen */
+const playable=(part,left,name)=>{
+  const P=L.parsePart(part), dir=left?-1:1;
+  P.forEach((e,i)=>{
+    const at=`${name}, ${left?'links':'rechts'}, Schlag ${e.t}: ${e.ms.map(L.deName).join('+')} mit ${e.fs.join('')||'nichts'}`;
+    assert.strictEqual(e.fs.length,e.ms.length,at); assert.ok(e.fs.every(f=>f>=1&&f<=5),at);
+    e.fs.forEach((f,j)=>j&&assert.ok((f-e.fs[j-1])*dir>0,'Griff verdreht: '+at));   // Töne von tief nach hoch
+    const q=P[i-1]; if(!q||q.ms.length>1||e.ms.length>1||e.t-q.t-q.d>.01) return;
+    const dm=(e.ms[0]-q.ms[0])*dir, df=e.fs[0]-q.fs[0];
+    if(!dm||Math.abs(dm)>2) return;
+    // Rutschen (gleicher Finger) geht, Übergreifen nur, wenn der Daumen beteiligt ist
+    assert.ok(!df||df*dm>0||e.fs[0]===1||q.fs[0]===1,at);
+  });
+};
+test('Fingersatz: jede Taste in Liedern und Stücken hat Hand und Finger, und er ist spielbar',()=>{
+  for(const s of L.SONGS){playable(s.notes,false,s.title); assert.ok(L.parseSong(s.notes).every(n=>n.f>=1&&n.f<=5),s.id);}
+  for(const p of L.PIECES){if(p.r) playable(p.r,false,p.title); playable(p.l,true,p.title);}
+  eq(L.parseSong('C4/1 C4:2 D4/2 R C4').map(n=>n.f),[1,1,2,0]);
+  eq(L.parsePart('C4/1 C4 D4/2').map(e=>[e.fs[0],e.same]),[[1,false],[1,true],[2,false]]);
+});
+test('Lektionen: Finger überall, wo die Taste gezeigt wird',()=>{
+  for(const l of [...L.LESSONS.kid,...L.LESSONS.grown]) for(const s of l.steps){
+    for(const h of ['r','l']) if(s[h]&&s.demo!==false) playable(s[h],h==='l',l.id);
+    if(s.do&&!s.any) s.do.forEach(m=>assert.ok((s.keys||{})[m]||L.fiveFinger(m),`${l.id}: ${m}`));
+  }
+  eq([48,55,57,60].map(L.handOf),['l','l','r','r']);
 });
 test('Hände verbinden, Fluss',()=>{
   const st=L.joinHands(L.parsePart('C4/1 D4 E4+G4/13:2'),L.parsePart('C3/5:2 G3:2'));
