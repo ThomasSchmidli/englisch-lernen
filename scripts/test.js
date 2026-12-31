@@ -547,6 +547,12 @@ test('Der Weg: alle Verweise gibt es, jede Lektion einmal und in Reihenfolge, je
   assert.ok(!/ß/.test(JSON.stringify([L.MELODIES,L.COURSE,L.KID_PATH,L.INFOS,L.P145_FUNCS,L.WAY,L.WAY_KID,L.WAY_GROWN])));
   assert.ok(!/Weihnacht|Stille Nacht|Jingle/.test(JSON.stringify([L.MELODIES,L.COURSE,L.KID_PATH,L.LESSONS])));
 });
+test('Fremde Melodien stimmen Ton für Ton mit der geprüften Quelle überein (scripts/melodien.js)',()=>{
+  const line=r=>{let t=0; return L.parsePart(r).map(e=>{const g=Math.round((e.t-t)*1000)/1000; t=e.t+e.d; return (g>0?'R:'+g+' ':'')+e.ms.join('+')+(e.d===1?'':':'+e.d);}).join(' ');};
+  const own=['funf','cdur','gdur','fdur','amoll','kadenz','vier','ddur','bdur','emoll','dharm','chrom','arp','alberti','synk','blues'];   // eigene Übungen
+  const ref=require('./melodien.js');
+  for(const p of L.MELODIES){ if(own.includes(p.id)) continue; assert.ok(ref[p.id],p.id+': keine geprüfte Quelle'); assert.strictEqual(line(p.r),ref[p.id][1],p.id+' ('+ref[p.id][0]+')'); }
+});
 for(const p of L.MELODIES) test(`Aufbau «${p.title}»: jede Stufe führt durch das ganze Stück`,()=>{
   const n=L.barCount(p), way=L.wayOf(p); assert.ok(['r','l','b'].every(h=>way.includes(h)));
   for(const h of way.filter(h=>h!=='mb')) for(const kid of [true,false]){

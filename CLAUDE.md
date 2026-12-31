@@ -70,6 +70,7 @@
   Ergebnis `tests['piece:<id>:<Stufe>']`, geschafft ab `WAY_OK` %. Kindertexte dazu (`WAY_KID`) sind aufgenommene Sätze.
 - Der Weg: `KID_PATH`/`COURSE` mischen `lesson:`, `act:`, `info:` und `tune:<id>:<r|l|b>`. Jede Lektion genau einmal und in der Reihenfolge von `LESSONS`,
   jede Melodie bis `:b` (prüft `scripts/test.js`); `side:true` läuft nebenher. Nächster Schritt: `pathNext`, Anzeige `pathHTML`, Knopf am Schluss `nextBtn`.
+  Neue Melodien zuerst Ton für Ton mit einer Quelle vergleichen und in `scripts/melodien.js` eintragen (Test vergleicht; eigene Übungen stehen dort in `own`).
   Neue Melodien immer in den Weg einordnen. Alte Ergebnisse (`ode2` usw.) übernimmt `movePieces` in js/logic.js.
 - Übungen in kleinen Schritten: «Tasten kennenlernen» (`plearn`, Taste leuchtet mit Merkhilfe `KEY_TIPS`, dann Frage ohne Leuchten),
   «Noten benennen» (`pname`, Note → Name, `NOTE_TIPS`, Wiederholung `piano:name|<midi>`), dann «Note → Taste» (`pread`).

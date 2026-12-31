@@ -54,7 +54,8 @@ kid:[
     {r:'G4/5:2 E4/3:2 G4/5:2 E4/3:2',say:'Kuckuck! Halte jeden Ton, bis du auf zwei gezählt hast.'},
     {song:'haenschen',bars:[0,4],say:'Hänschen klein: kurz, kurz, lang!'},
     {song:'haenschen',bars:[4,8],say:'Und so geht es weiter.'},
-    {song:'haenschen',bars:[0,8],say:'Das ganze Lied mit der Band.',band:'marsch',tempo:88,demo:false,play:false}]},
+    {song:'haenschen',bars:[8,16],say:'Und so geht es weiter.'},
+    {song:'haenschen',bars:[0,16],say:'Das ganze Lied mit der Band.',band:'marsch',tempo:88,demo:false,play:false}]},
   {id:'k6',icon:'🎼',title:'Noten sind Bilder',goal:'C, D und E in den Noten lesen',steps:[
     {say:'Musik kann man aufschreiben! Diese Note ist das C. Sie hat eine eigene kleine Linie.',note:60,do:[60]},
     {say:'Das D hängt unter der untersten Linie.',note:62,do:[62]},
@@ -151,8 +152,8 @@ grown:[
     {piece:'saints',bars:[0,4],hand:'r',say:'Drei Töne Auftakt, dann kommt die Eins.'},
     {piece:'saints',bars:[4,8],hand:'r',say:'Hier wird der Rhythmus dichter.'},
     {piece:'saints',bars:[0,8],hand:'b',say:'Links legt lange Grundtöne darunter.',demo:false},
-    {piece:'saints',bars:[8,14],hand:'r',say:'Der Schluss.'},
-    {piece:'saints',bars:[0,14],hand:'r',say:'Die ganze Melodie swingt mit der Band.',band:'swing',tempo:120,demo:false,play:false}]},
+    {piece:'saints',bars:[8,15],hand:'r',say:'Der Schluss.'},
+    {piece:'saints',bars:[0,15],hand:'r',say:'Die ganze Melodie swingt mit der Band.',band:'swing',tempo:120,demo:false,play:false}]},
   {id:'e7',title:'Daumen untersetzen',goal:'Die Tonleiter C-Dur',steps:[
     {say:'Eine Oktave hat acht Töne, die Hand nur fünf Finger. Nach dem dritten Finger geht darum der Daumen unter der Hand durch aufs F.',keys:{60:1,62:2,64:3,65:1},do:[65]},
     {r:'C4/1 D4/2 E4/3 F4/1 G4/2:4',say:'Nur diese Stelle. Der Ellbogen bleibt ruhig.'},
