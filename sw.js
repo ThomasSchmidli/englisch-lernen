@@ -1,6 +1,6 @@
 /* Offline-Betrieb: eigene Dateien zuerst aus dem Netz (damit Updates sofort ankommen),
    ohne Internet oder bei langsamem Netz aus dem Zwischenspeicher. */
-const CACHE='englisch-lernen-v31';
+const CACHE='englisch-lernen-v32';
 const LIBS='englisch-lernen-libs'; // Spracherkennung von cdn.jsdelivr.net (feste Version)
 const FILES=['./','index.html','css/style.css','js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/data-lessons.js','js/data-voice.js','js/logic.js',
   'js/mathgen.js','js/pianologic.js','js/voice.js','js/app.js','js/math.js','js/piano.js','js/pitch.js','js/ear-worklet.js','js/piano-live.js','js/band.js','js/piano-course.js','js/piano-grown.js','js/piano-lesson.js','js/main.js','manifest.webmanifest',

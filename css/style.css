@@ -500,7 +500,7 @@ body:is([data-page="plesson"],[data-page="pway"]) .kb{height:clamp(96px,26vh,260
   body:is([data-page="plesson"],[data-page="pway"]) .staff{max-height:27vh} body:is([data-page="plesson"],[data-page="pway"]) .staff.score{max-height:33vh} body:is([data-page="plesson"],[data-page="pway"]) .kb{height:24vh} .lbar .fb{font-size:.95rem} .kf{bottom:1.3rem!important}}
 .lbar{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;max-width:44rem;min-height:3rem}
 .lbar .fb{flex:1;margin:0;min-height:0;text-align:left;font-size:1.15rem;line-height:1.2} .lbar .btn{white-space:nowrap}
-@media (max-width:360px){body:is([data-page="plesson"],[data-page="pway"]) .kb{height:24vh} body[data-page="pway"] .kb{height:22vh} .tutor{gap:.4rem} .tutor p{font-size:1rem;padding:.4rem .6rem} .tutor .pia{font-size:2rem} .lbar .btn{font-size:.85rem;padding:.3rem .5rem} .lbar .fb{font-size:.9rem}
+@media (max-width:360px){body:is([data-page="plesson"],[data-page="pway"]) .kb{height:24vh} body[data-page="pway"] .kb{height:22vh} body[data-page="pway"] .top h2{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} .tutor{gap:.4rem} .tutor p{font-size:1rem;padding:.4rem .6rem} .tutor .pia{font-size:2rem} .lbar .btn{font-size:.85rem;padding:.3rem .5rem} .lbar .fb{font-size:.9rem}
   body:is([data-page="plesson"],[data-page="pway"]) .staff{max-height:17vh} body:is([data-page="plesson"],[data-page="pway"]) .staff.score{max-height:32vh}}
 /* ---------- Hand und Finger: Platz auf kleinen Bildschirmen ---------- */
 .fguide{margin-top:1rem}
