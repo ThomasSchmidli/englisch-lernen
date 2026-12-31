@@ -193,6 +193,24 @@ function hitNote(notes,done,m,t,good=.3){
   notes.forEach((n,i)=>{const d=Math.abs(n.t-t); if(!done.has(i)&&n.m===m&&d<=bd){bd=d; best=i;}});
   return best;
 }
+/* Lange Töne (ab 2 Schlägen): lange genug gehalten? played = gespielte Töne {i: Nummer in notes, t}, ups = losgelassen {m,t}, Zeiten in Sekunden.
+   Nur ein sicher zu frühes Loslassen zählt; ohne Meldung gilt der Ton als gehalten. */
+const HOLD_OK=.6;
+function holdStats(notes,played,ups,spb){
+  const long=played.filter(p=>notes[p.i].d>=2);
+  const ok=long.filter(p=>{const u=ups.filter(x=>x.m===notes[p.i].m&&x.t>p.t+.05).sort((a,b)=>a.t-b.t)[0]; return !u||u.t-p.t>=notes[p.i].d*spb*HOLD_OK;});
+  return {n:long.length,ok:ok.length};
+}
+/* Gelernte Lieder auffrischen: {p, h: höchste geschaffte Stufe, d: fällig am}, am längsten Fällige zuerst.
+   Wiederholung in srs['tune|<id>']; Lieder von früher ohne Eintrag sind zwei Tage nach dem letzten Spielen dran. */
+function tunesDue(d,tunes,day,ok=75){
+  const T=d.tests, best=k=>T[k]?T[k].best:0;
+  return tunes.map(p=>{
+    const h=['b','e','l','r'].find(h=>wayOf(p).includes(h)&&wayBest(p,h,best)>=ok); if(!h) return null;
+    const last=Object.entries(T).filter(([k])=>k.startsWith(`piece:${p.id}:`)||k.startsWith(`song:${p.id}:`)).map(([,r])=>r.date||'').sort().pop()||'2000-01-01';
+    const s=d.srs['tune|'+p.id]; return {p,h,last,d:s?s.d:addDays(last,2)};
+  }).filter(x=>x&&x.d<=day&&x.last<day).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+}
 /* Takte a bis b (ohne b) aus einer Stimme schneiden, Zeit ab 0; der Auftakt gehört zu Takt 0 */
 function cutBars(part,p,a,b){
   const up=p.up||0, from=a?up+a*p.beats:0, to=up+b*p.beats;

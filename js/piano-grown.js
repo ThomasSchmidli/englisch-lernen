@@ -18,7 +18,7 @@ function trainingHTML(){
   return `<div class="panel plan"><h3>Dein Training heute</h3>
   <p class="small">${left.length?`Noch etwa ${left.reduce((a,p)=>a+p.min,0)} Minuten, die Reihenfolge ist frei.`:'Alles geschafft für heute. Morgen gibt es ein neues Training.'}</p>
   ${plan.map(p=>{const i=planItem(p.x); return `<button class="planrow${p.done?' done':''}" data-go="${i.go}"><span class="pi">${p.done?'✓':p.icon}</span><span class="tx"><b>${p.name}</b><span>${i.name}</span></span><span class="small">${p.done?'gemacht':p.min+' min'}</span></button>`;}).join('')}
-  <p class="week" aria-label="Diese Woche an ${week.filter(d=>d.done).length} Tagen geübt">${week.map(d=>`<span class="${d.done?'on':''}${d.today?' now':''}">${d.name}</span>`).join('')}</p>
+  <p class="wk" aria-label="Diese Woche an ${week.filter(d=>d.done).length} Tagen geübt">${week.map(d=>`<span class="${d.done?'on':''}${d.today?' now':''}">${d.name}</span>`).join('')}</p>
   <p><button class="btn small" data-go="pstats">Dein Verlauf ›</button></p></div>`;
 }
 EXTRA_END.push(key=>{

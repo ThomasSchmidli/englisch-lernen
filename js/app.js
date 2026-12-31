@@ -1,7 +1,7 @@
 /* Anzeige und Ablauf der App: Navigation, Spiele, Tests, Sprachausgabe, Aufnahme, Spielstand.
    Reine Logik (Datum, Wiederholung, Sprachvergleich, Auswertung) liegt in js/logic.js. */
 /* Bei jeder Veröffentlichung erhöhen: wird unten auf der Startseite angezeigt */
-const VERSION='33';
+const VERSION='34';
 const PRAISE=['Super!','Toll!','Richtig!','Grossartig!','Genau!','Yes!'];
 
 /* Spielstand im Browser (Schlüssel nicht ändern, sonst beginnt der Spielstand bei null) */
@@ -9,9 +9,36 @@ const KEY='englisch-lernen-v1';
 /* Erwachsene üben Klavier mit eigenem Spielstand, damit Sterne und «Heute üben» des Kindes unberührt bleiben */
 const GROWNKEY='englisch-lernen-v1-erwachsen';
 let dataKey=KEY;
-function loadData(key){try{const s=localStorage.getItem(key); if(s) return normalize(JSON.parse(s))||fresh();}catch(e){} return fresh();}
+/* Vom letzten lesbaren Stand liegt eine Kopie unter «…-kopie»; ein unlesbarer Stand bleibt unter «…-kaputt» liegen, statt überschrieben zu werden */
+let loadNote='', lastSaved=null;
+const store=(k,v)=>{try{localStorage.setItem(k,v); return true;}catch(e){return false;}}, stored=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+const readState=s=>{try{return s?normalize(JSON.parse(s)):null;}catch(e){return null;}};
+function loadData(key){
+  const s=stored(key), d=readState(s); if(key===dataKey) lastSaved=s;
+  if(d){store(key+'-kopie',s); return d;}
+  if(!s) return fresh();
+  store(key+'-kaputt',s); const c=readState(stored(key+'-kopie'));
+  loadNote=c?'Der Spielstand war beschädigt. Die App hat die letzte Kopie geladen, ein paar Ergebnisse können fehlen.'
+    :'Der Spielstand war beschädigt und liess sich nicht lesen. Wenn du eine Sicherung hast, kannst du sie im Eltern-Bereich wiederherstellen.';
+  return c||fresh();
+}
 let data=loadData(KEY);
-function save(){try{localStorage.setItem(dataKey,JSON.stringify(data))}catch(e){}}
+function save(){const s=JSON.stringify(data), ok=store(dataKey,s); if(ok) lastSaved=s; saveWarn(!ok);}
+let saveWarnOff=false;
+function saveWarn(on){
+  let el=document.getElementById('savewarn'); if(!on||saveWarnOff){if(el) el.remove(); return;} if(el) return;
+  el=document.createElement('div'); el.id='savewarn'; el.setAttribute('role','alert');
+  el.innerHTML='<span><b>Für Eltern:</b> Der Fortschritt lässt sich gerade nicht speichern. Vielleicht ist der Speicher des Geräts voll oder das Fenster ist privat.</span><button class="btn small">OK</button>';
+  el.querySelector('button').onclick=()=>{saveWarnOff=true; el.remove();}; document.body.appendChild(el);
+}
+/* Die App kann in zwei Fenstern offen sein: immer mit dem zuletzt gespeicherten Stand weitermachen */
+function syncData(){
+  const s=stored(dataKey); if(!s||s===lastSaved) return; const d=readState(s); if(!d) return;
+  data=d; lastSaved=s; if(document.body.dataset.page==='home') go('home');
+}
+window.addEventListener('storage',e=>{if(e.key===dataKey) syncData();});
+window.addEventListener('pageshow',e=>{if(e.persisted) syncData();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) syncData();});
 function useProfile(grown){
   const k=grown?GROWNKEY:KEY; if(k===dataKey) return;
   save(); dataKey=k; data=loadData(k); document.body.classList.toggle('grown',grown);
@@ -384,12 +411,13 @@ function home(){
     ${weekHTML()}
   </button>
   <div class="subj-grid">${SUBJECTS.map(subjectCard).join('')}${albumCard()}</div>
-  ${saveHTML()}
+  ${loadNote?`<div class="note saveask" id="loadnote"><p><b>Für Eltern:</b> ${loadNote}</p><p><button class="btn small">OK</button></p></div>`:''}${saveHTML()}
   ${standalone?'':`<p class="note small">Tipp für Eltern: ${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'In Safari auf «Teilen» und dann «Zum Home-Bildschirm» tippen.':'Im Browser-Menü «App installieren» oder «Zum Startbildschirm hinzufügen» wählen.'} Dann startet die App wie eine richtige App und läuft auch ohne Internet.${/iPhone|iPad|Macintosh/.test(navigator.userAgent)?' Im Safari-Tab kann der Spielstand verschwinden, wenn die App eine Woche nicht geöffnet wird.':''}${data.earned?' Sichere vorher den Spielstand und stell ihn in der neuen App wieder her.':''}</p>`}
   <button class="reset" data-go="parents">Für Eltern: Übersicht, Spielstand sichern, Sprechen einstellen</button>
   <p class="ver">Version ${VERSION}</p>`;
   const sl=document.getElementById('savelater');
   if(sl) sl.onclick=()=>{data.prefs.saveAsk=addDays(today(),SAVE_LATER); save(); sl.closest('.saveask').remove();};
+  const ln=document.getElementById('loadnote'); if(ln) ln.querySelector('button').onclick=()=>{loadNote=''; ln.remove();};
   schedulePreload();
 }
 /* Wochenweg: Montag bis Sonntag, geübte Tage gefüllt, heute mit Rahmen */
@@ -445,7 +473,7 @@ const rateBar=(x,label)=>{const p=rate(x); return `<div class="erow"><span class
 
 /* Für Eltern: wo passieren Fehler? (Übungsart, Thema, Verwechslungen, Wörter, Verlauf) und Fortschritt */
 function overviewHTML(){
-  const t0=today(), all=Object.entries(data.srs).filter(([k])=>!k.startsWith('math:')&&!k.startsWith('piano:')), st=errorStats(data.log.filter(x=>subjectOf(x.t)==='english'),t0,14);
+  const t0=today(), all=Object.entries(data.srs).filter(([k])=>!/^(math:|piano:|tune\|)/.test(k)), st=errorStats(data.log.filter(x=>subjectOf(x.t)==='english'),t0,14);
   const due=practiceInfo().due, strong=all.filter(([,s])=>s.l>=4).length;
   const learned=Object.values(data.known).reduce((n,a)=>n+a.length,0);
   const few=st.total<20;
@@ -531,7 +559,7 @@ function subjectStatsHTML(subject,names){
 }
 /* Schwierigste Einträge: viele Fehler, tiefe Stufe */
 function hardItems(n){
-  return Object.entries(data.srs).filter(([k,s])=>s.w>0&&!k.startsWith('math:')&&!k.startsWith('piano:'))
+  return Object.entries(data.srs).filter(([k,s])=>s.w>0&&!/^(math:|piano:|tune\|)/.test(k))
     .sort((a,b)=>b[1].w-a[1].w||a[1].l-b[1].l)
     .map(([k,s])=>{const [tid,en]=k.split('|'), t=T(tid), it=t&&t.items.find(i=>i.en===en); return it?{t,it,s}:null;})
     .filter(Boolean).slice(0,n);
@@ -651,7 +679,7 @@ function parents(msg,open){
   const rb=document.getElementById('reset'); let armed=false;
   rb.onclick=()=>{
     if(!armed){armed=true; rb.textContent='Wirklich alles löschen? Nochmal tippen.'; return;}
-    data=fresh(); save(); try{localStorage.removeItem(GROWNKEY);}catch(e){} parents('Fortschritt gelöscht.');
+    data=fresh(); save(); try{localStorage.removeItem(GROWNKEY); [KEY,GROWNKEY].forEach(k=>['-kopie','-kaputt'].forEach(x=>localStorage.removeItem(k+x)));}catch(e){} parents('Fortschritt gelöscht.');
   };
 }
 
@@ -845,7 +873,7 @@ function practiceEnd(got,n){
   app.innerHTML=`${topbar('home','')}
   <div class="end"><div class="trophy">🔥</div><h2>${k} ${k===1?'Tag':'Tage'} am Stück!</h2>
   <p>Du hast ${got} von ${n} sofort gewusst.${first?' Für das Üben heute gibt es 3 Extra-Sterne!':''}</p>
-  <div class="col"><button class="btn sun" data-go="practice">Nochmal üben</button>
+  <div class="col">${typeof refreshList==='function'?refreshHTML():''}<button class="btn sun" data-go="practice">Nochmal üben</button>
   <button class="btn" data-go="home">Zur Startseite</button></div></div>`;
 }
 

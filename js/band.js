@@ -33,7 +33,7 @@ function bandFor(s,notes){
   return bandEvents(chords,s.beats,total,s.style||(s.beats===3?'walzer':'pop'),up);
 }
 /* «Dein Auftritt»: was gerade gespielt wurde, nochmal hören, mit voller Band */
-let lastTake=null;
+let lastTake=null, lastHold=null;
 function playTake(btn){
   if(!lastTake) return;
   if(btn._on){stopAllNotes(); clearTimeout(btn._on); btn._on=0; btn.textContent='▶ Dein Auftritt mit Band'; return;}
@@ -44,6 +44,9 @@ function playTake(btn){
     presses.forEach(p=>{const i=hitNote(notes.map(n=>({m:n.m,t:n.t*spb})),new Set(),p.m,p.t,.15), n=notes[i], t=n?(n.t*spb+p.t)/2:p.t;
       PLAYING.add(playNote(p.m,n?Math.max(.2,n.d*spb*.95):.4,t0+Math.max(0,t)));});});
 }
-const takeHTML=()=>lastTake&&lastTake.presses.length>2?'<p class="center"><button class="btn small" data-take>▶ Dein Auftritt mit Band</button></p>':'';
+/* Lange Töne gehalten? Nur ein Hinweis, zählt nicht zum Ergebnis; ab drei langen Tönen */
+const holdHTML=()=>{const h=lastHold; return !h||h.n<3?'':`<p class="holdinfo">${plain('⏳ ')}${h.ok===h.n?'Alle langen Töne schön gehalten.':`Lange Töne: ${h.ok} von ${h.n} gehalten. Lass die Taste unten, bis der nächste Ton kommt.`}</p>`;};
+const takeHTML=()=>holdHTML()+playTakeHTML();
+const playTakeHTML=()=>lastTake&&lastTake.presses.length>2?'<p class="center"><button class="btn small" data-take>▶ Dein Auftritt mit Band</button></p>':'';
 app.addEventListener('click',e=>{const b=e.target.closest('[data-take]'); if(b) playTake(b);});
 EXTRA_END.push(key=>/^song:.*:beat$|^piece:.*:m[rb]$|^piano:jam:/.test(key)?takeHTML():'');

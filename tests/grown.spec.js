@@ -20,7 +20,7 @@ test('Training: fünf Bereiche, abhaken, weiter zum nächsten, nichts davon beim
   await page.clock.runFor(1200);
   await expect(page.locator('.end')).toContainText('Weiter im Training: Note → Taste');
   await page.evaluate(()=>go('piano')); await expect(page.locator('.planrow.done')).toHaveCount(1); await expect(page.locator('.plan')).toContainText('13 Minuten');
-  await expect(page.locator('.week .on')).toHaveCount(1);
+  await expect(page.locator('.wk .on')).toHaveCount(1);
   await page.locator('[data-who="kid"]').click(); await expect(page.locator('.plan')).toHaveCount(0); await expect(page.locator('[data-go="pjam"],[data-go="psight"]')).toHaveCount(0);
 });
 

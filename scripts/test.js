@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
 for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/data-lessons.js','js/logic.js','js/mathgen.js','js/pianologic.js','js/pitch.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({barOf,barRanges,loopNext,addHist,histRange,JAMS,JAM_KEYS,JAM_PATTERNS,TRAINING,CHORD_Q,chordSym,chordDe,chordTones,chordKeys,chordFs,nearChord,jamPiece,jamScale,sightPiece,earMelody,evenPct,dailyPlan,fiveFinger,handOf,LESSONS,harmonize,bandEvents,hitNote,cutBars,PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,MELODIES,PC,KID_PATH,easyLeft,waySections,buildWay,wayOf,wayBest,barCount,pathNext,WAY,WAY_KID,WAY_GROWN,PIANO_STICKER,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({barOf,barRanges,loopNext,addHist,histRange,JAMS,JAM_KEYS,JAM_PATTERNS,TRAINING,CHORD_Q,chordSym,chordDe,chordTones,chordKeys,chordFs,nearChord,jamPiece,jamScale,sightPiece,earMelody,evenPct,dailyPlan,fiveFinger,handOf,LESSONS,harmonize,bandEvents,hitNote,cutBars,holdStats,tunesDue,PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,MELODIES,PC,KID_PATH,easyLeft,waySections,buildWay,wayOf,wayBest,barCount,pathNext,WAY,WAY_KID,WAY_GROWN,PIANO_STICKER,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -381,6 +381,21 @@ test('Zuhören: jeder Ton von C3 bis C6 wird erkannt, mit Zeitpunkt',()=>{
 test('Zuhören: Melodie mit Wiederholungen und nachklingenden Tönen, laut und leise',()=>{
   const ms=[64,64,65,67,67,65,64,62,60,60,62,64];
   for(const vol of [.3,.02]) eq(hear(ms.map((m,i)=>({m,t:.4+i*.35,d:i&&ms[i+1]!==m?.5:.25})),5.2,null,RATE,vol).map(x=>x.notes[0]),ms);
+});
+test('Zuhören: Loslassen wird erkannt, gehaltene Töne werden nie als losgelassen gemeldet',()=>{
+  const ms=[60,64,67,65,62,72,69], ev=ms.map((m,i)=>({m,t:.4+i*1.5,d:i%2?.35:1.45})), ups=[], l=L.makeListener(RATE,()=>{}); l.onUp=u=>ups.push(u);
+  const y=synth(ev,11.2); for(let i=0;i<y.length;i+=1024){const t=i/RATE; l.expect=[(ev.slice().reverse().find(e=>t>e.t-.3)||ev[0]).m]; l.push(y.subarray(i,i+1024));}
+  for(const [i,e] of ev.entries()){const u=ups.find(x=>x.m===e.m); if(i%2) assert.ok(u&&Math.abs(u.t-e.t-.35)<.15,e.m+': '+(u&&u.t-e.t)); else assert.ok(!u||u.t-e.t>1.2,e.m+' gehalten: '+(u&&u.t-e.t));}
+});
+test('Lange Töne: nur sicher zu früh losgelassene zählen als kurz',()=>{
+  const notes=[{m:60,t:0,d:2},{m:62,t:2,d:1},{m:64,t:3,d:4},{m:60,t:7,d:2}], played=[{i:0,t:0},{i:1,t:1},{i:2,t:1.5},{i:3,t:3.5}];
+  eq(L.holdStats(notes,played,[{m:60,t:.3},{m:62,t:1.1},{m:64,t:3.4}],.5),{n:3,ok:2});
+  eq(L.holdStats(notes,played,[],.5),{n:3,ok:3});
+});
+test('Lieder auffrischen: geschaffte Lieder kommen zurück, in der höchsten Stufe, nicht am selben Tag',()=>{
+  const d={tests:{'piece:buns:r':{best:90,date:'2026-05-01'},'piece:buns:b':{best:80,date:'2026-05-03'},'piece:mary:r':{best:60,date:'2026-05-01'},'piece:ode:r':{best:100,date:'2026-05-09'},'song:twinkle:light':{best:80,date:'2026-04-01'}},srs:{'tune|twinkle':{l:3,d:'2026-06-01'}}};
+  const due=day=>L.tunesDue(d,L.MELODIES,day).map(x=>x.p.id+':'+x.h);
+  eq(due('2026-05-03'),[]); eq(due('2026-05-10'),['buns:b']); eq(due('2026-05-11'),['buns:b','ode:r']); eq(due('2026-06-01'),['buns:b','ode:r','twinkle:r']);
 });
 // Gebunden gespielte Nachbartöne: der alte Ton klingt in den neuen hinein (früher einen Halbton daneben oder überhört)
 const legato=(base,cents=0)=>{const ms=[0,2,4,5,7,5,4,2,0,1,0,4,2,5,0].map(x=>base+x); return {ms,r:hear(ms.map((m,i)=>({m:m+cents/100,t:.4+i*.4,d:.52})),6.8)};};

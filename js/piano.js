@@ -118,7 +118,7 @@ function attachKeyboard(root,o={}){
   /* Töne vom echten Klavier (js/piano-live.js): gleich behandeln wie Tippen, aber ohne Klang aus der App */
   const el=m=>kb.querySelector(`.key[data-m="${m}"]`);
   LIVE.kb={down:(m,t)=>{if(!pianoRoute.startsWith('pfree')) pianoBusy=true; const k=el(m); if(k) k.classList.add('down'); playTick(); if(o.onDown) o.onDown(m,t,k,true);},
-    up:m=>{const k=el(m); if(k) k.classList.remove('down'); if(o.onUp) o.onUp(m);}};
+    up:m=>{const k=el(m); if(k) k.classList.remove('down'); if(o.onUp) o.onUp(m,true);}};
   liveExpect(null); liveChip();
   return {
     expect:liveExpect,
@@ -551,7 +551,7 @@ function songBeat(s,notes,win,head,finish,o={}){
   ${keyboardHTML(win.from,win.to,'all')}`;
   app.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{data.prefs.pianoSpeed=+b.dataset.sp; save(); go(pianoRoute);});
   const lane=document.getElementById('lane'), startB=document.getElementById('start'), bandB=document.getElementById('band'), combo=document.getElementById('combo');
-  const exp=notes.map(n=>({m:n.m,t:n.t*spb})), presses=[], done=new Set(); let t0=0, running=false, els=[], row=0;
+  const exp=notes.map(n=>({m:n.m,t:n.t*spb})), presses=[], played=[], ups=[], done=new Set(); lastHold=null; let t0=0, running=false, els=[], row=0;
   bandB.onclick=()=>{if(running) return; data.prefs.band=!bandOn(); save(); bandB.textContent=plain('🥁 Band '+(bandOn()?'an':'aus')); bandB.setAttribute('aria-pressed',bandOn());};
   const kb=attachKeyboard(app,{onDown:(m,t,key,live)=>{
     if(!running){if(live&&!startB.disabled) begin(); return;}
@@ -560,10 +560,11 @@ function songBeat(s,notes,win,head,finish,o={}){
       // ein gehaltener Ton kann über das Mikrofon beim nächsten Trommelschlag nochmal auftauchen: kein Fehler
       if(LIVE.kind==='mic'&&exp.some((n,k)=>done.has(k)&&n.m===m&&at>n.t&&at<n.t+notes[k].d*spb+.35)) return;
       if(at>-.5){presses.push({m,t:at}); row=0; combo.textContent=''; kb.flash(m,'bad');} return;}
-    presses.push({m,t:at}); done.add(i); row++;
+    presses.push({m,t:at}); played.push({i,t:at}); done.add(i); row++;
     const good=Math.abs(exp[i].t-at)<=.15; els[i].classList.add(good?'perfect':'good'); kb.flash(m,'good');
     combo.textContent=row>=3?`🔥 ${row}`:good?'Genau!':at<exp[i].t?'Etwas früh':'Etwas spät'; pop(combo);
-  }});
+    // übers Mikrofon ist das Loslassen nur geschätzt (feste Zeit), dafür meldet es der Zuhörer (LIVE.ear.onUp)
+  },onUp:(m,live)=>{if(running&&!(live&&LIVE.kind==='mic')) ups.push({m,t:pnow()-t0});}});
   async function begin(){
     startB.disabled=true; bandB.disabled=true;
     await loadPiano(); if(!document.contains(lane)) return;
@@ -578,6 +579,7 @@ function songBeat(s,notes,win,head,finish,o={}){
     t0=pnow()+pre*spb+.3; running=true;
     for(let i=0;i<pre;i++) click(ctxAt(t0-pre*spb+i*spb),i===0);
     const total=songLength(notes), listening=!!LIVE.ear, band=bandOn();
+    if(listening){const ear=LIVE.ear; ear.onUp=({m,t})=>{if(running) ups.push({m,t:pnow()-(ear.time()-t+MIC_DELAY)-t0});};}
     if(band){if(listening) LIVE.ear.low=BAND_LOW; playBand(bandFor(s,notes),spb,ctxAt(t0),!listening);}
     // hört das Mikrofon zu, würde der Klick stören: dann blinkt die Linie im Takt
     else if(!listening) for(let b=0;b<total;b+=1) click(ctxAt(t0+b*spb),(b-(s.up||0))%s.beats===0);
@@ -593,9 +595,9 @@ function songBeat(s,notes,win,head,finish,o={}){
         const ms=[...new Set(notes.filter(n=>Math.abs(n.t-near.t)<.01).map(n=>n.m))]; if(ms.join()!==(LIVE.expect||[]).join()) kb.expect(ms);}
       if(beat<total+Math.max(.5,.4/spb)) pianoRaf=requestAnimationFrame(frame);
       else{
-        running=false; if(LIVE.ear) LIVE.ear.low=0;
+        running=false; if(LIVE.ear){LIVE.ear.low=0; LIVE.ear.onUp=null;}
         const sc=scoreSong(exp,presses);
-        lastTake={s,notes,presses,spb};
+        lastTake={s,notes,presses,spb}; lastHold=holdStats(notes,played,ups,spb);
         finish(sc.pct,sc.miss+sc.extra);
       }
     };
@@ -613,8 +615,8 @@ EXTRA_END.push(key=>{
 });
 
 SUBJECTS.push({id:'piano',icon:'🎹',name:'Klavier',color:'var(--c-pi)',shade:'var(--c-pi-d)',
-  pages:['piano','pfree','plearn','pname','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay','preadb','pconnect','pguide','ppiece','pscore','pinfo','pband','ploop','pstats','plesson','pway','ptunes','ptriad','pjam','pjamplay','psight','pinter','pmood','pecho2'],
-  resume:(s,id)=>['psong','psongplay','ppiece','pscore','pband','ploop','pway'].includes(s)?'ppiece:'+id:s==='pinfo'?'pinfo:'+id:s==='plesson'?'plesson:'+id:s==='pjamplay'?'pjam':['piano','pconnect','pguide','pstats','ptunes'].includes(s)?null:s,
+  pages:['piano','pfree','plearn','pname','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay','preadb','pconnect','pguide','ppiece','pscore','pinfo','pband','ploop','pstats','plesson','pway','prefresh','ptunes','ptriad','pjam','pjamplay','psight','pinter','pmood','pecho2'],
+  resume:(s,id)=>['psong','psongplay','ppiece','pscore','pband','ploop','pway','prefresh'].includes(s)?'ppiece:'+id:s==='pinfo'?'pinfo:'+id:s==='plesson'?'plesson:'+id:s==='pjamplay'?'pjam':['piano','pconnect','pguide','pstats','ptunes'].includes(s)?null:s,
   resumeName:r=>{const [s,id]=r.split(':');
     if(s==='psong'||s==='ppiece'){const x=PC(id); return x&&x.title;}
     if(s==='plesson'){const x=lessonOf(id); return x&&'Lektion: '+x.title;}

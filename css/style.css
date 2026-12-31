@@ -494,14 +494,14 @@ body[data-page="pconnect"] .livechip{display:none}
 .fnote.lh{background:var(--hl)} .fnote.lh.perfect{background:var(--grass)} .fnote.lh.good{background:var(--sun)}
 .combo{position:absolute;top:.5rem;left:0;right:0;text-align:center;font-weight:800;font-size:1.6rem;z-index:4;pointer-events:none;color:var(--grape-t)}
 .lanehint.count{font-size:4rem;color:var(--grape-t)}
-body:is([data-page="plesson"],[data-page="pway"]) .kb{height:clamp(96px,26vh,260px)} body:is([data-page="plesson"],[data-page="pway"]) .dots{margin-bottom:.5rem}
-@media (max-height:480px){body:is([data-page="plesson"],[data-page="pway"]) .dots{display:none} body:is([data-page="plesson"],[data-page="pway"]) .top{margin-bottom:.2rem}
-  body:is([data-page="plesson"],[data-page="pway"]) .pstage{gap:.1rem} .tutor p{font-size:1rem;padding:.3rem .6rem} .tutor.plain p{font-size:.95rem} .tutor .pia{font-size:1.8rem}
-  body:is([data-page="plesson"],[data-page="pway"]) .staff{max-height:27vh} body:is([data-page="plesson"],[data-page="pway"]) .staff.score{max-height:33vh} body:is([data-page="plesson"],[data-page="pway"]) .kb{height:24vh} .lbar .fb{font-size:.95rem} .kf{bottom:1.3rem!important}}
+body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .kb{height:clamp(96px,26vh,260px)} body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .dots{margin-bottom:.5rem}
+@media (max-height:480px){body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .dots{display:none} body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .top{margin-bottom:.2rem}
+  body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .pstage{gap:.1rem} .tutor p{font-size:1rem;padding:.3rem .6rem} .tutor.plain p{font-size:.95rem} .tutor .pia{font-size:1.8rem}
+  body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .staff{max-height:27vh} body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .staff.score{max-height:33vh} body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .kb{height:24vh} .lbar .fb{font-size:.95rem} .kf{bottom:1.3rem!important}}
 .lbar{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;max-width:44rem;min-height:3rem}
 .lbar .fb{flex:1;margin:0;min-height:0;text-align:left;font-size:1.15rem;line-height:1.2} .lbar .btn{white-space:nowrap}
-@media (max-width:360px){body:is([data-page="plesson"],[data-page="pway"]) .kb{height:24vh} body[data-page="pway"] .kb{height:22vh} body[data-page="pway"] .top h2{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} .tutor{gap:.4rem} .tutor p{font-size:1rem;padding:.4rem .6rem} .tutor .pia{font-size:2rem} .lbar .btn{font-size:.85rem;padding:.3rem .5rem} .lbar .fb{font-size:.9rem}
-  body:is([data-page="plesson"],[data-page="pway"]) .staff{max-height:17vh} body:is([data-page="plesson"],[data-page="pway"]) .staff.score{max-height:32vh}}
+@media (max-width:360px){body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .kb{height:24vh} body[data-page="pway"] .kb{height:22vh} body[data-page="pway"] .top h2{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} .tutor{gap:.4rem} .tutor p{font-size:1rem;padding:.4rem .6rem} .tutor .pia{font-size:2rem} .lbar .btn{font-size:.85rem;padding:.3rem .5rem} .lbar .fb{font-size:.9rem}
+  body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .staff{max-height:17vh} body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .staff.score{max-height:32vh}}
 /* ---------- Hand und Finger: Platz auf kleinen Bildschirmen ---------- */
 .fguide{margin-top:1rem}
 .key.hasf .kl small{display:none}
@@ -510,17 +510,17 @@ body:is([data-page="plesson"],[data-page="pway"]) .kb{height:clamp(96px,26vh,260
 @media (max-height:480px){
   .pstage>.hands,.pbar .hands{position:absolute;top:calc(env(safe-area-inset-top,0px) + .7rem);right:calc(env(safe-area-inset-right,0px) + 7rem);flex-direction:column;gap:.15rem;font-size:.8rem;max-width:9.5rem;text-align:center;z-index:5}
   .hands .hd{font-size:.8rem;padding:.05rem .5rem}
-  .kf,body:is([data-page="plesson"],[data-page="pway"]) .kf{width:1.35rem;height:1.35rem;font-size:.85rem;bottom:1.65rem!important} .key.black .kf{bottom:.3rem!important}
+  .kf,body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .kf{width:1.35rem;height:1.35rem;font-size:.85rem;bottom:1.65rem!important} .key.black .kf{bottom:.3rem!important}
 }
-@media (max-width:360px){body:is([data-page="plesson"],[data-page="pway"]) .staff:not(.score){max-height:14vh} body:is([data-page="plesson"],[data-page="pway"]) .hands{font-size:.8rem} body:is([data-page="plesson"],[data-page="pway"]) .hd{font-size:.8rem;padding:.05rem .5rem}}
+@media (max-width:360px){body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .staff:not(.score){max-height:14vh} body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .hands{font-size:.8rem} body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .hd{font-size:.8rem;padding:.05rem .5rem}}
 
 /* Erwachsene: Training, Bereiche, Begleiten */
 .plan{margin:.2rem 0 1rem} .plan h3{margin-top:0}
 .planrow{font:inherit;width:100%;display:flex;align-items:center;gap:.7rem;background:var(--soft);color:var(--ink);border:0;border-radius:14px;padding:.45rem .7rem;margin-bottom:.45rem;min-height:48px;text-align:left;cursor:pointer}
 .planrow .pi{font-size:1.4rem;width:2rem;text-align:center;flex:none} .planrow .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2} .planrow .small{margin:0;white-space:nowrap}
 .planrow.done .pi{color:var(--grass-t);font-weight:800} .planrow.done .tx{color:var(--muted)}
-.week{display:flex;gap:.35rem;margin-top:.7rem} .week span{flex:1;text-align:center;font-size:.9rem;font-weight:700;color:var(--muted);border:2px solid var(--line);border-radius:10px;padding:.15rem 0}
-.week .on{background:var(--grass);border-color:var(--grass);color:#1B2559} .week .now{border-color:var(--ink)}
+.wk{display:flex;gap:.35rem;margin-top:.7rem} .wk span{flex:1;text-align:center;font-size:.9rem;font-weight:700;color:var(--muted);border:2px solid var(--line);border-radius:10px;padding:.15rem 0}
+.wk .on{background:var(--grass);border-color:var(--grass);color:#1B2559} .wk .now{border-color:var(--ink)}
 .unit{background:var(--card);border:3px solid var(--line);border-radius:20px;margin-bottom:.7rem;padding:0 .8rem} .unit[open]{padding-bottom:.9rem}
 .unit summary{display:flex;align-items:center;gap:.7rem;padding:.7rem 0;cursor:pointer;list-style:none} .unit summary::-webkit-details-marker{display:none}
 .unit .ui{font-size:1.7rem;width:2.2rem;text-align:center} .unit summary .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2} .unit summary b{font-size:1.25rem}
@@ -555,7 +555,7 @@ body:is([data-page="plesson"],[data-page="pway"]) .kb{height:clamp(96px,26vh,260
 
 /* ---------- Verlauf ---------- */
 .charts{display:grid;gap:.8rem;margin:.8rem 0} @media (min-width:700px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.chart{min-width:0} .chart h3,.chart p{margin:0} .kpis+.tabs{margin-top:.8rem} .charts~.panel{margin-top:.8rem} .charts~.panel h3{margin-top:0} .charts~.center{margin-top:1rem} .week+p{margin-top:.7rem}
+.chart{min-width:0} .chart h3,.chart p{margin:0} .kpis+.tabs{margin-top:.8rem} .charts~.panel{margin-top:.8rem} .charts~.panel h3{margin-top:0} .charts~.center{margin-top:1rem} .wk+p{margin-top:.7rem}
 .cval{margin-top:.4rem!important;font-size:1.05rem}
 .cbars{display:flex;gap:2px;height:110px;border-bottom:1px solid var(--muted);margin-top:.4rem}
 .cbar{flex:1;display:flex;align-items:flex-end;justify-content:center;background:none;border:0;padding:0;min-width:0;cursor:pointer}
@@ -575,7 +575,7 @@ body.grown .btn.sun,body.grown .panel .btn.small.sun{background:var(--acc);borde
 body.grown :is(.panel,.unit,.tile){border-width:1px;border-radius:12px;box-shadow:none}
 body.grown .tile .icon{background:var(--soft)!important;border:0;border-radius:9px;color:var(--ink);box-shadow:none} body.grown :is(.tile .icon,.ui,.pi,.pia){filter:grayscale(1)}
 body.grown :is(h2,h3,.sec,.part,.name,.unit summary b){font-weight:650;letter-spacing:-.01em} body.grown :is(.sec,.part){font-size:1.3rem} body.grown .top h2{font-size:1.2rem} body.grown .name{font-size:1.05rem} body.grown .unit summary b{font-size:1.1rem} body.grown .unit .ui{font-size:1.3rem}
-body.grown .planrow{border-radius:9px} body.grown .week span{border-width:1px;border-radius:7px} body.grown .week .on{background:var(--acc);border-color:var(--acc);color:#fff}
+body.grown .planrow{border-radius:9px} body.grown .wk span{border-width:1px;border-radius:7px} body.grown .wk .on{background:var(--acc);border-color:var(--acc);color:#fff}
 body.grown .planrow.done .pi{color:var(--acc)}
 body.grown .unit.here{border-color:var(--acc)} body.grown .tile.nextup{box-shadow:0 0 0 2px var(--acc)} body.grown .pdots i.on{background:var(--acc);border-color:var(--acc)}
 body.grown .livechip{border-width:1px} body.grown .kpi{border:0;border-radius:9px} body.grown .tutor p{border-width:1px;border-radius:12px;font-weight:500}
@@ -589,3 +589,27 @@ body.grown .trophy{font-size:3rem;animation:none} body.grown .progress{border-wi
 body.grown .lane{border-width:1px;border-radius:10px 10px 0 0} body.grown .fnote{border-width:1px;border-radius:5px} body.grown .hitline{background:var(--acc)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.grown[data-subject="piano"]{--bg:#14181F; --card:#1E242D; --soft:#2A323E; --ink:#E9EDF3; --muted:#A8B2C1; --line:#3B4553; --acc:#3D74BD; --acc-soft:#A9CBF2; --grape:#8DB8EE; --grape-t:#8DB8EE; --chart:#4F86CC}}
 :root[data-theme="dark"] body.grown[data-subject="piano"]{--bg:#14181F; --card:#1E242D; --soft:#2A323E; --ink:#E9EDF3; --muted:#A8B2C1; --line:#3B4553; --acc:#3D74BD; --acc-soft:#A9CBF2; --grape:#8DB8EE; --grape-t:#8DB8EE; --chart:#4F86CC}
+
+/* ---------- Spielstand: Hinweis, wenn das Speichern nicht geht ---------- */
+#savewarn{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + .5rem);z-index:50;width:min(40rem,calc(100% - 1rem));display:flex;align-items:center;gap:.7rem;background:var(--card);color:var(--ink);border:3px solid var(--berry);border-radius:16px;padding:.5rem .8rem;font-size:.95rem;line-height:1.3}
+#savewarn span{flex:1}
+
+/* ---------- Noten so gross, wie der Platz es erlaubt ---------- */
+@media (min-width:700px) and (min-height:700px){
+  .staff.score{max-width:100%;max-height:45vh}
+  body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .staff.score{max-height:min(45vh,calc(100vh - 26vh - 17.5rem))}
+}
+/* Handy quer: Knöpfe neben die Noten statt darunter */
+@media (max-height:480px) and (min-width:560px){
+  body:has(.pstage>.hands) .top h2{margin-right:9.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .pstage:has(>.lbar){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.8rem;align-items:center;width:100%}
+  body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .pstage>.tutor{grid-column:1/-1;justify-self:center}
+  body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .pstage>.lbar{grid-column:2;width:10.5rem;flex-direction:column;align-items:stretch;gap:.4rem} .pstage>.lbar .fb{flex:none;text-align:center}
+  body:is([data-page="plesson"],[data-page="pway"],[data-page="prefresh"]) .staff.score{max-height:calc(100vh - 24vh - 7.2rem)}
+  body:is([data-page="plearn"],[data-page^="pread"],[data-page="pname"],[data-page^="pfind"]) .kb{height:30vh} body:is([data-page="plearn"],[data-page^="pread"],[data-page="pname"],[data-page^="pfind"]) .pstage{gap:.1rem} body:is([data-page="plearn"],[data-page^="pread"],[data-page="pname"],[data-page^="pfind"]) .pstage p{margin:0;min-height:0;line-height:1.25}
+  body:is([data-page="pecho"],[data-page="pchord"],[data-page="pmood"],[data-page="pinter"],[data-page="pecho2"]) :is(.dots,.progress){display:none} body:is([data-page="pecho"],[data-page="pchord"],[data-page="pmood"],[data-page="pinter"],[data-page="pecho2"]) .top{margin-bottom:.2rem} body:is([data-page="pecho"],[data-page="pchord"]) .kb{height:30vh} body:is([data-page="pecho"],[data-page="pchord"],[data-page="pmood"],[data-page="pinter"],[data-page="pecho2"]) .pstage{gap:.1rem} body:is([data-page="pecho"],[data-page="pchord"],[data-page="pmood"],[data-page="pinter"],[data-page="pecho2"]) .pstage p{margin:0;min-height:0;line-height:1.25}
+  body:is([data-page^="pread"],[data-page="pname"]) .dots{display:none} body:is([data-page^="pread"],[data-page="pname"]) .top{margin-bottom:.2rem} body[data-page^="pread"] .staff{max-height:27vh}
+}
+@media (max-width:360px){body:is([data-page^="pread"],[data-page="pname"]) .staff{max-height:20vh} body[data-page^="pread"] .kb{height:30vh} body[data-page^="pread"] .pstage{gap:.1rem} body[data-page^="pread"] .pstage p{margin:0}}
+.pathbar+.tile{margin-bottom:1rem} .holdinfo{font-size:1.05rem}
+@media (max-width:360px){body[data-page="pecho"] .kb{height:28vh} body[data-page="pecho"] .pstage{gap:.1rem} body[data-page="pecho"] .pstage p{margin:0}}

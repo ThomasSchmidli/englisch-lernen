@@ -41,6 +41,8 @@
     `days` (Übungstage, letzte 14, für den Wochenweg `weekPath`; alte Stände aus der Serie), `resume` (pro Fach zuletzt geöffnete Seite), `hist` (Verlauf am Klavier).
 - Zeitverzögertes in einer Seite immer über `later()` (js/app.js), nie `setTimeout`: `go()` räumt es weg, sonst zeichnet sich die alte Übung
   über die neue Seite. Auf den Klavierklang warten: `whenPiano()`. In Tests `testRunning` setzen, dann fragt «Zurück» nach («Aufhören?»).
+- Spielstand sicher: Kopie des letzten lesbaren Stands unter `<Schlüssel>-kopie`, ein unlesbarer bleibt unter `-kaputt` (`loadData`); scheitert das Speichern, kommt `#savewarn`;
+  zwei Fenster: `syncData` übernimmt den zuletzt gespeicherten Stand. Immer über `save()` speichern.
 - Wiederholung steigt höchstens eine Stufe pro Tag (`srs[…].u` = Tag des letzten Aufstiegs, `review`).
 - Sicherung: Erinnerung auf der Startseite (`saveHTML`, nächstes Datum in `prefs.saveAsk`); `parents:backup` öffnet den Abschnitt.
 - Vorlesen: aufgenommene Stimmen, `audio/stimme/en.bin` (Emma) und `de.bin` (Pia, Klavier-Lektionen), Verzeichnis `js/data-voice.js` (erzeugt, nicht von Hand
@@ -72,6 +74,9 @@
   jede Melodie bis `:b` (prüft `scripts/test.js`); `side:true` läuft nebenher. Nächster Schritt: `pathNext`, Anzeige `pathHTML`, Knopf am Schluss `nextBtn`.
   Neue Melodien zuerst Ton für Ton mit einer Quelle vergleichen und in `scripts/melodien.js` eintragen (Test vergleicht; eigene Übungen stehen dort in `own`).
   Neue Melodien immer in den Weg einordnen. Alte Ergebnisse (`ode2` usw.) übernimmt `movePieces` in js/logic.js.
+- Lieder auffrischen (`prefresh:<id>`): `tunesDue` (js/pianologic.js) schlägt geschaffte Lieder wieder vor, Wiederholung in `srs['tune|<id>']`; Kachel auf der Klavier-Startseite und am Ende von «Heute üben».
+- Lange Töne: `L.onUp` in js/pitch.js hört das Loslassen (Grenzen `UP`; meldet lieber nichts als etwas Falsches), `holdStats` zählt ab 2 Schlägen, `holdHTML` zeigt es nach «Im Takt» als Hinweis ohne Einfluss auf Punkte.
+  Übers Mikrofon ist `onUp` der Tastatur nur geschätzt (feste 0,5 s), darum dort nur `LIVE.ear.onUp` benutzen.
 - Übungen in kleinen Schritten: «Tasten kennenlernen» (`plearn`, Taste leuchtet mit Merkhilfe `KEY_TIPS`, dann Frage ohne Leuchten),
   «Noten benennen» (`pname`, Note → Name, `NOTE_TIPS`, Wiederholung `piano:name|<midi>`), dann «Note → Taste» (`pread`).
   Übungen beginnen mit wenigen Tönen (C D E) und nehmen weitere dazu. «Anhören» wird während des Lieds zu «Stopp».
@@ -138,7 +143,7 @@
 - Tests (laufen alle auch als GitHub Action):
   - `node scripts/check.js`: Inhalte und Offline-Dateiliste
   - `node scripts/test.js`: Logik aus `js/logic.js`
-  - `npx playwright test`: Bedienung (`tests/fixes.spec.js` Seite verlassen, Test abbrechen, drehen, Mikrofon-Wechsel, sichern; `tests/live.spec.js` echtes Klavier, Kurs, Stücke; `tests/lesson.spec.js` Lektionen, Band, USB-Wahl; `tests/grown.spec.js` Übungen für Erwachsene; `tests/voice.spec.js` aufgenommene Stimmen; `tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
+  - `npx playwright test`: Bedienung (`tests/fixes.spec.js` Seite verlassen, Test abbrechen, drehen, Mikrofon-Wechsel, sichern; `tests/safe.spec.js` Spielstand, Auffrischen, Platz; `tests/live.spec.js` echtes Klavier, Kurs, Stücke; `tests/lesson.spec.js` Lektionen, Band, USB-Wahl; `tests/grown.spec.js` Übungen für Erwachsene; `tests/voice.spec.js` aufgenommene Stimmen; `tests/app.spec.js` Englisch und Eltern, `tests/subjects.spec.js` Mathe, Klavier, Fächer zusammen),
     schlägt bei jedem JavaScript-Fehler auf der Seite fehl.
     Einmalig vorher: `npm install` und `npx playwright install chromium`. Pakete nur für Tests, die App selbst braucht keine.
 - Lokal ansehen: `node scripts/serve.js` und http://localhost:8000 öffnen.

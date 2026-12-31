@@ -27,7 +27,7 @@ function pathHTML(){
   const main=units.filter(u=>!u.side).flatMap(u=>u.list).filter(x=>!x.free), done=main.filter(x=>x.done).length;
   return `<button class="btn tile today" data-go="${n?n.go:'ptunes'}"><span class="icon">${n?'▶':'🏆'}</span><span class="tx"><span class="name">${n?(half?'Weiter: ':'')+n.name:'Der ganze Weg ist geschafft!'}</span>
     <span class="meta">${n?n.sub:'Spiel deine Lieder, so oft du willst.'}</span></span></button>
-  <div class="progress pathbar" role="img" aria-label="${done} von ${main.length} Schritten geschafft"><span style="width:${Math.round(done/main.length*100)}%"></span></div>
+  <div class="progress pathbar" role="img" aria-label="${done} von ${main.length} Schritten geschafft"><span style="width:${Math.round(done/main.length*100)}%"></span></div>${refreshHTML()}
   <h2 class="part">Dein Weg <span class="sub">${done} von ${main.length} Schritten</span></h2>
   ${units.map((u,i)=>`<details class="unit${u.name===here?' here':''}" data-unit="${u.name}"${open===u.name?' open':''}><summary><span class="ui">${u.icon}</span><span class="tx"><b>${u.side?'':(i+1)+'. '}${u.name}</b><span class="small">${u.sub}</span></span><span class="un">${u.list.filter(x=>x.done&&!x.free).length}/${u.list.filter(x=>!x.free).length}</span></summary>
   <div class="list two">${u.list.map((x,k)=>`<button class="btn tile${u.items[k]===nx?' nextup':''}" data-go="${x.go}"><span class="icon" style="background:${x.done?'var(--grass)':x.cls?'var(--sun)':'var(--soft)'}">${x.done?'✓':x.icon}</span>
@@ -58,7 +58,7 @@ function tutorSay(text,then,force){
     u.onend=end; speechSynthesis.speak(u);}catch(e){}}});
   later(once,1500+text.length*95);
 }
-CLEANUP.push(()=>{if(['plesson','pway'].includes(document.body.dataset.page)) stopVoice();});
+CLEANUP.push(()=>{if(['plesson','pway','prefresh'].includes(document.body.dataset.page)) stopVoice();});
 
 /* ---------- Notenmaterial eines Schritts ---------- */
 function lessonMaterial(st){
@@ -93,6 +93,24 @@ function pieceWay(id,h){
   runSteps({id:id+':'+h,steps:buildWay(p,h,!isGrown()),kid:!isGrown(),route,back:'ppiece:'+id,title:`${WAY[h].icon} ${p.title}`,pref:'way',
     end:pct=>{logAnswer('piano:'+id,`${p.title} (${WAY[h].name})`,'p-song',pct>=WAY_OK,null); testEnd(key,`${p.title}: ${WAY[h].name}`,'ppiece:'+id,pct,100,route,true);}});
 }
+/* Auffrischen: ein gelerntes Lied noch einmal ganz spielen, in der höchsten geschafften Stufe */
+const refreshList=()=>tunesDue(data,isGrown()?MELODIES:kidTunes(),today(),WAY_OK);
+function tuneRefresh(id){
+  const p=PC(id), h=p&&['b','e','l','r'].find(h=>wayOf(p).includes(h)&&wayBest(p,h,bestOf)>=WAY_OK), kid=!isGrown(); if(!h) return go(p?'ppiece:'+id:'piano');
+  const key=`piece:${id}:${h}`, route='prefresh:'+id, st={piece:id,hand:h==='e'?'b':h,...(h==='e'?{easy:true}:{}),bars:[0,barCount(p)],demo:false,...(kid?{play:true}:{}),say:kid?TUTOR.warm:'Einmal durchspielen, damit es sitzen bleibt.'};
+  lastRun=null;
+  runSteps({id:'neu:'+id,steps:[st],kid,route,back:'piano',title:`🔄 ${p.title}`,pref:'way',
+    end:pct=>{logAnswer('piano:'+id,`${p.title} (${WAY[h].name})`,'p-song',pct>=WAY_OK,null); testEnd(key,`${p.title}: ${WAY[h].name}`,'piano',pct,100,route,true);}});
+}
+/* Jedes Spielen einer Melodie plant das nächste Auffrischen; zählt als gewusst, wenn es fällig war */
+EXTRA_END.push((key,res)=>{
+  const m=key.match(/^(?:piece|song):([^:]+):/); if(!m||!PC(m[1])) return '';
+  const k='tune|'+m[1], s=data.srs[k], ok=res.pct>=WAY_OK;
+  if(!s?ok:s.d<=today()||!ok){data.srs[k]=review(s,ok,today()); save();}
+  return '';
+});
+const agoText=d=>{const n=Math.round((Date.parse(today())-Date.parse(d))/864e5); return d<'2001'||n>60?'vor langer Zeit':n===1?'gestern':n<14?`vor ${n} Tagen`:`vor ${Math.round(n/7)} Wochen`;};
+const refreshHTML=()=>{const x=refreshList()[0]; return x?`<button class="btn tile" data-go="prefresh:${x.p.id}"><span class="icon" style="background:var(--grass)">🔄</span><span class="tx"><span class="name">Auffrischen: ${x.p.title}</span><span class="meta">Zuletzt gespielt ${agoText(x.last)}</span></span></button>`:'';};
 /* o: {id, steps, kid, route, back, title, pref: Name der Einstellung für «unterbrochen», end(pct)} */
 function runSteps({id,steps,kid,route,back,title,pref,end:finish}){
   pianoPage(route);
@@ -250,4 +268,4 @@ EXTRA_END.push(key=>{
   if(h) return `<p class="center"><button class="btn sun" data-go="${wayGo(p.id,h)}">${key===`piece:${p.id}:${h}`?'Gleich nochmal':'Nächste Stufe'}: ${WAY[h].name} ›</button></p>`;
   return isGrown()&&planNow().some(q=>q.x==='piece:'+p.id)?'':nextBtn(key);
 });
-Object.assign(ROUTES,{plesson:id=>pianoLesson(id),pway:(id,h)=>pieceWay(id,h)});
+Object.assign(ROUTES,{plesson:id=>pianoLesson(id),pway:(id,h)=>pieceWay(id,h),prefresh:id=>tuneRefresh(id)});

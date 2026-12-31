@@ -192,7 +192,7 @@ function makeListener(rate,onNotes){
   const HOP=rate>30000?512:256, W=HOP*8, WL=W*2, KEEP=W*8, NF=16384, FN=HOP*2, BINS=Math.floor(7000*FN/rate), SKIP=HOP*2;
   const ring=new Float32Array(KEEP); let total=0, hopFill=0, acc=0;
   let hist=[], flux=[], noise=0, pend=[], slow=[], lastOn=-1e9, zeros=0, loud=0, blind=0, last=new Map(), trk=[], trkKey='', trkAt=-1e9;
-  const L={expect:null,level:0,mutedUntil:0,sens:1,low:0,tune:0};   // low: unter dieser Frequenz nicht zuhören (Bass der Begleitband)
+  const L={expect:null,level:0,mutedUntil:0,sens:1,low:0,tune:0,onUp:null};   // low: unter dieser Frequenz nicht zuhören (Bass der Begleitband)
   const slice=(from,len)=>{const x=new Float32Array(len); for(let i=0;i<len;i++){const p=from+i; if(p>=0&&p>=total-KEEP) x[i]=ring[p%KEEP];} return x;};
   const wantNow=()=>L.expect&&L.expect.length?L.expect:null;
   const span=long=>SKIP+(long||(wantNow()&&L.expect.length>1)?WL:W)+HOP*4;
@@ -250,7 +250,7 @@ function makeListener(rate,onNotes){
       // Mindestens ein Ton ist neu angeschlagen: dann zählen auch die, die aus dem Griff davor schon klingen und nicht losgelassen wurden
       if(notes.some(m=>want.includes(m))) notes.push(...heldNotes(a,a2,b,R,want,notes).filter(m=>s0-last.get(m)<rate*6));
     }
-    notes=notes.filter(m=>{const t=last.get(m); if(t!==undefined&&s0-t<rate*.12) return false; last.set(m,s0); return true;});
+    notes=notes.filter(m=>{const t=last.get(m); if(t!==undefined&&s0-t<rate*.12) return false; last.set(m,s0); if(L.onUp) sounding.set(m,{s0,v:[]}); return true;});
     if(notes.length) onNotes({notes,t:s0/rate});
     return notes.length;
   };
@@ -274,6 +274,22 @@ function makeListener(rate,onNotes){
       }
     });
   };
+  /* Loslassen hören: der Dämpfer lässt die Obertöne eines Tons viel schneller fallen als das natürliche Ausklingen.
+     Meldet L.onUp({m,t}); ist es nicht eindeutig (andere Töne decken ihn zu), kommt nichts. */
+  let sounding=new Map();
+  const follow=()=>{
+    if(!L.onUp||!sounding.size) return;
+    const x=slice(total-W,W), wd=hann(W); for(let i=0;i<W;i++) x[i]*=wd[i];
+    sounding.forEach((k,m)=>{
+      if(total-k.s0>rate*8) return sounding.delete(m);
+      const now=[]; for(let h=1;h<=UP.h;h++){const f=HARM_F(m,h); if(f<L.low*1.3){now.push(-99); continue;} const c=2*Math.cos(2*Math.PI*f*Math.pow(2,L.tune/1200)/rate); let p=0,q=0; for(let i=0;i<W;i++){const s=x[i]+c*p-q; q=p; p=s;} now.push(10*Math.log10(Math.max(1e-14,p*p+q*q-c*p*q)));}
+      k.v.push(now); if(k.v.length>UP.back+UP.stay+1) k.v.shift();
+      if(total-k.s0<W+HOP*UP.back||k.v.length<=UP.back+UP.stay) return;
+      const old=k.v[0], top=Math.max(...old); let w=0, d=0;
+      old.forEach((a,h)=>{if(a<top-UP.floor||a<-90) return; const g=Math.pow(10,(a-top)/20); w+=g; if(k.v.slice(-UP.stay).every(v=>v[h]<a-UP.drop)) d+=g;});
+      if(d>w*UP.part){sounding.delete(m); L.onUp({m,t:(total-W/2-HOP*(UP.stay+1))/rate});}
+    });
+  };
   const hop=()=>{
     const e=Math.sqrt(acc/HOP); acc=0; hopFill=0; L.level=e;
     noise=noise?(e<noise?noise*.8+e*.2:Math.min(noise*1.002,noise+1e-5)):e;   // Grundrauschen
@@ -287,6 +303,7 @@ function makeListener(rate,onNotes){
     if(total<Math.max(L.mutedUntil,blind)){pend=[]; slow=[]; trk=[]; trkKey=''; return;}
     if(total>rate*.15&&f>med*1.5+FLUX_MIN&&e>noise*1.6&&total-lastOn>rate*.045){lastOn=total; queue(Math.max(1,total-2*HOP),'f');}
     if(total>rate*.15) track();
+    follow();
     while(pend.length&&total-pend[0].s0>=span())analyse(pend.shift().s0);
     while(slow.length&&total-slow[0]>=span(true)) analyse(slow.shift(),true);
   };
@@ -303,6 +320,7 @@ function makeListener(rate,onNotes){
   L.time=()=>total/rate;
   return L;
 }
+const UP={h:5,back:14,stay:4,drop:12,floor:26,part:.8};   // Obertöne, Vergleich mit so vielen Stücken früher, so viele tief, so viel dB, Anteil
 /* Grenzen aus Messungen mit Klavieraufnahmen, Sprache, Raumhall und Tastenklopfen.
    e = wie gut ein Klavierton auf dieser Taste den Klang erklärt, mar = wie viel besser als die Nachbartasten,
    rise = wie viel stärker als vor dem Anschlag */
