@@ -66,7 +66,7 @@ test('Drehen: Fortschritt im Stück bleibt, Hinweis zum Drehen verschwindet, tro
   for(const s of [{width:1024,height:700},{width:600,height:900}]){await page.setViewportSize(s); await wait(page,1000); expect(await pg()).toBe(was);}
   // Lied: hochkant Hinweis, quer die Tastatur
   await page.setViewportSize({width:375,height:740}); await wait(page,1000);
-  await page.evaluate(()=>go('psongplay:stille:light')); await expect(page.locator('.rotate')).toBeVisible();
+  await page.evaluate(()=>go('psongplay:jakob:light')); await expect(page.locator('.rotate')).toBeVisible();
   await page.setViewportSize({width:740,height:375}); await wait(page,1000); await expect(page.locator('.kb')).toBeVisible();
   await page.setViewportSize({width:375,height:740}); await wait(page,1000); await expect(page.locator('.rotate')).toBeVisible();
   await page.locator('#rskip').click();
@@ -74,7 +74,7 @@ test('Drehen: Fortschritt im Stück bleibt, Hinweis zum Drehen verschwindet, tro
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
   // Übung: zurück zur Auswahl statt falsche Antwort
   await page.evaluate(()=>go('pread2')); await page.locator('#rskip').click();
-  await expect(page.locator('[data-go="pread2"]')).toBeVisible();
+  await expect(page.locator('.tile.today')).toBeVisible();
   expect((await saved(page)).tests['piano:read2']).toBeUndefined();
 });
 

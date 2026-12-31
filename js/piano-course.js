@@ -1,9 +1,8 @@
-/* Klavier: Startseite für Erwachsene, Stücke mit beiden Händen, Spickzettel zum P-145BT (weitere Übungen für Erwachsene: js/piano-grown.js).
-   Inhalte in js/data-course.js. Ergebnis eines Stücks: tests['piece:<id>:<r|l|b>']. */
-const PC=id=>PIECES.find(p=>p.id===id);
+/* Klavier: Startseite für Erwachsene, Seite einer Melodie mit Aufbau, Notenbild, Spickzettel zum P-145BT (weitere Übungen für Erwachsene: js/piano-grown.js).
+   Inhalte in js/data-course.js. Ergebnis einer Melodie: tests['piece:<id>:<r|l|e|b|mr|mb>']. */
 const HANDS={r:{icon:'🫱',name:'Rechte Hand'},l:{icon:'🫲',name:'Linke Hand'},b:{icon:'🙌',name:'Beide Hände'}};
 const isGrown=()=>liveOpts.who==='grown';
-const pieceParts=p=>({r:parsePart(p.r||SG(p.song).notes),l:parsePart(p.l)});
+const pieceParts=p=>({r:parsePart(p.r),l:parsePart(p.l)});
 /* Klavier-Seiten im Modus «Erwachsene» benutzen den eigenen Spielstand (vor dem Zeichnen jeder Seite) */
 ON_GO.push((s,sub)=>useProfile(!!sub&&sub.id==='piano'&&isGrown()));
 
@@ -12,36 +11,33 @@ function whoHTML(){return `<div class="who" role="group" aria-label="Wer übt?">
   <button class="btn small${isGrown()?'':' sun'}" data-who="kid" aria-pressed="${!isGrown()}">🧒 Kind</button>
   <button class="btn small${isGrown()?' sun':''}" data-who="grown" aria-pressed="${isGrown()}">🧑 Erwachsene</button></div>`;}
 function bindWho(){app.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{liveOpts.who=b.dataset.who; saveLive(); go('piano');});}
-const pieceBest=id=>Math.max(...Object.keys(HANDS).map(h=>bestOf(`piece:${id}:${h}`)));
-function pieceTile(p){
-  const done=Object.keys(HANDS).filter(h=>bestOf(`piece:${p.id}:${h}`)>=75).map(h=>HANDS[h].name);
-  return `<button class="btn tile" data-go="ppiece:${p.id}"><span class="icon" style="background:var(--tang)">${p.icon}</span>
-  <span class="tx"><span class="name">${p.title} ${medalBadge(`piece:${p.id}:b`)}</span><span class="meta">${done.length?'Geschafft: '+done.join(', '):p.sub}</span></span></button>`;
+/* Geschafft heisst: mit beiden Händen */
+const pieceBest=id=>wayBest(PC(id),'b',bestOf);
+const wayGo=(id,h)=>h==='mb'?`pband:${id}:b`:`pway:${id}:${h}`;
+/* Kachel einer Melodie mit einem Punkt pro Stufe */
+function tuneTile(p){
+  const way=wayOf(p), ok=way.map(h=>wayBest(p,h,bestOf)>=WAY_OK), n=ok.filter(Boolean).length;
+  return `<button class="btn tile" data-go="ppiece:${p.id}"><span class="icon" style="background:${pieceBest(p.id)>=WAY_OK?'var(--grass)':'var(--sky)'}">${p.icon}</span>
+  <span class="tx"><span class="name">${p.title} ${medalBadge(`piece:${p.id}:b`)}</span><span class="meta">${p.sub||''}</span><span class="pdots" role="img" aria-label="${n} von ${way.length} Stufen geschafft">${ok.map(x=>`<i class="${x?'on':''}"></i>`).join('')}</span></span></button>`;
 }
-/* Ein Kurs-Eintrag: Ziel, Anzeige und ob er geschafft ist */
-function courseItem(x){
-  const [k,id]=x.split(':');
-  if(k==='info'){const i=INFOS[id]; return {go:'pinfo:'+id,icon:i.icon,name:i.title,sub:'Kurz lesen',done:!!data.prefs['read_'+id]};}
-  if(k==='act'){const a=PA(id), n=a.levels?a.levels.filter((l,i)=>actBest(`${id}:${i+1}`)>=75).length:0;
-    return {go:'p'+id,icon:a.icon,name:a.name,sub:a.levels?`${a.sub} · ${n} von ${a.levels.length} Stufen`:a.sub,done:a.levels?n===a.levels.length:actBest(id)>=75,free:id==='free'};}
-  const p=PC(id); return {go:'ppiece:'+id,icon:p.icon,name:p.title,sub:p.sub,done:pieceBest(id)>=75};
+/* Alle Melodien: beim Kind die Lieder in der Reihenfolge des Wegs, bei Erwachsenen alles */
+const kidTunes=()=>{const at=p=>KID_PATH.flatMap(u=>u.items).findIndex(x=>x.startsWith(`tune:${p.id}:`)); return MELODIES.filter(p=>p.kid).sort((a,b)=>at(a)-at(b));};
+function tunesPage(){
+  const grown=isGrown(), all=grown?MELODIES:kidTunes(), tech=all.filter(p=>p.tech), songs=all.filter(p=>p.song||p.kid), rest=all.filter(p=>!p.tech&&!songs.includes(p));
+  const sec=(t,l,sub='')=>l.length?`<h3 class="sec">${t} <span class="sub">${sub}</span></h3><div class="list two">${l.map(tuneTile).join('')}</div>`:'';
+  app.innerHTML=`${topbar('piano',grown?'🎵 Alle Stücke':'🎵 Alle Lieder')}<p class="lead small">Jede Melodie führt in Stufen zum Spielen mit beiden Händen. Die Punkte zeigen, wie weit du bist.</p>
+  ${sec('Lieder',songs,'vom Leichten zum Schwierigen')}${sec('Stücke',rest)}${sec('Technik',tech)}`;
+  liveChip();
 }
+const tunesTile=()=>`<h3 class="sec">Frei wählen</h3><div class="list two"><button class="btn tile" data-go="ptunes"><span class="icon" style="background:var(--sky)">🎵</span><span class="tx"><span class="name">${isGrown()?'Alle Stücke':'Alle Lieder'}</span><span class="meta">${(isGrown()?MELODIES:kidTunes()).length} Melodien, alle bis zu beiden Händen</span></span></button>
+  <button class="btn tile" data-go="pfree"><span class="icon" style="background:var(--grape)">🎹</span><span class="tx"><span class="name">Frei spielen</span><span class="meta">Ausprobieren und aufnehmen</span></span></button></div>`;
 function grownHome(){
-  const units=COURSE.map(u=>({...u,list:u.items.map(courseItem)}));
   app.innerHTML=`${topbar('home','🎹 Klavier')}
-  ${whoHTML()}${liveBannerHTML()}${lessonsHTML()}${trainingHTML()}${fingerHelp()}
-  <h2 class="part">Vertiefen und frei üben</h2>
-  ${units.map(u=>`<details class="unit" data-unit="${u.name}"${data.prefs.unit===u.name?' open':''}><summary><span class="ui">${u.icon}</span><span class="tx"><b>${u.name}</b><span class="small">${u.sub}</span></span><span class="un">${u.list.filter(x=>x.done).length}/${u.list.filter(x=>!x.free).length}</span></summary>
-  <div class="list two">${u.list.map(x=>`<button class="btn tile" data-go="${x.go}"><span class="icon" style="background:${x.done?'var(--grass)':'var(--soft)'}">${x.done?'✓':x.icon}</span>
-    <span class="tx"><span class="name">${x.name}</span><span class="meta">${x.sub}</span></span></button>`).join('')}</div></details>`).join('')}
-  <h3 class="sec">Melodien <span class="sub">Rechte Hand, auch im Takt mit fallenden Noten</span></h3>
-  <div class="list two">${SONGS.map(s=>`<button class="btn tile" data-go="psong:${s.id}"><span class="icon" style="background:var(--sky)">${s.icon}</span><span class="tx"><span class="name">${s.title}</span></span></button>`).join('')}</div>
+  ${whoHTML()}${liveBannerHTML()}${pathHTML()}${trainingHTML()}${tunesTile()}${fingerHelp()}
   <h3 class="sec">P-145BT</h3>
   <div class="list"><button class="btn tile" data-go="pguide"><span class="icon" style="background:var(--sun)">📋</span><span class="tx"><span class="name">Spickzettel</span><span class="meta">Klänge, Metronom, Duo und mehr</span></span></button></div>
   <p class="small center">Dein Fortschritt ist vom Spielstand des Kindes getrennt. Klavierklang: Salamander Grand Piano von Alexander Holm (CC BY 3.0)</p>`;
-  bindWho(); bindBanner(); liveChip();
-  // der zuletzt geöffnete Bereich bleibt offen, wenn man aus einer Übung zurückkommt
-  app.querySelectorAll('.unit').forEach(d=>d.querySelector('summary').onclick=()=>{data.prefs.unit=d.open?'':d.dataset.unit; save(); if(!d.open) app.querySelectorAll('.unit[open]').forEach(x=>{if(x!==d) x.open=false;});});
+  bindWho(); bindBanner(); bindPath(); liveChip();
 }
 function pianoInfo(id){
   const i=INFOS[id];
@@ -64,16 +60,23 @@ function pianoGuide(){
   <p class="small">Nach der Bedienungsanleitung des P-145. Zum Üben mit der App am besten «Grand Piano 1» wählen, ohne Transponieren.</p></div>`;
 }
 
-/* ---------- Stück: Auswahl ---------- */
-function pieceMenu(id){
-  const p=PC(id), parts=pieceParts(p), spb=60/p.tempo;
-  app.innerHTML=`${topbar('piano',p.icon+' '+p.title)}<p class="lead small">${p.sub}</p>
-  <div class="list"><button class="btn tile" id="listen"><span class="icon" style="background:var(--sun)">👂</span><span class="tx"><span class="name">Anhören</span><span class="meta">Beide Hände im Zieltempo</span></span></button>
-  ${Object.entries(HANDS).map(([h,x])=>`<button class="btn tile" data-go="pscore:${id}:${h}"><span class="icon" style="background:var(--grape)">${x.icon}</span>
-    <span class="tx"><span class="name">${x.name} ${medalBadge(`piece:${id}:${h}`)}</span><span class="meta">${bestOf(`piece:${id}:${h}`)?`Bestes Ergebnis: ${bestOf(`piece:${id}:${h}`)} %`:'Noten lesen, die Musik wartet auf dich'}${flowOf(id,h)?` · Tempo ${flowOf(id,h)} %`:''}</span></span></button>`).join('')}
-  <button class="btn tile" data-go="ploop:${id}"><span class="icon" style="background:var(--grass)">🔁</span><span class="tx"><span class="name">Takte üben</span><span class="meta">Schwierige Stellen als Schleife, immer etwas schneller</span></span></button>
-  ${p.style?['r','b'].map(h=>`<button class="btn tile" data-go="pband:${id}:${h}"><span class="icon" style="background:var(--berry)">🥁</span>
-    <span class="tx"><span class="name">Mit Band, ${h==='b'?'beide Hände':'rechte Hand'} ${medalBadge(`piece:${id}:m${h}`)}</span><span class="meta">Im Takt spielen, die Noten fallen auf die Tasten</span></span></button>`).join(''):''}</div>${fingerGuide()}`;
+/* ---------- Seite einer Melodie: Aufbau in Stufen, darunter freies Üben. goal: Ziel auf dem Weg (r, l, b) ---------- */
+function pieceMenu(id,goal){
+  const p=PC(id); if(!p) return go('piano');
+  const parts=pieceParts(p), spb=60/p.tempo, way=wayOf(p), best=h=>wayBest(p,h,bestOf), end=GOALS[goal]?way.indexOf(goal):way.length-1;
+  // vorgeschlagen wird die erste offene Stufe bis zum Ziel; ist das Ziel erreicht, die nächste danach
+  const need=way.filter((h,i)=>i<=end&&(goal!=='l'||h==='l')), nx=need.find(h=>best(h)<WAY_OK)||way.find(h=>best(h)<WAY_OK);
+  const tile=(to,icon,name,sub,k,col='var(--grape)')=>`<button class="btn tile" data-go="${to}"><span class="icon" style="background:${col}">${icon}</span><span class="tx"><span class="name">${name} ${k?medalBadge(k):''}</span><span class="meta">${sub}${k&&bestOf(k)?` · ${bestOf(k)} %`:''}</span></span></button>`;
+  app.innerHTML=`${topbar('piano',p.icon+' '+p.title)}${p.sub?`<p class="lead small">${p.sub}</p>`:''}
+  <div class="list"><button class="btn tile" id="listen"><span class="icon" style="background:var(--sun)">👂</span><span class="tx"><span class="name">Anhören</span><span class="meta">So klingt es mit beiden Händen</span></span></button></div>
+  <h3 class="sec">Schritt für Schritt zu beiden Händen <span class="sub">${GOALS[goal]?`Dein Ziel jetzt: ${GOALS[goal]}`:''}</span></h3>
+  <ol class="ladder">${way.map((h,i)=>{const b=best(h), ok=b>=WAY_OK; return `<li><button class="btn tile${h===nx?' nextup':''}" data-go="${wayGo(id,h)}"><span class="icon" style="background:${ok?'var(--grass)':h===nx?'var(--sun)':'var(--soft)'}">${ok?'✓':i+1}</span>
+    <span class="tx"><span class="name">${plain(WAY[h].icon+' '+WAY[h].name)}</span><span class="meta">${WAY[h].sub}${b?` · bestes Ergebnis ${b} %`:''}</span></span></button></li>`;}).join('')}</ol>
+  <details class="unit freeprac"><summary><span class="ui">🎯</span><span class="tx"><b>Frei üben</b><span class="small">Einzelne Takte, ganz nach Noten, mit Band</span></span></summary><div class="list two">
+  ${tile(`ploop:${id}`,'🔁','Takte üben','Schwierige Stellen als Schleife, immer etwas schneller','','var(--grass)')}
+  ${p.song?tile(`psongplay:${id}:light`,'💡',SONG_MODES.light.name,SONG_MODES.light.sub,`song:${id}:light`):''}
+  ${Object.entries(HANDS).map(([h,x])=>tile(`pscore:${id}:${h}`,'🎼',`Nach Noten: ${x.name}`,'Am Stück, die Musik wartet auf dich'+(flowOf(id,h)?` · Tempo ${flowOf(id,h)} %`:''))).join('')}
+  ${way.includes('mb')?tile(`pband:${id}:r`,'🥁','Mit Band, rechte Hand','Im Takt, die Noten fallen auf die Tasten',`piece:${id}:mr`,'var(--berry)'):''}</div></details>${fingerGuide()}`;
   liveChip();
   const b=document.getElementById('listen'), nm=b.querySelector('.name'); let on=0;
   const reset=()=>{clearTimeout(on); on=0; nm.textContent='Anhören';};
@@ -132,12 +135,13 @@ function scoreSVG(steps,cur,p,hand,got){
 
 /* ---------- Stück spielen: die Musik wartet, bis alle Töne des Schritts gespielt sind ---------- */
 function pieceScore(id,hand){
-  const p=PC(id), key=`piece:${id}:${hand}`;
+  const p=PC(id), key=`piece:${id}:${hand}`; if(!p) return go('piano');
   scoreRun(p,pieceParts(p),hand,{route:`pscore:${id}:${hand}`,back:'ppiece:'+id,head:`${HANDS[hand].icon} ${p.title}`,key,title:p.title,
     log:['piano:'+id,`${p.title} (${HANDS[hand].name})`,'p-song'],done:flow=>{if(flow){const f=data.prefs.flow=data.prefs.flow||{}; f[id+':'+hand]=Math.max(f[id+':'+hand]||0,flow);}}});
 }
 /* ---------- Takte als Schleife: arg «Hand-erster Takt-Anzahl», ohne Takt die Auswahl ---------- */
 function pieceLoop(id,arg){
+  if(!PC(id)) return go('piano');
   const p=PC(id), parts=pieceParts(p), [h0,a0,n0]=(arg||'').split('-'), hand=HANDS[h0]?h0:'r', a=+a0, n=+n0||2, z=a+n-1;
   const steps=joinHands(hand==='l'?null:parts.r,hand==='r'?null:parts.l), best=data.prefs.loop||{}, k=(x,y)=>`${id}:${hand}:${x}-${y}`;
   const keep=s=>barOf(p,s.t)>=a&&barOf(p,s.t)<=z, name=(x,y)=>x===y?`Takt ${x}`:`Takte ${x}–${y}`;
@@ -242,6 +246,7 @@ function keysFor(ms,min=10){
 /* Stimmen zu einzelnen Tönen für «Im Takt» (l = linke Hand) */
 const flatNotes=(r,l)=>[...(r||[]).flatMap(e=>e.ms.map((m,i)=>({m,d:e.d,t:e.t,f:e.fs[i]}))),...(l||[]).flatMap(e=>e.ms.map((m,i)=>({m,d:e.d,t:e.t,f:e.fs[i],l:true})))].sort((a,b)=>a.t-b.t);
 function pieceBand(id,hand){
+  if(!PC(id)) return go('piano');
   const p=PC(id), parts=pieceParts(p), notes=flatNotes(parts.r,hand==='b'?parts.l:null);
   pianoPage(`pband:${id}:${hand}`); lastRun=null;
   songBeat(p,notes,keysFor(notes.map(n=>n.m)),topbar('ppiece:'+id,`🥁 ${p.title}`),(pct,errors)=>{
@@ -261,5 +266,5 @@ EXTRA_END.push(key=>{
 
 Object.assign(ROUTES,{
   pconnect:a=>pianoConnect(a), pguide:()=>pianoGuide(), pinfo:id=>pianoInfo(id),
-  ppiece:id=>pieceMenu(id), pscore:(id,h)=>pieceScore(id,h), pband:(id,h)=>pieceBand(id,h), ploop:(id,a)=>pieceLoop(id,a)
+  ptunes:()=>tunesPage(), ppiece:(id,g)=>pieceMenu(id,g), pscore:(id,h)=>pieceScore(id,h), pband:(id,h)=>pieceBand(id,h), ploop:(id,a)=>pieceLoop(id,a)
 });

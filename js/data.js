@@ -27,9 +27,9 @@ const STICKER_PACKS=[
 ];
 const LEVEL_STICKERS={1:['🦄','Einhorn'],2:['🌈','Regenbogen'],3:['🐉','Glücksdrache'],4:['👑','Krone'],
   5:['🦚','Pfau'],6:['🗽','Freiheitsstatue'],7:['🏰','Schloss']};
-/* Spezial-Sticker für Mathe (bestandener Klassen-Test) und Klavier (alle Weihnachtslieder gespielt) */
+/* Spezial-Sticker für Mathe (bestandener Klassen-Test) und Klavier (fünf Lieder mit beiden Händen). Den Samichlaus gab es früher für Weihnachtslieder: wer ihn hat, behält ihn */
 const MATH_LEVEL_STICKERS={1:['🐣','Küken'],2:['🧠','Kluger Kopf'],3:['🚀','Rakete']};
-const XMAS_STICKER=['🎅','Samichlaus'];
+const XMAS_STICKER=['🎅','Samichlaus'], PIANO_STICKER=['🎤','Bühnenstar'], PIANO_STICKER_N=5;
 const NUM_EN=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
 const NUM_DE=['eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn','zwanzig'];
 const W=(en,de,e)=>({en,de,e});

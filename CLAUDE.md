@@ -6,8 +6,8 @@
 - Schweizer Schreibweise: «ss» statt «ß», Schweizer Wörter (Glace, Velo, Kappe).
 - Keine Frameworks, kein Build-Schritt. Reines HTML/CSS/JavaScript, damit GitHub Pages die Dateien direkt ausliefert.
 - Dateien (Reihenfolge in index.html wichtig; js/main.js startet die App als letzte Datei):
-  - Inhalte: `js/data.js` (Englisch, Sticker), `js/data-math.js` (Mathe-Klassen und Themen), `js/data-piano.js` (Klavier-Levels, Übungen, Lieder, Rhythmen, Akkorde),
-    `js/data-course.js` (Stücke mit beiden Händen, Übungen, Akkordfolgen, Training und Themenliste für Erwachsene, Spickzettel P-145BT), `js/data-lessons.js` (geführte Klavier-Lektionen)
+  - Inhalte: `js/data.js` (Englisch, Sticker), `js/data-math.js` (Mathe-Klassen und Themen), `js/data-piano.js` (Klavier-Übungen, Lieder mit beiden Händen, Rhythmen, Akkorde),
+    `js/data-course.js` (Stücke, der Weg für Kinder `KID_PATH` und Erwachsene `COURSE`, Akkordfolgen, Training, Spickzettel P-145BT), `js/data-lessons.js` (geführte Klavier-Lektionen)
   - Reine Logik ohne Anzeige, geprüft von `scripts/test.js`: `js/logic.js` (Spielstand, Wiederholung, Sprachvergleich, Auswertung, «Heute üben»),
     `js/mathgen.js` (Mathe-Aufgaben erzeugen und prüfen, englische Zahlwörter), `js/pianologic.js` (Noten, Notenlinien, Lieder, Rhythmus- und Lied-Bewertung),
     `js/pitch.js` (Tonerkennung, MIDI-Nachrichten)
@@ -61,10 +61,17 @@
   Eltern-Reiter zeigt die Einmaleins-Tafel. `scripts/test.js` prüft 300 Aufgaben pro Thema auf richtige Lösung und Zahlenraum.
 - Klavier: Bildschirm-Tastatur (`attachKeyboard`, mehrere Finger), Klang aus `audio/piano/` (Salamander Grand Piano, CC BY 3.0, Quelle in LICENSE.txt),
   Töne dazwischen per Tonhöhe der Nachbaraufnahme. Noten als MIDI-Zahlen, Anzeige deutsch (C D E F G A H, B = Bb).
-  Lieder in `SONGS` («C4:1 D4:2 R:1», Schläge), nur gemeinfreie Melodien; `xmas:true` für Weihnachtslieder (alle gespielt → Sticker `XMAS_STICKER`).
-  Modi: Stück für Stück (`parts`: Teile aus `splitSong` vorspielen und nachspielen, dann das ganze Lied), Leuchttasten, Noten (beide warten),
-  Im Takt (fallende Noten, `scoreSong`); Ergebnis `tests['song:<id>:<modus>']`, Modi-Liste ist `Object.keys(SONG_MODES)`.
-  Lernweg in kleinen Schritten: «Tasten kennenlernen» (`plearn`, Taste leuchtet mit Merkhilfe `KEY_TIPS`, dann Frage ohne Leuchten),
+  Lieder in `SONGS` («C4:1 D4:2 R:1», Schläge), nur gemeinfreie Melodien; keine Weihnachtslieder (auf Wunsch entfernt; der alte Sticker `XMAS_STICKER` bleibt,
+  wo er schon verdient ist). Fünf Lieder mit beiden Händen → `PIANO_STICKER`.
+  `ch` = Akkorde pro Takt, daraus baut `lied(…, Muster)` die linke Hand (`lhPart`: grund, quint, puls, wechsel, oom, brech) und die einfache Fassung `e`.
+  Modi mit der rechten Hand allein: Leuchttasten, Noten (beide warten), Im Takt (fallende Noten, `scoreSong`); Ergebnis `tests['song:<id>:<modus>']`.
+- Ein Bestand für alle Melodien: `MELODIES` (Lieder + Stücke, `PC(id)`), eine Seite `ppiece:<id>:<Ziel>` (`psong:<id>` zeigt dieselbe). Aufbau in Stufen `wayOf`:
+  r, l, e (zusammen, links nur Grundtöne), b, mb (mit Band); Schritte aus `buildWay`, gespielt über `pieceWay` → `runSteps` (wie Lektionen),
+  Ergebnis `tests['piece:<id>:<Stufe>']`, geschafft ab `WAY_OK` %. Kindertexte dazu (`WAY_KID`) sind aufgenommene Sätze.
+- Der Weg: `KID_PATH`/`COURSE` mischen `lesson:`, `act:`, `info:` und `tune:<id>:<r|l|b>`. Jede Lektion genau einmal und in der Reihenfolge von `LESSONS`,
+  jede Melodie bis `:b` (prüft `scripts/test.js`); `side:true` läuft nebenher. Nächster Schritt: `pathNext`, Anzeige `pathHTML`, Knopf am Schluss `nextBtn`.
+  Neue Melodien immer in den Weg einordnen. Alte Ergebnisse (`ode2` usw.) übernimmt `movePieces` in js/logic.js.
+- Übungen in kleinen Schritten: «Tasten kennenlernen» (`plearn`, Taste leuchtet mit Merkhilfe `KEY_TIPS`, dann Frage ohne Leuchten),
   «Noten benennen» (`pname`, Note → Name, `NOTE_TIPS`, Wiederholung `piano:name|<midi>`), dann «Note → Taste» (`pread`).
   Übungen beginnen mit wenigen Tönen (C D E) und nehmen weitere dazu. «Anhören» wird während des Lieds zu «Stopp».
   Zeit immer über `pnow()`/`ctxAt()` (die Bedienungs-Tests ersetzen `pnow`, weil die Audio-Uhr in Playwright stillsteht).
@@ -109,7 +116,7 @@
 - Verlauf (`pstats`): `data.hist` pro Tag, nur beim Spielstand der Erwachsenen: Zeit über `playTick` (jeder Anschlag), Ergebnisse über `EXTRA_END`, Auswertung `histRange`.
   Stücke mit `tech:true` zeigen am Schluss die Gleichmässigkeit (`evenPct`).
 - Stücke: `PIECES` (`r`/`l` mit Akkorden «C4+E4» und Fingersatz «/135», `up` Auftakt, `kid:true` auch für Kinder), beide Hände müssen gleich lang
-  sein (prüft `scripts/test.js`). Ergebnis `tests['piece:<id>:<r|l|b>']`, Tempo in `prefs.flow`. Kurs in `COURSE`.
+  sein (prüft `scripts/test.js`). Ergebnis `tests['piece:<id>:<r|l|b>']`, Tempo in `prefs.flow`.
   Funktionen im Spickzettel nur nach der Yamaha-Anleitung.
 - Tests: pro Thema 10, pro Level 12 Aufgaben (hören → Bild, Bild → Wort, Deutsch → Englisch, Satz bauen, selbst sagen), ein Versuch pro Aufgabe (sagen: zwei).
   «Sag es auf Englisch» (`sayStep`) nur, wenn die App zuhören kann (`canSpeak()`); auch in «Heute üben» für Einträge ab Stufe 2.

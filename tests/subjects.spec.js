@@ -161,14 +161,16 @@ const noteOfStaff=page=>page.evaluate(()=>{
   return whites[whites.indexOf(64)+step];
 });
 
-test('Klavier: Startseite mit Weihnachtsliedern, Levels und Übungen',async({page})=>{
+test('Klavier: ein Weg aus Lektionen, Übungen und Liedern, keine Weihnachtslieder mehr',async({page})=>{
   await start(page);
   await page.locator('.tile.subject[data-go="piano"]').click();
-  await expect(page.locator('h3.sec').first()).toContainText('Weihnachtslieder');
-  const n=await page.evaluate(()=>({x:SONGS.filter(s=>s.xmas).length,songs:SONGS.length,acts:PIANO_ACTS.filter(a=>a.level).length}));
-  expect(n.x).toBeGreaterThanOrEqual(5);
-  await expect(page.locator('[data-go^="psong:"]')).toHaveCount(n.songs);
-  await expect(page.locator('[data-go^="p"][data-go*="find"], [data-go^="pfree"], [data-go^="plearn"], [data-go^="pname"], [data-go^="phigh"], [data-go^="pread"], [data-go^="prhythm"], [data-go^="pecho"], [data-go^="pchord"]')).toHaveCount(n.acts);
+  await expect(page.locator('.tile.today')).toContainText('Deine ersten drei Töne');
+  const n=await page.evaluate(()=>KID_PATH.length); await expect(page.locator('.unit')).toHaveCount(n); await expect(page.locator('.unit[open]')).toHaveCount(1);
+  await expect(page.locator('#app')).not.toContainText('Weihnacht');
+  await page.locator('[data-go="ptunes"]').click();
+  await expect(page.locator('[data-go^="ppiece:"]')).toHaveCount(await page.evaluate(()=>MELODIES.filter(p=>p.kid).length));
+  // alte Seite eines entfernten Lieds führt zur Übersicht
+  await page.evaluate(()=>go('psong:jingle')); await expect(page.locator('.tile.today')).toBeVisible();
 });
 
 test('Frei spielen: Tasten, Aufnahme und Abspielen',async({page})=>{
@@ -238,31 +240,9 @@ test('Tasten kennenlernen: Taste leuchtet, dann Frage ohne Leuchten; Noten benen
   await expect(page.locator('.end')).toContainText('9 von 10');
 });
 
-test('Lied Stück für Stück: Teil hören, nachspielen, am Schluss das ganze Lied',async({page})=>{
-  await page.setViewportSize({width:1024,height:768});
-  await start(page);
-  await page.evaluate(()=>go('psongplay:entchen:parts'));
-  const parts=await page.evaluate(()=>{const s=SG('entchen'); return splitSong(parseSong(s.notes),s.beats||4).map(p=>p.map(n=>n.m));});
-  for(let i=0;i<parts.length;i++){
-    await expect(page.locator('#pt')).toContainText('Hör zu');
-    await page.locator(`.key[data-m="${parts[i][0]}"]`).waitFor();
-    await wait(page,8000);
-    await expect(page.locator('#pt')).toContainText('Jetzt du');
-    if(i===0){await press(page,parts[0][0]+2); await expect(page.locator('.fb')).toContainText('leuchtende Taste');}
-    for(const m of parts[i]){await expect(page.locator(`.key[data-m="${m}"]`)).toHaveClass(/next/); await press(page,m);}
-    await wait(page,1500);
-  }
-  await expect(page.locator('#pt')).toContainText('ganze Lied');
-  for(const m of parts.flat()) await press(page,m);
-  await wait(page,1500);
-  await expect(page.locator('.end')).toBeVisible();
-  const d=await page.evaluate(()=>JSON.parse(localStorage.getItem('englisch-lernen-v1')));
-  expect(d.tests['song:entchen:parts'].best).toBeGreaterThanOrEqual(95);
-});
-
 test('Lied anhören lässt sich stoppen',async({page})=>{
   await start(page);
-  await page.evaluate(()=>go('psong:jingle'));
+  await page.evaluate(()=>go('psong:mary'));
   await page.locator('#listen').click();
   await expect(page.locator('#listen .name')).toHaveText('Stopp');
   await page.locator('#listen').click();
@@ -273,19 +253,22 @@ test('Lied anhören lässt sich stoppen',async({page})=>{
   await expect(page.locator('#listen .name')).toHaveText('Anhören');
 });
 
-test('Lied mit Leuchttasten: Weihnachts-Sticker, wenn alle Weihnachtslieder gespielt sind',async({page})=>{
+test('Melodie: Aufbau in Stufen, nächste Stufe, Sticker für fünf Lieder mit beiden Händen',async({page})=>{
   await page.setViewportSize({width:1024,height:768});
-  const tests={}; for(const id of ['wewish','joy','stille','deck']) tests[`song:${id}:light`]={best:80};
+  const tests={'song:buns:light':{best:80}}; for(const id of ['mary','entchen','twinkle']) tests[`piece:${id}:b`]={best:80};
+  for(let i=1;i<11;i++) tests['lesson:k'+i]={best:90};
+  tests['piece:funf:b']={best:90};
   await start(page,{stars:0,known:{},tests});
-  await page.evaluate(()=>go('psongplay:jingle:light'));
-  const notes=await page.evaluate(()=>parseSong(SG('jingle').notes).map(n=>n.m));
-  for(const m of notes){
-    await expect(page.locator(`.key[data-m="${m}"]`)).toHaveClass(/next/);
-    await press(page,m);
-  }
-  await wait(page,1500);
-  await expect(page.locator('.end')).toContainText('100 %');
-  await expect(page.locator('.newstk')).toContainText('🎅');
+  await page.evaluate(()=>go('ppiece:buns:b'));
+  await expect(page.locator('.ladder li')).toHaveCount(4);
+  await expect(page.locator('.ladder .nextup')).toContainText('Linke Hand');   // rechts zählt das frühere Ergebnis
+  // linke Hand durchspielen, danach kommt «Beide Hände»
+  const play=async h=>{await page.evaluate(h=>go('pway:buns:'+h),h);
+    for(let k=0;k<200&&!await page.locator('.end').count();k++){await page.evaluate(()=>[...document.querySelectorAll('.key.next')].forEach(e=>LIVE.kb.down(+e.dataset.m,pnow(),null))); await wait(page,400);}};
+  await play('l'); await expect(page.locator('.end .btn.sun').first()).toContainText('Nächste Stufe: Beide Hände');
+  await play('b'); await expect(page.locator('.newstk').first()).toContainText('🎤');
+  await expect(page.locator('.end')).toContainText('Nächste Lektion: ');
+  await page.evaluate(()=>go('ppiece:buns:b')); await expect(page.locator('.ladder .nextup')).toContainText('Mit der Band');
 });
 
 test('Lied mit Noten: falsche Taste zählt als Fehler',async({page})=>{
@@ -356,7 +339,7 @@ test('Hoch oder tief, Nachspielen, Rhythmus und Akkorde laufen durch',async({pag
 test('Klavier hochkant auf dem Handy: Hinweis zum Drehen bei grossen Liedern',async({page})=>{
   await page.setViewportSize({width:375,height:740});
   await start(page);
-  await page.evaluate(()=>go('psongplay:stille:light'));
+  await page.evaluate(()=>go('psongplay:jakob:light'));
   await expect(page.locator('.rotate')).toBeVisible();
   await page.evaluate(()=>go('psongplay:entchen:light'));
   await expect(page.locator('.key.white')).toHaveCount(8);
@@ -391,14 +374,14 @@ test('Eltern: Reiter für Mathe (Einmaleins-Tafel) und Klavier (Lieder)',async({
   await expect(page.locator('.mtable .mt.good')).toHaveCount(2);  // 2·5 und 5·2
   await expect(page.locator('#tabbody .hard')).toContainText('gerechnet: 24');
   await page.locator('[data-tab="2"]').click();
-  await expect(page.locator('#tabbody .hardtbl')).toContainText('Stille Nacht');
+  await expect(page.locator('#tabbody .hardtbl')).toContainText('Bruder Jakob');
   await expect(page.locator('#tabbody .hard')).toContainText('gedrückt: F4');
 });
 
 test('Handy-Breite: Mathe und Klavier ohne seitliches Scrollen',async({page})=>{
   await page.setViewportSize({width:360,height:740});
   await start(page);
-  for(const r of ['math','mtopic:clock','mpractice:money','mpractice:numberline','mpractice:placevalue','piano','pfind','pread','psong:stille','parents']){
+  for(const r of ['math','mtopic:clock','mpractice:money','mpractice:numberline','mpractice:placevalue','piano','pfind','pread','psong:mac','parents']){
     await page.evaluate(x=>go(x),r);
     const w=await page.evaluate(()=>document.documentElement.scrollWidth);
     expect(w,r).toBeLessThanOrEqual(360);
@@ -407,13 +390,13 @@ test('Handy-Breite: Mathe und Klavier ohne seitliches Scrollen',async({page})=>{
 
 test('Klavier: Hand und Finger stehen auf den Tasten, in den Noten und bei den fallenden Noten',async({page})=>{
   await start(page);
-  await page.evaluate(()=>go('psong:entchen')); await expect(page.locator('.fguide .handpic')).toHaveCount(1);
+  await page.evaluate(()=>go('psong:entchen')); await expect(page.locator('.fguide .handpic')).toHaveCount(2);
   await page.evaluate(()=>go('psongplay:entchen:light'));
   await expect(page.locator('.key[data-m="60"] .kf.r')).toHaveText('1'); await expect(page.locator('#hl')).toContainText('Finger 1 (Daumen)');
   await page.evaluate(()=>LIVE.kb.down(60,pnow()));
   await expect(page.locator('.kf')).toHaveCount(1); await expect(page.locator('.key[data-m="62"] .kf')).toHaveText('2');
   await page.evaluate(()=>go('psongplay:ode:notes')); await expect(page.locator('.staff .fing.now')).toHaveText('3'); await expect(page.locator('.kf')).toHaveCount(0);
-  await page.evaluate(()=>go('pscore:ode2:b'));
+  await page.evaluate(()=>go('pscore:ode:b'));
   await expect(page.locator('.key[data-m="48"] .kf.l')).toHaveText('5'); await expect(page.locator('.key[data-m="64"] .kf.r')).toHaveText('3');
   await expect(page.locator('.hands')).toContainText('Linke Hand');
   // fallende Noten: Finger als reiner Text (Elemente darin bremsen jedes Bild)

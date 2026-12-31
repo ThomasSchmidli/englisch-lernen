@@ -1,18 +1,47 @@
 /* Geführte Lektionen: erklären, vormachen, nachspielen, mit der Band spielen. Die App führt von Schritt zu Schritt,
    weiter geht es meist durch Spielen (die Hände bleiben am Klavier). Inhalte in js/data-lessons.js.
+   Denselben Ablauf (runSteps) nutzt der Aufbau jeder Melodie (pieceWay): Schritte aus buildWay in js/pianologic.js, Ergebnis tests['piece:<id>:<r|l|e|b>'].
    Ergebnis: tests['lesson:<id>']; angefangene Lektion in prefs.lesson {id, i, pts}. */
 const LESSON_DONE=60;
 const lessonSet=()=>LESSONS[isGrown()?'grown':'kid'];
 const lessonOf=id=>[...LESSONS.kid,...LESSONS.grown].find(l=>l.id===id);
 const lessonDone=l=>bestOf('lesson:'+l.id)>=LESSON_DONE;
-const nextLesson=()=>lessonSet().find(l=>!lessonDone(l));
 
-/* ---------- Startseite: grosse Karte und Lektionen-Weg ---------- */
-function lessonsHTML(){
-  const all=lessonSet(), next=nextLesson(), n=all.filter(lessonDone).length, cur=next||all[all.length-1], half=data.prefs.lesson&&data.prefs.lesson.id===cur.id&&data.prefs.lesson.i>0;
-  return `<button class="btn tile today" data-go="plesson:${cur.id}"><span class="icon">▶</span><span class="tx"><span class="name">${half?'Weiter: ':`Lektion ${all.indexOf(cur)+1}: `}${cur.title}</span>
-    <span class="meta">${next?cur.goal:'Alle Lektionen geschafft! Spiel sie, so oft du willst.'} · ${n} von ${all.length} geschafft</span></span></button>
-  <div class="lpath">${all.map((l,i)=>`<button class="lstep${lessonDone(l)?' done':l===next?' now':''}" data-go="plesson:${l.id}" aria-label="Lektion ${i+1}: ${l.title}${lessonDone(l)?', geschafft':''}"><b>${lessonDone(l)?'✓':isGrown()?i+1:l.icon}</b><span>${l.title}</span></button>`).join('')}</div>`;
+/* ---------- Der Weg: Karte «als Nächstes» und Etappen (KID_PATH, COURSE in js/data-course.js) ---------- */
+const pathUnits=()=>isGrown()?COURSE:KID_PATH;
+const GOALS={r:'rechte Hand',l:'linke Hand',b:'beide Hände'};
+/* Ein Eintrag des Wegs: Ziel, Anzeige und ob er geschafft ist */
+function pathItem(x){
+  const [k,id,goal]=x.split(':');
+  if(k==='lesson'){const l=lessonOf(id); return {go:'plesson:'+id,icon:l.icon||'▶',name:l.title,sub:`Lektion ${lessonSet().indexOf(l)+1} · ${l.goal}`,done:lessonDone(l),cls:'les'};}
+  if(k==='info'){const i=INFOS[id]; return {go:'pinfo:'+id,icon:i.icon,name:i.title,sub:'Kurz lesen',done:!!data.prefs['read_'+id]};}
+  if(k==='act'){const a=PA(id), n=a.levels?a.levels.filter((l,i)=>actBest(`${id}:${i+1}`)>=75).length:0;
+    return {go:'p'+id,icon:a.icon,name:a.name,sub:a.levels?`${a.sub} · ${n} von ${a.levels.length} Stufen`:a.sub,done:a.levels?n===a.levels.length:actBest(id)>=75,free:id==='free'};}
+  const p=PC(id); return {go:`ppiece:${id}:${goal}`,icon:p.icon,name:p.title,sub:`Ziel: ${GOALS[goal]}`,done:wayBest(p,goal,bestOf)>=WAY_OK};
+}
+const nextStep=()=>pathNext(pathUnits(),x=>pathItem(x).done);
+function pathHTML(){
+  const units=pathUnits().map(u=>({...u,list:u.items.map(pathItem)})), nx=nextStep(), n=nx&&pathItem(nx);
+  const half=n&&data.prefs.lesson&&n.go==='plesson:'+data.prefs.lesson.id&&data.prefs.lesson.i>0;
+  const here=nx?pathUnits().find(u=>!u.side&&u.items.includes(nx)).name:'', open=data.prefs.unit===undefined?here:data.prefs.unit;
+  const main=units.filter(u=>!u.side).flatMap(u=>u.list).filter(x=>!x.free), done=main.filter(x=>x.done).length;
+  return `<button class="btn tile today" data-go="${n?n.go:'ptunes'}"><span class="icon">${n?'▶':'🏆'}</span><span class="tx"><span class="name">${n?(half?'Weiter: ':'')+n.name:'Der ganze Weg ist geschafft!'}</span>
+    <span class="meta">${n?n.sub:'Spiel deine Lieder, so oft du willst.'}</span></span></button>
+  <div class="progress pathbar" role="img" aria-label="${done} von ${main.length} Schritten geschafft"><span style="width:${Math.round(done/main.length*100)}%"></span></div>
+  <h2 class="part">Dein Weg <span class="sub">${done} von ${main.length} Schritten</span></h2>
+  ${units.map((u,i)=>`<details class="unit${u.name===here?' here':''}" data-unit="${u.name}"${open===u.name?' open':''}><summary><span class="ui">${u.icon}</span><span class="tx"><b>${u.side?'':(i+1)+'. '}${u.name}</b><span class="small">${u.sub}</span></span><span class="un">${u.list.filter(x=>x.done&&!x.free).length}/${u.list.filter(x=>!x.free).length}</span></summary>
+  <div class="list two">${u.list.map((x,k)=>`<button class="btn tile${u.items[k]===nx?' nextup':''}" data-go="${x.go}"><span class="icon" style="background:${x.done?'var(--grass)':x.cls?'var(--sun)':'var(--soft)'}">${x.done?'✓':x.icon}</span>
+    <span class="tx"><span class="name">${x.name}</span><span class="meta">${x.sub}</span></span></button>`).join('')}</div></details>`).join('')}`;
+}
+/* der zuletzt geöffnete Bereich bleibt offen, wenn man aus einer Übung zurückkommt; ohne eigene Wahl ist es die aktuelle Etappe */
+function bindPath(){
+  app.querySelectorAll('.unit').forEach(d=>d.querySelector('summary').onclick=()=>{data.prefs.unit=d.open?'':d.dataset.unit; save(); if(!d.open) app.querySelectorAll('.unit[open]').forEach(x=>{if(x!==d) x.open=false;});});
+}
+/* Knopf zum nächsten Schritt auf dem Weg (Ergebnis-Bildschirm); ist er in einer anderen Etappe, öffnet sie sich beim Zurückgehen */
+function nextBtn(key){
+  const nx=nextStep(); if(!nx) return '<p class="newstk">Du hast den ganzen Weg geschafft! 🏆</p>';
+  const n=pathItem(nx); if(data.prefs.unit!==undefined){delete data.prefs.unit; save();}
+  return `<p class="center"><button class="btn sun" data-go="${n.go}">${key==='lesson:'+n.go.slice(8)?'Gleich nochmal':nx.startsWith('lesson:')?'Nächste Lektion':'Weiter auf dem Weg'}: ${n.name}${nx.startsWith('tune:')?`, ${GOALS[nx.split(':')[2]]}`:''} ›</button></p>`;
 }
 
 /* ---------- Vorlesen auf Deutsch (für Kinder, die noch nicht gut lesen) ---------- */
@@ -29,13 +58,13 @@ function tutorSay(text,then,force){
     u.onend=end; speechSynthesis.speak(u);}catch(e){}}});
   later(once,1500+text.length*95);
 }
-CLEANUP.push(()=>{if(document.body.dataset.page==='plesson') stopVoice();});
+CLEANUP.push(()=>{if(['plesson','pway'].includes(document.body.dataset.page)) stopVoice();});
 
 /* ---------- Notenmaterial eines Schritts ---------- */
 function lessonMaterial(st){
   const p=st.piece?PC(st.piece):st.song?SG(st.song):null, hand=st.hand||(st.r&&st.l?'b':st.l?'l':'r');
-  const base=p?{...p,r:p.r||(p.song?SG(p.song).notes:p.notes),l:p.l||''}:{r:st.r||'',l:st.l||'',beats:st.beats||4,tempo:80};
-  let r=base.r?parsePart(base.r):[], l=base.l?parsePart(base.l):[], up=base.up||0;
+  const base=p?{...p,r:p.r||p.notes,l:p.l||''}:{r:st.r||'',l:st.l||'',beats:st.beats||4,tempo:80};
+  let r=base.r?parsePart(base.r):[], l=st.easy&&easyLeft(p)||(base.l?parsePart(base.l):[]), up=base.up||0;
   if(st.bars){r=cutBars(r,base,...st.bars); l=cutBars(l,base,...st.bars); up=st.bars[0]?0:up;}
   const m={r:hand==='l'?[]:r,l:hand==='r'?[]:l,beats:base.beats,up,tempo:st.tempo||base.tempo,key:base.key,style:st.band||base.style,hand,src:{r:base.r,l:base.l,beats:base.beats,up}};
   // feste Akkorde mitschneiden
@@ -48,30 +77,41 @@ function lessonMaterial(st){
 function pianoLesson(id){
   const L=lessonOf(id); if(!L) return go('piano');
   const set=LESSONS.kid.includes(L)?LESSONS.kid:LESSONS.grown, no=set.indexOf(L), kid=set===LESSONS.kid;
-  pianoPage('plesson:'+id);
   const steps=[...L.steps];
   // Aufwärmen mit dem Letzten aus der vorigen Lektion
   const prev=no&&set[no-1].steps.slice().reverse().find(s=>s.r||s.l||s.piece||s.song);
   if(prev&&lessonDone(set[no-1])) steps.unshift({...prev,...(prev.piece||prev.song?{bars:[prev.bars[0],Math.min(prev.bars[1],prev.bars[0]+4)]}:{}),band:null,demo:false,play:true,
     say:kid?TUTOR.warm:'Zum Aufwärmen: das Stück vom letzten Mal.'});
-  const saved=data.prefs.lesson, st0=saved&&saved.id===id&&saved.n===steps.length?saved:{i:0,pts:[]};
+  runSteps({id,steps,kid,route:'plesson:'+id,back:'piano',title:`${kid?L.icon:'🎹'} ${L.title}`,pref:'lesson',
+    end:pct=>{logAnswer('piano:lesson',L.title,'p-song',pct>=LESSON_DONE,null); testEnd('lesson:'+id,`Lektion ${no+1}: ${L.title}`,'piano',pct,100,'plesson:'+id,true);}});
+}
+/* Eine Stufe im Aufbau einer Melodie: h = r, l, e (zusammen, links einfach) oder b */
+function pieceWay(id,h){
+  const p=PC(id); if(!p||!WAY[h]||h==='mb'||!wayOf(p).includes(h)) return go(p?'ppiece:'+id:'piano');
+  const key=`piece:${id}:${h}`, route=`pway:${id}:${h}`;
+  lastRun=null;
+  runSteps({id:id+':'+h,steps:buildWay(p,h,!isGrown()),kid:!isGrown(),route,back:'ppiece:'+id,title:`${WAY[h].icon} ${p.title}`,pref:'way',
+    end:pct=>{logAnswer('piano:'+id,`${p.title} (${WAY[h].name})`,'p-song',pct>=WAY_OK,null); testEnd(key,`${p.title}: ${WAY[h].name}`,'ppiece:'+id,pct,100,route,true);}});
+}
+/* o: {id, steps, kid, route, back, title, pref: Name der Einstellung für «unterbrochen», end(pct)} */
+function runSteps({id,steps,kid,route,back,title,pref,end:finish}){
+  pianoPage(route);
+  const saved=data.prefs[pref], st0=saved&&saved.id===id&&saved.n===steps.length?saved:{i:0,pts:[]};
   let i=st0.i, pts=st0.pts.slice(), seq=0;
   const on=(f,ms)=>{const s=seq; later(()=>{if(s===seq) f();},ms);};
   const guard=f=>{const s=seq; return (...a)=>{if(s===seq) f(...a);};};
-  const head=()=>topbar('piano',`${kid?L.icon:'🎹'} ${L.title}`)+dots(steps.length,i);
+  const head=()=>topbar(back,title)+dots(steps.length,i);
   const bubble=(text,x='')=>`<div class="tutor${kid?'':' plain'}">${kid?'<span class="pia" aria-hidden="true">🐱</span>':''}<p>${text}</p>${kid?'<button class="btn small" id="talk" aria-label="Vorlesen">🔊</button>':''}${x}</div>`;
   const skipBtn='<button class="btn small" id="next">Weiter ›</button>';
   function next(p){
     seq++; stopAllNotes(); if(kid) stopVoice();
     if(p!==undefined&&p!==null) pts.push(p);
-    i++; data.prefs.lesson={id,i,pts,n:steps.length}; save();
+    i++; data.prefs[pref]={id,i,pts,n:steps.length}; save();
     if(i>=steps.length) return end();
     step();
   }
   function end(){
-    data.prefs.lesson=null; const pct=pts.length?Math.round(pts.reduce((a,b)=>a+b,0)/pts.length):0;
-    logAnswer('piano:lesson',L.title,'p-song',pct>=LESSON_DONE,null);
-    testEnd('lesson:'+id,`Lektion ${no+1}: ${L.title}`,'piano',pct,100,'plesson:'+id,true);
+    data.prefs[pref]=null; finish(pts.length?Math.round(pts.reduce((a,b)=>a+b,0)/pts.length):0);
   }
   function praise(el){if(kid){addStars(1); starFly(el||app.querySelector('.tutor'));}}
   const bindTalk=text=>{const b=document.getElementById('talk'); if(b) b.onclick=()=>{data.prefs.tutorVoice=true; tutorSay(text,null,true);};};
@@ -200,8 +240,14 @@ function pianoLesson(id){
   if(i>=steps.length) i=0;
   step();
 }
+EXTRA_END.push(key=>key.startsWith('lesson:')?nextBtn(key):'');
+/* Nach einer Melodie: die nächste Stufe, bis das Ziel auf dem Weg erreicht ist, dann weiter auf dem Weg */
 EXTRA_END.push(key=>{
-  if(!key.startsWith('lesson:')) return '';
-  const n=nextLesson(); return n?`<p class="center"><button class="btn sun" data-go="plesson:${n.id}">${n.id===key.slice(7)?'Gleich nochmal':'Nächste Lektion'}: ${n.title} ›</button></p>`:'<p class="newstk">Du hast alle Lektionen geschafft! 🏆</p>';
+  const m=key.match(/^(?:piece|song):([^:]+):(.+)$/), p=m&&PC(m[1]); if(!p) return '';
+  const x=nextStep(), open=x&&x.startsWith(`tune:${p.id}:`)?x.split(':')[2]:null, way=wayOf(p), ok=h=>wayBest(p,h,bestOf)>=WAY_OK;
+  // von einem offenen Ziel aus: die erste Stufe bis dahin, die noch fehlt
+  const until=open?way.indexOf(open):-1, h=way.find((h,i)=>i<=until&&!ok(h)&&(open==='b'||h===open));
+  if(h) return `<p class="center"><button class="btn sun" data-go="${wayGo(p.id,h)}">${key===`piece:${p.id}:${h}`?'Gleich nochmal':'Nächste Stufe'}: ${WAY[h].name} ›</button></p>`;
+  return isGrown()&&planNow().some(q=>q.x==='piece:'+p.id)?'':nextBtn(key);
 });
-ROUTES.plesson=id=>pianoLesson(id);
+Object.assign(ROUTES,{plesson:id=>pianoLesson(id),pway:(id,h)=>pieceWay(id,h)});

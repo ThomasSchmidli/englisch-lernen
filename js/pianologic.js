@@ -91,20 +91,6 @@ function scoreSong(expected,presses,perfect=.15,good=.3){
   return {res,perfect:p,good:g,miss:res.filter(x=>x==='miss').length,extra,pct};
 }
 
-/* Lied in kurze Teile zum Nachspielen teilen: ganze Takte zusammennehmen, höchstens maxNotes Töne pro Teil
-   (ein einzelner längerer Takt bleibt ganz); ein zu kurzer letzter Teil (unter 3 Tönen) kommt zum vorherigen. */
-function splitSong(notes,beats,maxNotes=8){
-  const bars=[];
-  notes.forEach(n=>{const b=Math.floor(n.t/beats+1e-9); if(!bars.length||bars[bars.length-1].b!==b) bars.push({b,notes:[]}); bars[bars.length-1].notes.push(n);});
-  const parts=[]; let cur=[];
-  for(const bar of bars){
-    if(cur.length&&cur.length+bar.notes.length>maxNotes){parts.push(cur); cur=[];}
-    cur=cur.concat(bar.notes);
-  }
-  if(cur.length){if(cur.length<3&&parts.length) parts[parts.length-1]=parts[parts.length-1].concat(cur); else parts.push(cur);}
-  return parts;
-}
-
 /* Stimme einer Hand (Schreibweise in js/data-course.js): [{ms:[Töne], fs:[Finger], d, t}] */
 function parsePart(str){
   let t=0; const out=[];
@@ -308,4 +294,64 @@ function dailyPlan(areas,best,done,day){
     const ok=a.items.filter(x=>best(x)>=75), next=a.items.find(x=>best(x)<75);
     return {...a,x:next&&!(ok.length&&(n+i)%3===0)?next:ok[n%ok.length],done:false};
   });
+}
+
+/* ---------- Melodien: Aufbau zum Spielen mit beiden Händen, der Weg ---------- */
+/* Alle Melodien (Lieder und Stücke) in einer Form: r = rechte, l = linke Hand */
+const MELODIES=[...SONGS.map(s=>({...s,r:s.notes,kid:true,song:true})),...PIECES];
+const PC=id=>MELODIES.find(p=>p.id===id);
+const barCount=p=>Math.ceil((songLength(parsePart(p.r).concat(parsePart(p.l)))-(p.up||0))/p.beats-1e-6);
+/* Einfache linke Hand: pro Takt (oder Akkord) nur der erste tiefe Ton, lang gehalten. null, wenn die linke Hand schon so einfach ist.
+   Bei Technikstücken spielen beide Hände dasselbe, da hilft das nicht. */
+function easyLeft(p){
+  if(p.tech) return null;
+  if(p.e) return parsePart(p.e);
+  const l=parsePart(p.l), up=p.up||0, out=[], end=songLength(l);
+  const cuts=p.ch?p.ch.split(' ').flatMap((b,i)=>b.split('-').map((c,k,a)=>up+(i+k/a.length)*p.beats)):Array.from({length:barCount(p)},(x,i)=>up+i*p.beats);
+  cuts.forEach((t0,i)=>{const t1=i+1<cuts.length?cuts[i+1]:end, e=l.find(e=>e.t>=t0-1e-6&&e.t<t1-1e-6); if(!e) return;
+    const q=out[out.length-1]; out.push({ms:[e.ms[0]],fs:[e.fs[0]],d:t1-e.t,t:e.t,same:!!q&&q.ms[0]===e.ms[0]&&q.fs[0]===e.fs[0]});});
+  return l.length<=out.length*1.25&&l.every(e=>e.ms.length===1)?null:out;
+}
+/* Teile zum Lernen: 4 Takte, bei mehr als max Anschlägen 2 Takte (sehr volle: 1); was sich wiederholt, kommt nur einmal. [[von, bis], …] */
+function waySections(p,part,max=p.kid?10:16){
+  const n=barCount(p), count=(a,b)=>joinHands(cutBars(part.r,p,a,b),cutBars(part.l,p,a,b)).length, out=[], seen=new Set();
+  const all=size=>{const r=[]; for(let a=0;a<n;a+=size) r.push([a,Math.min(n,a+size)]); return r;};
+  // zwei Takte gehören meist zusammen; nur ein sehr voller Teil wird nochmals halbiert
+  const list=all(4).every(x=>count(...x)<=max)?all(4):all(2).flatMap(([a,b])=>b-a>1&&count(a,b)>max*1.6?[[a,a+1],[a+1,b]]:[[a,b]]), z=list[list.length-1];
+  if(list.length>1&&count(...z)<3){list.pop(); list[list.length-1]=[list[list.length-1][0],n];}   // ein zu kurzer Rest gehört zum letzten Teil
+  for(const [a,b] of list){
+    if(!count(a,b)) continue;
+    // der Auftakt des ersten Teils zählt beim Vergleich nicht
+    const up=a?0:p.up||0, sig=JSON.stringify(['r','l'].map(h=>cutBars(part[h],p,a,b).filter(e=>e.t>=up-1e-6).map(e=>[e.ms,e.d,Math.round((e.t-up)*1000)])));
+    if(!seen.has(sig)){seen.add(sig); out.push([a,b]);}
+  }
+  return out;
+}
+/* Stufen des Aufbaus: r rechts, l links, e zusammen mit einfacher linker Hand, b beide Hände, mb mit Band */
+const WAY={r:{icon:'🫱',name:'Rechte Hand',sub:'Die Melodie in kleinen Teilen'},l:{icon:'🫲',name:'Linke Hand',sub:'Die Begleitung allein'},
+  e:{icon:'🤝',name:'Zusammen, links einfach',sub:'Links nur ein langer Ton'},b:{icon:'🙌',name:'Beide Hände',sub:'Alles, wie es in den Noten steht'},
+  mb:{icon:'🥁',name:'Mit der Band',sub:'Beide Hände im Takt'}};
+const wayOf=p=>['r','l',...(easyLeft(p)?['e']:[]),'b',...(p.style||p.song?['mb']:[])];
+/* Welche Ergebnisse zählen für eine Stufe? Wer beide Hände kann, hat auch die Stufen davor */
+const wayKeys=(p,h)=>[...(h==='mb'?['mb']:h==='r'?['r','mr','b','mb']:[...new Set([h,'b','mb'])]).map(x=>`piece:${p.id}:${x}`),
+  ...(h==='r'&&p.song?['parts','light','notes','beat'].map(m=>`song:${p.id}:${m}`):[])];
+const wayBest=(p,h,best)=>Math.max(0,...wayKeys(p,h).map(best));
+const WAY_OK=75;
+/* Schritte einer Stufe für den Lektions-Ablauf (js/piano-lesson.js): Teile vormachen und nachspielen, dann alles am Stück */
+function buildWay(p,h,kid){
+  const T=(kid?WAY_KID:WAY_GROWN)[h], full={r:parsePart(p.r),l:parsePart(p.l)};
+  const part={r:h==='l'?[]:full.r,l:h==='r'?[]:h==='e'?easyLeft(p)||full.l:full.l}, n=barCount(p), secs=waySections(p,part), hand=h==='e'?'b':h;
+  const base={piece:p.id,hand,...(h==='e'?{easy:true}:{})}, whole=secs.length===1&&secs[0][0]===0&&secs[0][1]===n;
+  const steps=secs.map((bars,i)=>({...base,bars,say:i===0?T.first:bars[1]===n?T.last:T.more}));
+  const band=p.style||(p.beats===3?'walzer':'pop');
+  // Kinder: rechts gleich mit der Band; sonst nochmals alles, die Tasten leuchten weiter. Erwachsene: ab Noten
+  if(kid&&h==='r'&&(p.song||p.style)) steps.push({...base,bars:[0,n],say:T.all,band,demo:false,play:false});
+  else if(!whole||!kid) steps.push({...base,bars:[0,n],say:T.all,demo:false,...(kid?{play:true}:{})});
+  return steps;
+}
+/* Der nächste Schritt auf dem Weg: ab der letzten geschafften Lektion das Erste, das noch offen ist; dann, was vorne ausgelassen wurde.
+   So bleibt niemand an einem Lied hängen, das er überspringen möchte. done(x) = geschafft */
+function pathNext(units,done){
+  const all=units.filter(u=>!u.side).flatMap(u=>u.items).filter(x=>x!=='act:free'), at=all.reduce((a,x,i)=>x.startsWith('lesson:')&&done(x)?i:a,-1);
+  return all.slice(at+1).find(x=>!done(x))||all.find(x=>!done(x))||null;
 }

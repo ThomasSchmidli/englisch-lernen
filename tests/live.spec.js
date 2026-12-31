@@ -37,13 +37,13 @@ test('E-Piano über MIDI: verbinden, Probe, abstecken, Lied spielen',async({page
   await page.evaluate(()=>plug(false)); await expect(page.locator('#lst')).toContainText('Warte');
   await page.evaluate(()=>plug(true)); await expect(page.locator('#lst')).toContainText('Verbunden');
   // hochkant auf dem Handy: mit echtem Klavier hat jedes Lied Platz
-  await page.evaluate(()=>go('psongplay:stille:light'));
+  await page.evaluate(()=>go('psongplay:jakob:light'));
   await expect(page.locator('.rotate')).toHaveCount(0);
   await expect(page.locator('.livechip.on')).toBeVisible();
-  const notes=await page.evaluate(()=>parseSong(SG('stille').notes).map(n=>n.m));
+  const notes=await page.evaluate(()=>parseSong(SG('jakob').notes).map(n=>n.m));
   await tap(page,notes[0]-12); await expect(page.locator('.fb')).toContainText('zu tief');
   await tap(page,...notes); await page.clock.runFor(1500);
-  await expect(page.locator('.end')).toContainText('98 %');
+  await expect(page.locator('.end')).toContainText('97 %');
 });
 
 test('E-Piano über das Mikrofon: Töne kommen an, App hört sich nicht selbst, aus auf anderen Seiten',async({page})=>{
@@ -94,13 +94,13 @@ test('Erwachsene: Kurs, eigener Spielstand, Stück mit beiden Händen und Tempo'
   await start(page); await midiOn(page);
   await page.evaluate(()=>{addStars(3); go('piano');});
   await page.locator('[data-who="grown"]').click();
-  await expect(page.locator('.tile.today')).toContainText('Lektion 1: Erste Töne im Takt');
+  await expect(page.locator('.tile.today')).toContainText('Sitz und Hände');
   await expect(page.locator('.stars')).toBeHidden();
-  await page.locator('[data-unit="Ankommen"] summary').click();
-  await page.locator('[data-go="pinfo:haltung"]').click(); await page.locator('#ok').click();
-  await expect(page.locator('[data-go="pinfo:haltung"]')).toContainText('✓');
+  await page.locator('.unit [data-go="pinfo:haltung"]').click(); await page.locator('#ok').click();
+  await expect(page.locator('.unit [data-go="pinfo:haltung"]')).toContainText('✓');
+  await expect(page.locator('.tile.today')).toContainText('Erste Töne im Takt');
   await page.locator('[data-unit^="Akkorde"] summary').click(); await expect(page.locator('.unit[open]')).toHaveCount(1);
-  await page.locator('[data-go="ppiece:kadenz"]').click();
+  await page.locator('[data-go="ppiece:kadenz:b"]').click(); await page.locator('.freeprac summary').click();
   await page.locator('[data-go="pscore:kadenz:b"]').click();
   await expect(page.locator('.score .curbox')).toHaveCount(1);
   const steps=await page.evaluate(()=>{const p=pieceParts(PC('kadenz')); return joinHands(p.r,p.l).map(s=>s.ms);});
@@ -125,7 +125,7 @@ test('Erwachsene: Kurs, eigener Spielstand, Stück mit beiden Händen und Tempo'
 for(const part of [0,1]) test(`Alle Stücke in allen Händen lassen sich durchspielen (${part+1} von 2)`,async({page})=>{
   await page.setViewportSize({width:1024,height:768});
   await start(page); await midiOn(page);
-  const ids=(await page.evaluate(()=>PIECES.map(p=>p.id))).filter((x,i)=>i%2===part);
+  const ids=(await page.evaluate(()=>MELODIES.map(p=>p.id))).filter((x,i)=>i%2===part);
   for(const id of ids) for(const h of ['r','l','b']){
     await page.evaluate(([id,h])=>{go(`pscore:${id}:${h}`); const p=pieceParts(PC(id)); joinHands(h==='l'?null:p.r,h==='r'?null:p.l).forEach(s=>s.ms.forEach(m=>tap(m)));},[id,h]);
     await page.clock.runFor(1200);
@@ -136,11 +136,11 @@ for(const part of [0,1]) test(`Alle Stücke in allen Händen lassen sich durchsp
 for(const [w,h] of [[320,568],[390,844],[844,390],[768,1024],[1180,820]]) test(`Klavier-Seiten passen auf ${w}×${h}`,async({page})=>{
   await page.setViewportSize({width:w,height:h});
   await start(page); await midiOn(page);
-  for(const who of ['kid','grown']) for(const r of ['piano','plesson:k6','plesson:k10','plesson:e4','pband:twinkle2:b','pconnect','pguide','pinfo:bass','ppiece:elise','pscore:elise:b','pscore:menuett:l','pscore:vier:r','psongplay:stille:notes','preadb','pchord',...(who==='grown'?['pscore:gym:b','pscore:hanon1:b','ptriad','ptriad:4','psight:5','pinter:3','pmood:2','pecho2:3','pjam','pjamplay:0-pop-puls:wait','pjamplay:2-blues-wechsel:band','pjamplay:9-moll-lang:solo','pjamplay:0-blues-lang:solo']:[])]){
+  for(const who of ['kid','grown']) for(const r of ['piano','plesson:k6','plesson:k10','plesson:e4','pband:twinkle:b','ptunes','ppiece:mac:b','pway:mac:b','pway:mond:r','pway:berg:e','pway:elise:b','pway:chrom:l','pconnect','pguide','pinfo:bass','ppiece:elise','pscore:elise:b','pscore:menuett:l','pscore:vier:r','psongplay:jakob:notes','preadb','pchord',...(who==='grown'?['pscore:gym:b','pscore:hanon1:b','ptriad','ptriad:4','psight:5','pinter:3','pmood:2','pecho2:3','pjam','pjamplay:0-pop-puls:wait','pjamplay:2-blues-wechsel:band','pjamplay:9-moll-lang:solo','pjamplay:0-blues-lang:solo']:[])]){
     await page.evaluate(([who,r])=>{liveOpts.who=who; go(r);},[who,r]);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),r).toBeLessThanOrEqual(0);
     // Noten und Knöpfe dürfen nicht hinter der Tastatur liegen
-    if(r.startsWith('plesson')) expect(await page.evaluate(()=>{const k=document.querySelector('.kb').getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('.tutor,.staff,.lbar .btn')].map(e=>e.getBoundingClientRect().bottom))-k;}),r).toBeLessThanOrEqual(1);
+    if(/^(plesson|pway)/.test(r)) expect(await page.evaluate(()=>{const k=document.querySelector('.kb').getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('.tutor,.staff,.lbar .btn')].map(e=>e.getBoundingClientRect().bottom))-k;}),r).toBeLessThanOrEqual(1);
     if(/^(pscore|psight|pjamplay.*wait)/.test(r)&&(h>=700||w>800)) expect(await page.evaluate(()=>{const k=document.querySelector('.kb').getBoundingClientRect().top; return Math.max(...[...document.querySelectorAll('.score-bar .btn,.score,.fb')].map(e=>e.getBoundingClientRect().bottom))-k;}),r).toBeLessThanOrEqual(0);
   }
 });

@@ -1,4 +1,4 @@
-/* Klavier mit beiden Händen und Kurs für Erwachsene.
+/* Klavier: Stücke, der Weg für Kinder und Erwachsene, Training, Texte. Lieder mit beiden Händen auch in js/data-piano.js.
    Stücke: r = rechte Hand, l = linke Hand. Schreibweise wie bei den Liedern, dazu Akkorde mit «+» und Fingersatz mit «/»:
    «C4+E4+G4/135:4» = C-Dur mit den Fingern 1, 3 und 5, vier Schläge. up = Auftakt in Schlägen, beats = Schläge pro Takt.
    style = Begleitband (pop, marsch, walzer, ballade, swing; ohne style kein «Mit Band»), key = Tonart, ch = feste Akkorde pro Takt («C-G» = zwei Akkorde im Takt), tech = Technik (die App misst die Gleichmässigkeit).
@@ -19,15 +19,6 @@ const ALB={C:'C3/5 G3/1 E3/3 G3/1',F:'C3/5 A3/1 F3/2 A3/1',G:'B2/5 G3/1 D3/3 G3/
 const PIECES=[
   {id:'funf',kid:true,style:'pop',title:'Fünf Finger',icon:'🖐️',sub:'C bis G, jeder Finger hat seine Taste',tempo:80,beats:4,
    r:'C4/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 C4/1:4',l:'C3/5 D3/4 E3/3 F3/2 G3/1 F3/2 E3/3 D3/4 C3/5:4'},
-  {id:'entchen2',kid:true,style:'pop',title:'Alle meine Entchen',icon:'🦆',sub:'Links ein Ton pro Takt',tempo:90,beats:4,song:'entchen',
-   l:'C3/5:4 C3:4 F3/2:4 C3/5:4 F3/2:4 C3/5:4 G3/1:4 C3/5:4 G3/1:4 C3/5:4'},
-  {id:'twinkle2',kid:true,style:'pop',title:'Twinkle, Twinkle, Little Star',icon:'⭐',sub:'Links zwei Töne pro Takt',tempo:90,beats:4,song:'twinkle',
-   l:'C3/5:4 F3/2:2 C3/5:2 G3/1:2 C3/5:2 G3/1:2 C3/5:2 C3:2 G3/1:2 C3/5:2 G3/1:2 C3/5:2 G3/1:2 C3/5:2 G3/1:2 C3/5:4 F3/2:2 C3/5:2 G3/1:2 C3/5:2 G3/1:2 C3/5:2'},
-  {id:'ode2',kid:true,style:'marsch',title:'Ode an die Freude',icon:'🎻',sub:'Beethoven, links lange Töne',tempo:96,beats:4,
-   r:'E4/3 E4 F4/4 G4/5 G4 F4/4 E4/3 D4/2 C4/1 C4 D4/2 E4/3 E4/3:1.5 D4/2:0.5 D4:2 E4/3 E4 F4/4 G4/5 G4 F4/4 E4/3 D4/2 C4/1 C4 D4/2 E4/3 D4/2:1.5 C4/1:0.5 C4:2',
-   l:'C3/5:4 G3/1:4 C3/5:4 C3:2 G3/1:2 C3/5:4 G3/1:4 C3/5:4 G3/1:2 C3/5:2'},
-  {id:'stille2',kid:true,style:'walzer',title:'Stille Nacht',icon:'🌙',sub:'Gruber, links zwei Töne zusammen',tempo:76,beats:3,song:'stille',
-   l:['C3+G3','C3+G3','C3+G3','C3+G3','G3+B3','G3+B3','C3+G3','C3+G3','F3+A3','F3+A3','C3+G3','C3+G3','F3+A3','F3+A3','C3+G3','C3+G3','G3+B3','G3+B3','C3+G3','C3+G3','C3+G3','G3+B3','C3+G3'].map(two).join(' ')},
 
   {id:'cdur',tech:true,style:'pop',title:'Tonleiter C-Dur',icon:'🪜',sub:'Daumen untersetzen nach dem dritten Finger',tempo:80,beats:4,
    r:'C4/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/5 B4/4 A4/3 G4/2 F4/1 E4/3 D4/2 C4/1:2',l:'C3/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 B3/2 A3/3 G3/1 F3/2 E3/3 D3/4 C3/5:2'},
@@ -48,6 +39,16 @@ const PIECES=[
   {id:'saints',style:'swing',title:'When the Saints Go Marching In',icon:'🎺',sub:'Auftakt mit drei Tönen',tempo:120,beats:4,up:3,
    r:'C4/1 E4/3 F4/4 G4/5:4 R C4/1 E4/3 F4/4 G4/5:4 R C4/1 E4/3 F4/4 G4/5:2 E4/3:2 C4/1:2 E4/3:2 D4/2:4 R E4/3 E4 D4/2 C4/1:3 C4 E4/3:2 G4/5 G4 F4/4:2 E4/3 F4/4 G4/5:2 E4/3:2 C4/1:2 D4/2:2 C4/1:4',
    l:'R:3 C3/5:4 C3:4 C3:4 C3:4 C3:4 C3:4 G3/1:4 G3:4 C3/5:4 C3:4 F3/2:4 C3/5:4 C3:2 G3/1:2 C3/5:4'},
+  lied({id:'clementine',style:'walzer',key:'F',up:1,title:'Oh My Darling, Clementine',icon:'⛏️',sub:'Goldgräberlied im 3/4-Takt, links Bass und Griff',tempo:112,beats:3,ch:'F F F C C F C F',
+   r:'F4/2:0.5 F4:0.5 F4 C4/1 A4/4:0.5 A4:0.5 A4 F4/2 F4:0.5 A4/4:0.5 C5/5 C5 Bb4/4:0.5 A4/3:0.5 G4/2:2 G4:0.5 A4/3:0.5 Bb4/4 Bb4 A4/3:0.5 G4/2:0.5 A4/4 F4/2 F4:0.5 A4/4:0.5 G4/3 C4/1 E4/2:0.5 G4/4:0.5 F4/3:3'},'oom'),
+  lied({id:'auld',style:'ballade',key:'F',up:1,title:'Auld Lang Syne',icon:'🥂',sub:'Schottisches Lied zum Abschied, mit weitem Bogen',tempo:88,beats:4,ch:'F C F Bb F C Bb-C F F C F Bb F C Bb-C F',
+   r:'C4/1 F4/2:1.5 F4:0.5 F4 A4/4 G4/3:1.5 F4/2:0.5 G4/3 A4/4 F4/2:1.5 F4:0.5 A4/3 C5/4 D5/5:3 D5 C5/4:1.5 A4/2:0.5 A4 F4/1 G4/3:1.5 F4/2:0.5 G4/3 A4/5 F4/3:1.5 D4/2:0.5 D4 C4/1 F4/3:3 D5/5 C5/4:1.5 A4/2:0.5 A4 F4/1 G4/2:1.5 F4/1:0.5 G4/2 D5/5 C5/4:1.5 A4/2:0.5 A4 C5/4 D5/5:3 D5 C5/4:1.5 A4/2:0.5 A4 F4/1 G4/3:1.5 F4/2:0.5 G4/3 A4/5 F4/3:1.5 D4/2:0.5 D4 C4/1 F4/3:3 R'},'wechsel'),
+  lied({id:'largo',style:'ballade',title:'Largo aus der Neuen Welt',icon:'🌾',sub:'Dvořák, 9. Sinfonie: ruhig, links gebrochene Akkorde',tempo:66,beats:4,ch:'C Am C G C Am G C',
+   r:'E4/3:1.5 G4/5:0.5 G4:2 E4/3:1.5 D4/2:0.5 C4/1:2 D4/2 E4/3 G4/5:1.5 E4/3:0.5 D4/2:4 E4/3:1.5 G4/5:0.5 G4:2 E4/3:1.5 D4/2:0.5 C4/1:2 D4/2 E4/3 D4/2:1.5 C4/1:0.5 C4:4'},'brech'),
+  lied({id:'schwan',style:'ballade',key:'Am',title:'Schwanensee',icon:'🦢',sub:'Tschaikowsky, das Thema des Schwans, hier in a-Moll',tempo:80,beats:4,ch:'Am Am Am-F Am Am Am Am-F Am',
+   r:'E5/5:2 A4/1:0.5 B4/2:0.5 C5/3:0.5 D5/4:0.5 E5/5:1.5 C5/3:0.5 E5/5:1.5 C5/3:0.5 E5/5:1.5 A4/1:0.5 C5/4:0.5 A4/2:0.5 F4/1:0.5 C5/5:0.5 A4/3:4 E5/5:2 A4/1:0.5 B4/2:0.5 C5/3:0.5 D5/4:0.5 E5/5:1.5 C5/3:0.5 E5/5:1.5 C5/3:0.5 E5/5:1.5 A4/1:0.5 C5/4:0.5 A4/2:0.5 F4/1:0.5 C5/5:0.5 A4/3:4'},'brech'),
+  lied({id:'entertainer',style:'marsch',up:1,title:'The Entertainer',icon:'🎩',sub:'Joplin, Ragtime: links der Schritt, rechts dazwischen',tempo:112,beats:4,ch:'C C C-G C C C D G C C C-G C',
+   r:'D4/1:0.5 D#4/2:0.5 E4/1:0.5 C5/5 E4/1:0.5 C5/5 E4/1:0.5 C5/5:3 C5/1:0.5 D5/2:0.5 D#5/3:0.5 E5/4:0.5 C5/1:0.5 D5/2:0.5 E5/4 B4/1:0.5 D5/3 C5/2:3 D4/1:0.5 D#4/2:0.5 E4/1:0.5 C5/5 E4/1:0.5 C5/5 E4/1:0.5 C5/5:3.5 A4/3:0.5 G4/2:0.5 F#4/1:0.5 A4/2:0.5 C5/3:0.5 E5/5 D5/4:0.5 C5/3:0.5 A4/1:0.5 D5/4:3 D4/1:0.5 D#4/2:0.5 E4/1:0.5 C5/5 E4/1:0.5 C5/5 E4/1:0.5 C5/5:3 C5/1:0.5 D5/2:0.5 D#5/3:0.5 E5/4:0.5 C5/1:0.5 D5/2:0.5 E5/4 B4/1:0.5 D5/3 C5/2:3 R'},'oom'),
   {id:'greensleeves',style:'walzer',key:'Am',title:'Greensleeves',icon:'🌿',sub:'Altes englisches Lied in a-Moll',tempo:100,beats:3,up:1,
    r:'A4/1 C5/2:2 D5/3 E5/4:1.5 F5/5:0.5 E5/4 D5/3:2 B4/2 G4/1:1.5 A4/2:0.5 B4/3 C5/4:2 A4/2 A4/3:1.5 G#4/2:0.5 A4/3 B4/4:2 G#4/2 E4/1:2 A4/1 C5/2:2 D5/3 E5/4:1.5 F5/5:0.5 E5/4 D5/3:2 B4/2 G4/1:1.5 A4/2:0.5 B4/3 C5/4:1.5 B4/3:0.5 A4/1 G#4/3:1.5 F#4/2:0.5 G#4/3 A4/1:3',
    l:'R:1 A3/1:3 C3/5:3 G3/1:3 E3/3:3 A3/1:3 F3/2:3 E3/3:3 E3:3 A3/1:3 C3/5:3 G3/1:3 E3/3:3 A3/1:3 E3/3:3 A3/1:3'},
@@ -167,15 +168,31 @@ const JAMS=[
 ];
 const JAM_PATTERNS={lang:{name:'Lang halten',sub:'Ein Akkord pro Takt'},puls:{name:'Im Puls',sub:'Ein Akkord pro Schlag'},wechsel:{name:'Bass und Akkord',sub:'Links und rechts im Wechsel'},brech:{name:'Gebrochen',sub:'Rechts Ton für Ton'}};
 
-/* Kurs für Erwachsene: act = Übung aus PIANO_ACTS, piece = Stück, info = Text */
+/* Der Weg: Etappen mit Lektionen, Übungen und Melodien in sinnvoller Reihenfolge. Eine Melodie kommt erst, wenn ihre Töne und Hände dran waren,
+   und kehrt später mit beiden Händen zurück. lesson = Lektion, act = Übung, info = Text, tune:<id>:<Ziel> = Melodie (r rechts, l links, b beide Hände).
+   side:true = läuft neben dem Weg her und wird nie als Nächstes vorgeschlagen. Jede Lektion kommt genau einmal vor, in der Reihenfolge von LESSONS. */
+const KID_PATH=[
+  {name:'Erste Töne',icon:'🐣',sub:'C, D und E',items:['lesson:k1','lesson:k2','tune:buns:r','act:free']},
+  {name:'Fünf Finger',icon:'🖐️',sub:'Lieder mit der rechten Hand',items:['lesson:k3','act:learn','act:find','tune:mary:r','lesson:k4','tune:entchen:r','act:high','lesson:k5','tune:haenschen:r','tune:summ:r']},
+  {name:'Noten lesen',icon:'🎼',sub:'Aus Punkten wird Musik',items:['lesson:k6','act:name','act:read','lesson:k7','tune:ode:r','tune:twinkle:r','tune:mond:r']},
+  {name:'Die linke Hand',icon:'🫲',sub:'Links lernt dieselben Lieder',items:['lesson:k8','act:readb','tune:buns:l','tune:mary:l','lesson:k9','act:rhythm','tune:entchen:l']},
+  {name:'Beide Hände',icon:'🙌',sub:'Deine Lieder, jetzt zu zweit',items:['lesson:k10','tune:funf:b','tune:buns:b','tune:mary:b','tune:entchen:b','lesson:k11','tune:twinkle:b','tune:haenschen:b','tune:summ:b','tune:ode:b','tune:mond:b','lesson:k12']},
+  {name:'Links wird lebendig',icon:'🎶',sub:'Zwei Töne, Wechsel und Dreivierteltakt',items:['act:chord','tune:london:b','tune:kuckuck:b','tune:esel:b','act:read2','tune:row:b','tune:clair:b','act:echo']},
+  {name:'Grosse Lieder',icon:'🎪',sub:'Schwarze Tasten, Griffe, die ganze Tastatur',items:['tune:jakob:b','tune:mac:b','act:find2','tune:voegel:b','tune:sailor:b','tune:susanna:b','tune:berg:b']}
+];
 const COURSE=[
-  {name:'Ankommen',icon:'🪑',sub:'Sitz, Finger, Tasten',items:['info:haltung','act:learn','act:find','piece:funf','info:ueben']},
-  {name:'Noten lesen',icon:'🎼',sub:'Violinschlüssel und vom Blatt spielen',items:['act:name','act:read','piece:ode2','act:read2','info:blatt','act:sight']},
-  {name:'Die linke Hand',icon:'🫲',sub:'Bassschlüssel, beide Hände',items:['info:bass','act:readb','piece:twinkle2','act:rhythm','piece:alberti','piece:synk']},
-  {name:'Akkorde und Begleiten',icon:'🎸',sub:'Dreiklänge, Songs, Improvisieren',items:['info:akkorde','act:chord','piece:kadenz','piece:vier','info:symbole','act:triad','act:jam','info:impro','info:pedal']},
-  {name:'Technik',icon:'🏋️',sub:'Tonleitern, Hanon, Gleichmässigkeit',items:['act:find2','piece:cdur','piece:gdur','piece:fdur','piece:amoll','piece:hanon1','piece:arp','piece:ddur','piece:emoll','piece:hanon2','piece:bdur','piece:dharm','piece:chrom']},
-  {name:'Repertoire',icon:'📖',sub:'Stücke mit beiden Händen',items:['piece:saints','piece:grace','piece:stille2','piece:wiegen','piece:greensleeves','piece:scar','piece:blues','piece:morgen','piece:kanon','piece:menuett','piece:gym','piece:prelude','piece:elise']},
-  {name:'Gehör',icon:'👂',sub:'Hören, benennen, nachspielen',items:['act:high','act:echo','act:inter','act:mood','act:echo2','act:free']}
+  {name:'Ankommen',icon:'🪑',sub:'Sitz, Finger, erste Melodie',items:['info:haltung','lesson:e1','act:learn','act:find','tune:mary:r','info:ueben']},
+  {name:'Noten lesen',icon:'🎼',sub:'Violinschlüssel, rechte Hand',items:['act:name','lesson:e2','act:read','tune:ode:r','tune:twinkle:r','info:blatt','act:read2']},
+  {name:'Die linke Hand',icon:'🫲',sub:'Bassschlüssel und Rhythmus',items:['info:bass','lesson:e3','act:readb','act:rhythm','tune:mary:l','tune:ode:l']},
+  {name:'Beide Hände',icon:'🙌',sub:'Melodie rechts, lange Töne links',items:['lesson:e4','tune:funf:b','tune:mary:b','tune:ode:b','tune:twinkle:b','tune:mond:b']},
+  {name:'Akkorde',icon:'🧱',sub:'C, F, G und a-Moll greifen',items:['info:akkorde','lesson:e5','act:chord','tune:kadenz:b','tune:london:b','tune:clair:b','lesson:e6','tune:vier:b','info:pedal']},
+  {name:'Walzer und Swing',icon:'🎺',sub:'Dreivierteltakt, Auftakt, Jazz',items:['lesson:e8','tune:grace:b','tune:clementine:b','tune:wiegen:b','lesson:e11','tune:saints:b']},
+  {name:'Mehr als fünf Töne',icon:'🪜',sub:'Daumen untersetzen, weite Melodien',items:['lesson:e7','tune:cdur:b','tune:voegel:b','tune:susanna:b','act:find2','tune:gdur:b','tune:fdur:b','tune:auld:b']},
+  {name:'Moll und alte Weisen',icon:'🌿',sub:'Dunkle Farben, schwarze Tasten',items:['tune:amoll:b','lesson:e9','tune:greensleeves:b','tune:sailor:b','lesson:e17','tune:scar:b','tune:schwan:b']},
+  {name:'Begleiten und Improvisieren',icon:'🎸',sub:'Umkehrungen, Muster, Band',items:['info:symbole','lesson:e13','act:triad','lesson:e14','tune:alberti:b','tune:largo:b','tune:synk:b','lesson:e15','act:jam','info:impro','lesson:e10','tune:blues:b']},
+  {name:'Grosse Stücke',icon:'📖',sub:'Von Pachelbel bis Joplin',items:['lesson:e16','tune:kanon:b','tune:morgen:b','tune:berg:b','tune:menuett:b','lesson:e18','tune:gym:b','tune:prelude:b','lesson:e12','tune:elise:b','tune:entertainer:b']},
+  {name:'Technik',icon:'🏋️',sub:'Läuft nebenher: Tonleitern, Hanon, Gleichmässigkeit',side:true,items:['tune:hanon1:b','tune:arp:b','tune:ddur:b','tune:emoll:b','tune:hanon2:b','tune:bdur:b','tune:dharm:b','tune:chrom:b']},
+  {name:'Lesen und Gehör',icon:'👂',sub:'Läuft nebenher: vom Blatt, hören, nachspielen',side:true,items:['act:sight','act:high','act:echo','act:inter','act:mood','act:echo2','act:free']}
 ];
 /* Tägliches Training: aus jedem Bereich das Nächste, das noch nicht sitzt (js/pianologic.js: dailyPlan). min = ungefähre Minuten */
 const TRAINING=[
@@ -183,7 +200,7 @@ const TRAINING=[
   {name:'Noten',icon:'👀',min:3,items:['act:read','act:sight:1','act:readb','act:sight:2','act:sight:3','act:sight:4','act:sight:5']},
   {name:'Akkorde',icon:'🎸',min:3,items:['act:chord','act:triad:1','act:jam','act:triad:2','act:triad:3','act:triad:4']},
   {name:'Gehör',icon:'👂',min:2,items:['act:echo','act:mood:1','act:inter:1','act:echo2:1','act:inter:2','act:echo2:2','act:mood:2','act:inter:3','act:echo2:3']},
-  {name:'Stück',icon:'📖',min:5,items:['piece:ode2','piece:twinkle2','piece:saints','piece:grace','piece:alberti','piece:stille2','piece:synk','piece:wiegen','piece:greensleeves','piece:scar','piece:blues','piece:morgen','piece:kanon','piece:menuett','piece:gym','piece:prelude','piece:elise']}
+  {name:'Stück',icon:'📖',min:5,items:['piece:mary','piece:ode','piece:twinkle','piece:mond','piece:london','piece:clair','piece:grace','piece:clementine','piece:wiegen','piece:saints','piece:voegel','piece:susanna','piece:auld','piece:greensleeves','piece:sailor','piece:scar','piece:schwan','piece:alberti','piece:largo','piece:synk','piece:blues','piece:kanon','piece:morgen','piece:berg','piece:menuett','piece:gym','piece:prelude','piece:elise','piece:entertainer']}
 ];
 
 /* Spickzettel P-145BT: Funktionen nach Bedienungsanleitung P-145 (Yamaha, Seiten 9 bis 12).

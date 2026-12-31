@@ -15,6 +15,13 @@ function addDays(s,n){const [y,m,d]=s.split('-').map(Number); return fmt(new Dat
    days (Übungstage für den Wochenweg), resume (pro Fach die zuletzt geöffnete Seite für «Weiter:»),
    hist (Verlauf am Klavier pro Tag, siehe addHist) */
 const fresh=()=>({stars:0,known:{},srs:{},streak:{n:0,last:''},bonus:'',tests:{},stickers:[],earned:0,speak:{n:0,ok:0},log:[],prefs:{},days:[],resume:{},hist:{}});
+/* Seit Version 31 ist ein Lied mit beiden Händen dasselbe wie das Lied: Ergebnisse unter den alten Namen übernehmen */
+const OLD_PIECES={entchen2:'entchen',twinkle2:'twinkle',ode2:'ode'};
+function movePieces(x){
+  const move=(o,at,better)=>{for(const k of Object.keys(o||{})){const p=k.split(':'), n=OLD_PIECES[p[at]]; if(!n||at&&p[0]!=='piece') continue; p[at]=n; const to=p.join(':'); if(!o[to]||better(o[k],o[to])) o[to]=o[k]; delete o[k];}};
+  move(x.tests,1,(a,b)=>(a.best||0)>(b.best||0)); move(x.prefs.flow,0,(a,b)=>a>b); move(x.prefs.loop,0,(a,b)=>a>b);
+  x.log.forEach(e=>{const n=e&&typeof e.t==='string'&&e.t.startsWith('piano:')&&OLD_PIECES[e.t.slice(6)]; if(n) e.t='piano:'+n;});
+}
 /* Gespeicherte Daten (auch ältere Formate und Sicherungen) in die aktuelle Form bringen */
 function normalize(d,day=today()){
   if(!d||typeof d!=='object'||typeof d.stars!=='number'||typeof (d.known||{})!=='object') return null;
@@ -26,6 +33,7 @@ function normalize(d,day=today()){
     hist:d.hist&&typeof d.hist==='object'&&!Array.isArray(d.hist)?d.hist:{}};
   // Übernahme aus v1 ohne Wiederholung: Gelerntes kommt heute zum ersten Mal wieder
   for(const tid in x.known) for(const en of x.known[tid]){const k=tid+'|'+en; if(!x.srs[k]) x.srs[k]={l:1,d:day};}
+  movePieces(x);
   return x;
 }
 

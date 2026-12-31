@@ -22,13 +22,13 @@ const solve=page=>page.evaluate(()=>{
   if(marks.length){marks.forEach(hit); return 'marke';}
   if(LIVE.expect){LIVE.expect.slice().forEach(hit); return 'erwartet';}
   if(q&&q.querySelector('.ptask b')){const n=q.querySelector('b').textContent; for(let m=60;m<72;m++) if(deName(m)===n) hit(m); return 'suchen';}
-  const any=L.steps.find(s=>s.any&&document.querySelector('.tutor p').textContent===s.say); if(any) hit(any.do[0]);
+  const any=L&&L.steps.find(s=>s.any&&document.querySelector('.tutor p').textContent===s.say); if(any) hit(any.do[0]);
   return 'warten';
 });
 const run=async(page,id)=>{
-  await page.evaluate(id=>go('plesson:'+id),id);
+  await page.evaluate(id=>go(id.startsWith('pway')?id:'plesson:'+id),id);
   for(let k=0;k<700;k++){
-    if(await page.locator('.end [data-go^="plesson"]').count()) return;
+    if(await page.locator('.end [data-go^="plesson"], .end [data-go^="pway"]').count()) return;
     const was=await solve(page);
     await page.clock.runFor(was==='band'?4000:was==='warten'?1500:350);
   }
@@ -43,8 +43,7 @@ test(`Lektionen ${ids[0]} bis ${ids[ids.length-1]} lassen sich durchspielen`,asy
 
 test('Lektion: Karte auf der Startseite, unterbrechen und weitermachen, nach Fehlern nochmal langsamer',async({page})=>{
   await start(page); await page.evaluate(()=>go('piano'));
-  await expect(page.locator('.tile.today')).toContainText('Lektion 1: Deine ersten drei Töne');
-  await expect(page.locator('.lstep')).toHaveCount(12);
+  await expect(page.locator('.tile.today')).toContainText('Deine ersten drei Töne');
   await page.locator('.tile.today').click();
   await expect(page.locator('.tutor')).toContainText('Pia');
   await page.evaluate(()=>LIVE.kb.down(62,pnow())); await expect(page.locator('.fb')).toContainText('Das ist D');
@@ -96,4 +95,27 @@ test('USB-Klavier: wird von selbst statt des eingebauten Mikrofons genommen, Ban
   expect(await page.evaluate(()=>[full,LIVE.ear.low])).toEqual([false,130]);
   await page.evaluate(()=>go('piano')); expect(await page.evaluate(()=>LIVE.ear.low)).toBe(0);
   await expect(page.locator('.tile.live')).toContainText('USB-Kabel');
+});
+
+/* Aufbau zum Spielen mit beiden Händen: jede Melodie, jede Stufe, bis zum Ergebnis */
+for(const part of [0,1,2,3]) test(`Aufbau: alle Melodien Stufe für Stufe (${part+1} von 4)`,async({page})=>{
+  test.setTimeout(180000);
+  await start(page,'kid');
+  await page.evaluate(()=>{songBeat=(p,notes,win,head,finish)=>finish(80);});   // Band-Durchläufe prüfen die Lektionen und «Im Takt»
+  const list=(await page.evaluate(()=>MELODIES.flatMap(p=>wayOf(p).filter(h=>h!=='mb').map(h=>[p.id,h,!p.kid])))).filter((x,i)=>i%4===part);
+  for(const [id,h,grown] of list){
+    // Vorspielen kürzen: hier geht es um den Ablauf
+    const pct=await page.evaluate(async([id,h,grown])=>{liveOpts.who=grown?'grown':'kid'; data.prefs.tutorVoice=false; go(`pway:${id}:${h}`); return buildWay(PC(id),h,!grown).length;},[id,h,grown]);
+    expect(pct).toBeGreaterThan(0);
+    for(let k=0;k<400;k++){
+      if(await page.locator('.end .trophy').count()&&!await page.locator('#n').count()) break;
+      const was=await page.evaluate(()=>{
+        const n=document.querySelector('#n'); if(n){n.click(); return 1;}
+        if(document.querySelector('.lane')){const b=document.querySelector('#start'); if(!b.disabled) b.click(); return 2;}
+        let c=0; for(;c<200;c++){const m=[...document.querySelectorAll('.key.next')].map(k=>+k.dataset.m), w=m.length?m:LIVE.expect||[]; if(!w.length||!LIVE.kb) break; const s=app.innerHTML; w.slice().forEach(x=>LIVE.kb.down(x,pnow(),null)); if(app.innerHTML===s) break;}
+        return c?0:3;});
+      await page.clock.runFor(was===2?20000:was===3?4000:1500);
+    }
+    expect(await page.evaluate(([id,h])=>(data.tests[`piece:${id}:${h}`]||{}).last!==undefined,[id,h]),`${id} ${h}`).toBe(true);
+  }
 });

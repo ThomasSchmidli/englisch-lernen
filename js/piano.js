@@ -2,7 +2,6 @@
    Inhalte in js/data-piano.js, Logik in js/pianologic.js.
    Wiederholung: 'piano:find|<Name>' und 'piano:read|<MIDI>'; Protokoll: t='piano:<Übung>' oder 'song:<id>', k='p-…'. */
 const PA=id=>PIANO_ACTS.find(a=>a.id===id);
-const PL=n=>PIANO_LEVELS.find(l=>l.n===+n);
 const SG=id=>SONGS.find(s=>s.id===id);
 
 /* ---------- Klang ---------- */
@@ -211,22 +210,11 @@ function rhythmSVG(pattern,res){
 
 /* ---------- Seiten ---------- */
 function pianoHome(){
-  const actTile=a=>`<button class="btn tile" data-go="p${a.id}"><span class="icon" style="background:var(--grape)">${a.icon}</span>
-    <span class="tx"><span class="name">${a.name} ${a.id==='free'?'':medalBadge('piano:'+a.id)}</span><span class="meta">${a.sub}</span></span></button>`;
-  const songTile=s=>{const b=Math.max(...Object.keys(SONG_MODES).map(m=>bestOf(`song:${s.id}:${m}`)));
-    return `<button class="btn tile" data-go="psong:${s.id}"><span class="icon" style="background:${s.xmas?'var(--berry)':'var(--sky)'}">${s.icon}</span>
-    <span class="tx"><span class="name">${s.title} ${medalFor(b)?medalFor(b).icon:''}</span><span class="meta">${b?`Bestes Ergebnis: ${b} %`:'Mit Leuchttasten, Noten oder im Takt'}</span></span></button>`;};
   if(isGrown()) return grownHome();
   app.innerHTML=`${topbar('home','🎹 Klavier')}
-  ${whoHTML()}${liveBannerHTML()}${lessonsHTML()}${fingerHelp()}
-  <h3 class="sec">🎄 Weihnachtslieder <span class="sub">${data.stickers.includes(XMAS_STICKER[0])?'alle gespielt ✓':'Spiel alle für einen Spezial-Sticker'}</span></h3>
-  <div class="list two">${SONGS.filter(s=>s.xmas).map(songTile).join('')}</div>
-  ${PIANO_LEVELS.map(l=>`<h3 class="sec">${l.icon} ${l.name} <span class="sub">${l.sub}</span></h3>
-  <div class="list two">${PIANO_ACTS.filter(a=>a.level===l.n).map(actTile).join('')}${SONGS.filter(s=>s.level===l.n&&!s.xmas).map(songTile).join('')}</div>`).join('')}
-  <h3 class="sec">🙌 Mit beiden Händen <span class="sub">Am besten auf dem echten Klavier</span></h3>
-  <div class="list two">${PIECES.filter(p=>p.kid).map(pieceTile).join('')}</div>
+  ${whoHTML()}${liveBannerHTML()}${pathHTML()}${tunesTile()}${fingerHelp()}
   <p class="small center">Klavierklang: Salamander Grand Piano von Alexander Holm (CC BY 3.0)</p>`;
-  bindWho(); bindBanner(); liveChip();
+  bindWho(); bindBanner(); bindPath(); liveChip();
 }
 
 /* Frei spielen mit Aufnahme */
@@ -505,45 +493,24 @@ function pianoChord(){
 }
 
 /* ---------- Lieder ---------- */
-const SONG_MODES={parts:{icon:'🧩',name:'Stück für Stück',sub:'Kurze Teile hören und nachspielen, am Schluss das ganze Lied'},
-  light:{icon:'💡',name:'Leuchttasten',sub:'Die nächste Taste leuchtet, die Musik wartet auf dich'},
+/* Lieder mit der rechten Hand allein. Der Aufbau zu beiden Händen steht auf der Seite des Lieds (pieceMenu in js/piano-course.js). */
+const SONG_MODES={light:{icon:'💡',name:'Leuchttasten',sub:'Die nächste Taste leuchtet, die Musik wartet auf dich'},
   notes:{icon:'🎼',name:'Noten',sub:'Lies die Noten, die Musik wartet auf dich'},
   beat:{icon:'🎵',name:'Im Takt',sub:'Die Noten fallen auf die Tasten, die Band spielt mit'}};
-function songMenu(id){
-  const s=SG(id);
-  app.innerHTML=`${topbar('piano',s.icon+' '+s.title)}
-  <div class="list">
-  <button class="btn tile" id="listen"><span class="icon" style="background:var(--sun)">👂</span><span class="tx"><span class="name">Anhören</span><span class="meta">So klingt das Lied</span></span></button>
-  ${Object.entries(SONG_MODES).map(([m,x])=>`<button class="btn tile" data-go="psongplay:${id}:${m}"><span class="icon" style="background:var(--grape)">${x.icon}</span>
-    <span class="tx"><span class="name">${x.name} ${medalBadge(`song:${id}:${m}`)}</span><span class="meta">${x.sub}${bestOf(`song:${id}:${m}`)?` · Bestes Ergebnis: ${bestOf(`song:${id}:${m}`)} %`:''}</span></span></button>`).join('')}
-  </div>${fingerGuide('r')}`;
-  /* Anhören: der Knopf wird während des Lieds zu «Stopp» */
-  const lb=document.getElementById('listen'), lIcon=lb.querySelector('.icon'), lName=lb.querySelector('.name'), lMeta=lb.querySelector('.meta');
-  let playing=0;
-  const reset=()=>{clearTimeout(playing); playing=0; lIcon.textContent='👂'; lName.textContent='Anhören'; lMeta.textContent='So klingt das Lied';};
-  lb.onclick=()=>{
-    if(playing){stopAllNotes(); reset(); return;}
-    lIcon.textContent='⏹'; lName.textContent='Stopp'; lMeta.textContent='Tippe hier, um das Lied anzuhalten';
-    const notes=parseSong(s.notes), spb=60/s.tempo;
-    playing=later(reset,(songLength(notes)*spb+.5)*1000);
-    whenPiano(()=>{if(!playing) return; stopAllNotes(); const t0=pianoCtx().currentTime+.15;
-      notes.forEach(n=>PLAYING.add(playNote(n.m,n.d*spb*.95,t0+n.t*spb)));});
-  };
-}
 function songPlay(id,mode,small){
+  if(!SG(id)||!SONG_MODES[mode]) return go(SG(id)?'ppiece:'+id:'piano');
   const s=SG(id), notes=parseSong(s.notes), n=small?15:whiteFit(); // small: trotz wenig Platz spielen, mit schmalen Tasten
   pianoPage(`psongplay:${id}:${mode}`);
   const win=keyboardWindow(notes,n);
-  const head=topbar('psong:'+id,`${SONG_MODES[mode].icon} ${s.title}`);
+  const head=topbar('ppiece:'+id,`${SONG_MODES[mode].icon} ${s.title}`);
   if(!win) return rotateStep(head,'Trotzdem hier spielen',()=>{pianoRedraw=null; songPlay(id,mode,true);},()=>go(pianoRoute));
   const flats=/b\d/.test(s.notes);
   const finish=(pct,errors)=>{
     stopAllNotes();
     logAnswer('song:'+id,s.title,'p-song',pct>=75,errors?`${errors} Fehler (${SONG_MODES[mode].name})`:null); save();
-    testEnd(`song:${id}:${mode}`,s.title,'psong:'+id,Math.round(pct),100,`psongplay:${id}:${mode}`,true);
+    testEnd(`song:${id}:${mode}`,s.title,'ppiece:'+id,Math.round(pct),100,`psongplay:${id}:${mode}`,true);
   };
   if(mode==='beat') return songBeat(s,notes,win,head,finish);
-  if(mode==='parts') return songPieces(s,notes,win,head,finish);
   // Warte-Modi: nächster Ton leuchtet (light) oder steht in den Noten (notes)
   let pos=0, errors=0, wrongHere=0;
   app.innerHTML=`${head}<div class="pstage">
@@ -569,50 +536,6 @@ function songPlay(id,mode,small){
       if(mode==='notes'&&wrongHere>=2){kb.mark(notes[pos].m,'hintk'); kb.finger(notes[pos].m,notes[pos].f);}}
   }});
   show();
-}
-/* Stück für Stück: die App spielt einen kurzen Teil vor (Tasten leuchten mit), das Kind spielt ihn nach
-   (nächste Taste leuchtet, die Musik wartet). Nach allen Teilen einmal das ganze Lied. Ergebnis wie Leuchttasten. */
-function songPieces(s,notes,win,head,finish){
-  const parts=splitSong(notes,s.beats||4), spb=60/(s.tempo*.8);
-  let p=0, pos=0, errors=0, played=0, phase='listen';
-  app.innerHTML=`${head}<div class="pstage"><p class="ptask" id="pt"></p><p class="hands" id="hl">${handHTML('r')}</p>
-    <div class="ctrl"><button class="btn small" id="again">🔊 Nochmal vorspielen</button></div>
-    <div class="progress"><span id="pg"></span></div><p class="fb" aria-live="polite"></p></div>
-    ${keyboardHTML(win.from,win.to,'all')}`;
-  const pt=document.getElementById('pt'), fb=app.querySelector('.fb'), againB=document.getElementById('again');
-  const whole=()=>p>=parts.length, cur=()=>whole()?notes:parts[p];
-  const progress=()=>{document.getElementById('pg').style.width=Math.round(Math.min(p,parts.length)/(parts.length+1)*100)+'%';};
-  const mark=()=>{kb.unmark('next'); kb.noFingers(); const n=phase==='play'&&cur()[pos];
-    document.getElementById('hl').innerHTML=handHTML('r',n?n.f:0);
-    if(n){kb.mark(n.m,'next'); kb.finger(n.m,n.f); kb.expect([n.m]);}};
-  function listen(){
-    phase='listen'; pos=0; mark(); stopAllNotes(); progress();
-    pt.innerHTML=`Teil ${p+1} von ${parts.length}: <b>Hör zu</b> 👂`; fb.textContent='';
-    const part=cur(), t0=part[0].t;
-    whenPiano(()=>{const c=pianoCtx().currentTime+.2;
-      part.forEach(n=>PLAYING.add(playNote(n.m,n.d*spb*.9,c+(n.t-t0)*spb)));});
-    part.forEach(n=>later(()=>{const k=kb.keyEl(n.m); if(k){kb.noFingers(); kb.finger(n.m,n.f); k.classList.add('lit'); later(()=>k.classList.remove('lit'),Math.max(150,n.d*spb*800));}},200+(n.t-t0)*spb*1000));
-    const end=part[part.length-1]; later(play,200+(end.t+end.d-t0)*spb*1000+300);
-  }
-  function play(){
-    phase='play'; pos=0;
-    pt.innerHTML=whole()?'<b>Jetzt das ganze Lied!</b> 🎉':`Teil ${p+1} von ${parts.length}: <b>Jetzt du!</b> 🎹`;
-    fb.textContent='Spiel die leuchtende Taste.'; mark();
-  }
-  againB.onclick=()=>{if(!whole()&&phase==='play') listen();};
-  const kb=attachKeyboard(app,{onDown:m=>{
-    if(phase!=='play') return;
-    const part=cur();
-    if(m===part[pos].m){pos++; played++; fb.textContent=''; mark();
-      if(pos>=part.length){
-        phase='done'; kb.unmark('next');
-        if(whole()){fb.textContent=bravo()+' Du kannst das ganze Lied!'; later(()=>finish(Math.max(0,100-errors*100/played),errors),1400);}
-        else{p++; fb.textContent=bravo()+(whole()?' Alle Teile geschafft!':' Weiter zum nächsten Teil.'); progress();
-          later(()=>{if(whole()){againB.hidden=true; play();} else listen();},1400);}
-      }}
-    else{errors++; kb.flash(m,'bad'); fb.textContent=`Das ist ${deName(m)}. Die leuchtende Taste ist ${deName(part[pos].m)}.`;}
-  }});
-  listen();
 }
 /* Im Takt: Noten fallen auf die Tasten zu, dazu spielt die Band. Jeder Treffer leuchtet sofort, Treffer am Stück zählen als Serie.
    s: {tempo, beats, up, key, style, ch}; notes: [{m, d, t, l}] (l = linke Hand); o.speed: festes Tempo (Lektionen), sonst wählbar.
@@ -681,34 +604,32 @@ function songBeat(s,notes,win,head,finish,o={}){
   startB.onclick=()=>{if(!running&&!startB.disabled) begin();};
 }
 
-/* Weihnachts-Sticker: alle Weihnachtslieder in einem Modus mit mindestens 75 % gespielt */
+/* Bühnen-Sticker: fünf Lieder mit beiden Händen (nur beim Kind) */
+const twoHanded=()=>kidTunes().filter(p=>pieceBest(p.id)>=WAY_OK).length;
 EXTRA_END.push(key=>{
-  if(!key.startsWith('song:')||data.stickers.includes(XMAS_STICKER[0])) return '';
-  const all=SONGS.filter(s=>s.xmas).every(s=>Object.keys(SONG_MODES).some(m=>bestOf(`song:${s.id}:${m}`)>=75));
-  if(!all) return '';
-  data.stickers.push(XMAS_STICKER[0]); save();
-  return `<p class="newstk">Alle Weihnachtslieder gespielt! Spezial-Sticker: <span class="big">${XMAS_STICKER[0]}</span> ${XMAS_STICKER[1]}</p>`;
+  if(isGrown()||!key.startsWith('piece:')||data.stickers.includes(PIANO_STICKER[0])||twoHanded()<PIANO_STICKER_N) return '';
+  data.stickers.push(PIANO_STICKER[0]); save();
+  return `<p class="newstk">${PIANO_STICKER_N} Lieder mit beiden Händen! Spezial-Sticker: <span class="big">${PIANO_STICKER[0]}</span> ${PIANO_STICKER[1]}</p>`;
 });
 
 SUBJECTS.push({id:'piano',icon:'🎹',name:'Klavier',color:'var(--c-pi)',shade:'var(--c-pi-d)',
-  pages:['piano','pfree','plearn','pname','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay','preadb','pconnect','pguide','ppiece','pscore','pinfo','pband','ploop','pstats','plesson','ptriad','pjam','pjamplay','psight','pinter','pmood','pecho2'],
-  resume:(s,id)=>s==='psong'||s==='psongplay'?'psong:'+id:['ppiece','pscore','pband','ploop'].includes(s)?'ppiece:'+id:s==='pinfo'?'pinfo:'+id:s==='plesson'?'plesson:'+id:s==='pjamplay'?'pjam':['piano','pconnect','pguide','pstats'].includes(s)?null:s,
+  pages:['piano','pfree','plearn','pname','pfind','pfind2','phigh','pread','pread2','prhythm','pecho','pchord','psong','psongplay','preadb','pconnect','pguide','ppiece','pscore','pinfo','pband','ploop','pstats','plesson','pway','ptunes','ptriad','pjam','pjamplay','psight','pinter','pmood','pecho2'],
+  resume:(s,id)=>['psong','psongplay','ppiece','pscore','pband','ploop','pway'].includes(s)?'ppiece:'+id:s==='pinfo'?'pinfo:'+id:s==='plesson'?'plesson:'+id:s==='pjamplay'?'pjam':['piano','pconnect','pguide','pstats','ptunes'].includes(s)?null:s,
   resumeName:r=>{const [s,id]=r.split(':');
-    if(s==='psong'){const x=SG(id); return x&&x.title;}
-    if(s==='ppiece'){const x=PC(id); return x&&x.title;}
+    if(s==='psong'||s==='ppiece'){const x=PC(id); return x&&x.title;}
     if(s==='plesson'){const x=lessonOf(id); return x&&'Lektion: '+x.title;}
     if(s==='pinfo'){const x=INFOS[id]; return x&&x.title;}
     const x=PA(s.slice(1)); return x&&x.name;},
   meta:()=>{
-  const n=SONGS.filter(s=>Object.keys(SONG_MODES).some(m=>bestOf(`song:${s.id}:${m}`)>=75)).length;
-  return n?`${n} von ${SONGS.length} Liedern gespielt`:'Tasten, Noten und Lieder';}});
+  const l=kidTunes(), n=l.filter(p=>wayBest(p,'r',bestOf)>=WAY_OK).length, b=twoHanded();
+  return n||b?`${Math.max(n,b)} von ${l.length} Liedern${b?`, ${b} mit beiden Händen`:' gespielt'}`:'Tasten, Noten und Lieder';}});
 Object.assign(ROUTES,{
   piano:()=>pianoHome(), pfree:x=>pianoFree(x),
   plearn:()=>pianoLearn(), pname:()=>{pianoPage('pname'); pianoName();},
   pfind:()=>pianoFind('find'), pfind2:()=>pianoFind('find2'), phigh:()=>pianoHigh(),
   pread:()=>pianoRead('read'), pread2:()=>pianoRead('read2'), preadb:()=>pianoRead('readb'),
   prhythm:()=>pianoRhythm(), pecho:()=>pianoEcho(), pchord:()=>pianoChord(),
-  psong:id=>songMenu(id), psongplay:(id,mode)=>songPlay(id,mode)
+  psong:id=>pieceMenu(id), psongplay:(id,mode)=>songPlay(id,mode)
 });
 /* Heute üben: Tasten finden und Noten lesen aus der Wiederholung */
 PRACTICE_SOURCES.push({id:'piano',share:2,
@@ -723,12 +644,12 @@ PRACTICE_SOURCES.push({id:'piano',share:2,
 
 /* Eltern: Lieder pro Modus, Übungen, verwechselte Tasten und Noten */
 function pianoParentsHTML(){
-  const rows=SONGS.map(s=>`<tr><td>${s.icon} ${s.title}</td>${Object.keys(SONG_MODES).map(m=>`<td>${bestOf(`song:${s.id}:${m}`)?medalBadge(`song:${s.id}:${m}`)+' '+bestOf(`song:${s.id}:${m}`)+' %':'–'}</td>`).join('')}</tr>`).join('');
+  const cols=['r','l','b','mb'], rows=kidTunes().map(p=>`<tr><td>${p.icon} ${p.title}</td>${cols.map(h=>{const b=wayBest(p,h,bestOf); return `<td>${b?(medalFor(b)?medalFor(b).icon+' ':'')+b+' %':'–'}</td>`;}).join('')}</tr>`).join('');
   const acts=PIANO_ACTS.filter(a=>a.id!=='free'&&bestOf('piano:'+a.id)).map(a=>`${a.icon} ${a.name} ${medalBadge('piano:'+a.id)} ${bestOf('piano:'+a.id)} %`);
   const les=LESSONS.kid.filter(l=>bestOf('lesson:'+l.id)).map(l=>`${l.icon} ${l.title} ${bestOf('lesson:'+l.id)} %`);
   return `<h3>Lektionen</h3><p class="small">${les.length?`${les.length} von ${LESSONS.kid.length} gemacht: ${les.join(' · ')}`:'Noch keine Lektion gemacht.'}</p>
   <h3>Lieder</h3>
-  <div class="tblwrap"><table class="hardtbl"><thead><tr><th>Lied</th><th>🧩 Stück&shy;weise</th><th>💡 Leucht&shy;tasten</th><th>🎼 Noten</th><th>🎵 Im Takt</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="tblwrap"><table class="hardtbl"><thead><tr><th>Lied</th><th>🫱 Rechts</th><th>🫲 Links</th><th>🙌 Beide</th><th>🥁 Mit Band</th></tr></thead><tbody>${rows}</tbody></table></div>
   <h3>Wo passieren Fehler?</h3>
   ${subjectStatsHTML('piano',{answer:c=>c.k==='p-read'||c.k==='p-find'?`gedrückt: <b>${c.a}</b>`:c.k==='p-ear'?`gewählt/gespielt: <b>${c.a}</b>`:c.a})}
   ${acts.length?`<h3>Übungen</h3><p class="small">${acts.join(' · ')}</p>`:''}`;

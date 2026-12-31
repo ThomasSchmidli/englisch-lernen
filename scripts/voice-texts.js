@@ -14,6 +14,7 @@ function voiceTexts(){
       en.add(spokenLine(t.say,{})); if(slot) slotWords(slot).forEach(w=>en.add(spokenLine(t.say,{[slot]:w})));
     }));
     for(let n=0;n<=100;n++) en.add(numberWords(n));
+    Object.values(WAY_KID).forEach(w=>Object.values(w).forEach(t=>de.add(t)));
     LESSONS.kid.forEach(l=>l.steps.forEach(s=>s.say&&de.add(s.say)));
     return JSON.stringify({en:[...en],de:[...de]});
   })()`,ctx));

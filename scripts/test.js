@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..');
 const ctx={}; vm.createContext(ctx);
 for(const f of ['js/data.js','js/data-math.js','js/data-piano.js','js/data-course.js','js/data-lessons.js','js/logic.js','js/mathgen.js','js/pianologic.js','js/pitch.js']) vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx,{filename:f});
 const run=code=>vm.runInContext(code,ctx);
-const L=run('({barOf,barRanges,loopNext,addHist,histRange,JAMS,JAM_KEYS,JAM_PATTERNS,TRAINING,CHORD_Q,chordSym,chordDe,chordTones,chordKeys,chordFs,nearChord,jamPiece,jamScale,sightPiece,earMelody,evenPct,dailyPlan,fiveFinger,handOf,LESSONS,harmonize,bandEvents,hitNote,cutBars,PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,splitSong,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,PIANO_LEVELS,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
+const L=run('({barOf,barRanges,loopNext,addHist,histRange,JAMS,JAM_KEYS,JAM_PATTERNS,TRAINING,CHORD_Q,chordSym,chordDe,chordTones,chordKeys,chordFs,nearChord,jamPiece,jamScale,sightPiece,earMelody,evenPct,dailyPlan,fiveFinger,handOf,LESSONS,harmonize,bandEvents,hitNote,cutBars,PIECES,COURSE,INFOS,P145_FUNCS,P145_VOICES,parsePart,joinHands,flowPct,makeListener,parseMidi,addDay,weekPath,pickPrefix,mixDaily,MATH_TOPICS,MATH_LEVELS,MATH_GEN,MATH_MIX,mathTask,mathList,mathFromKey,mathCheck,numberWords,parseNumber,clockText,SONGS,PIANO_ACTS,MELODIES,PC,KID_PATH,easyLeft,waySections,buildWay,wayOf,wayBest,barCount,pathNext,WAY,WAY_KID,WAY_GROWN,PIANO_STICKER,RHYTHMS,CHORDS,noteMidi,deName,isBlack,parseSong,songLength,staffStep,ledgerSteps,scoreTiming,scoreSong,chordOK,keyboardWindow,MATH_LEVEL_STICKERS,XMAS_STICKER,addLog,errorStats,lastMistake,LOG_MAX,KINDS,packOpen,practicePick,DIALOGS,wordMatch,dialogMatch,fillSlots,THEMES,LEVELS,STICKER_PACKS,LEVEL_STICKERS,buySticker,levelReward,norm,heardOK,editDist,resample,addDays,normalize,fresh,review,nextStreak,streakValue,medalFor,testResult})');
 
 let failed=0, passed=0;
 // Objekte aus dem vm-Kontext haben andere Prototypen: als JSON vergleichen
@@ -89,20 +89,6 @@ test('ungültige Sicherungen werden abgelehnt',()=>{
 });
 test('neuer Spielstand hat alle Felder',()=>assert.deepStrictEqual(Object.keys(L.fresh()).sort(),['bonus','days','earned','hist','known','log','prefs','resume','speak','srs','stars','stickers','streak','tests']));
 
-/* Lieder in Teile */
-test('splitSong: ganze Takte, höchstens 8 Töne, kein Rest unter 3 Tönen',()=>{
-  const n=L.parseSong('C4 D4 E4 F4 G4:2 G4:2 A4 A4 A4 A4 G4:4 F4 F4 F4 F4 E4:2 E4:2 C4:4');
-  const p=L.splitSong(n,4);
-  assert.strictEqual(p.flat().length,n.length);
-  assert.ok(p.every(x=>x.length<=8&&x.length>=3));
-  assert.strictEqual(p[0].length,6);   // Takt 1 (4) + Takt 2 (2); Takt 3 hätte zu viele
-});
-for(const s of L.SONGS) test(`Lied «${s.title}» lässt sich in Teile teilen`,()=>{
-  const n=L.parseSong(s.notes), p=L.splitSong(n,s.beats||4);
-  assert.strictEqual(p.flat().length,n.length);
-  assert.ok(p.length>=2,'mindestens zwei Teile');
-  assert.ok(p.every(x=>x.length>=3),'jeder Teil hat mindestens 3 Töne');
-});
 
 /* Wochenweg */
 test('alte Spielstände: Übungstage aus der Serie',()=>{
@@ -178,7 +164,7 @@ test('Sticker-Packs: teurer werdend, späte Packs erst nach Level-Tests',()=>{
 });
 test('Sticker sind eindeutig und jedes Level hat einen Spezial-Sticker',()=>{
   const all=[...L.STICKER_PACKS.flatMap(p=>p.items.map(i=>i[0])),...Object.values(L.LEVEL_STICKERS).map(x=>x[0]),
-    ...Object.values(L.MATH_LEVEL_STICKERS).map(x=>x[0]),L.XMAS_STICKER[0]];
+    ...Object.values(L.MATH_LEVEL_STICKERS).map(x=>x[0]),L.XMAS_STICKER[0],L.PIANO_STICKER[0]];
   assert.strictEqual(new Set(all).size,all.length,'doppelter Sticker');
   for(const l of L.LEVELS) assert.ok(L.LEVEL_STICKERS[l.n],`Level ${l.n} ohne Spezial-Sticker`);
 });
@@ -325,18 +311,17 @@ test('Notenlinien: Position und Hilfslinien',()=>{
   eq(L.staffStep(66),{step:1,acc:'♯'}); eq(L.staffStep(70,true),{step:4,acc:'♭'});
   eq(L.ledgerSteps(-2),[-2]); eq(L.ledgerSteps(10),[10]); eq(L.ledgerSteps(4),[]);
 });
-test('Lieder: lesbar, Töne gültig, passen auf 2 Oktaven, Weihnachtslieder vorhanden',()=>{
+test('Lieder: lesbar, Töne gültig, passen auf 2 Oktaven, linke Hand mit Akkorden pro Takt',()=>{
   const ids=new Set();
   for(const s of L.SONGS){
     assert.ok(!ids.has(s.id),'doppelt '+s.id); ids.add(s.id);
     const n=L.parseSong(s.notes);
     assert.ok(n.length>=8&&n.every(x=>Number.isInteger(x.m)),s.id);
     assert.ok(L.keyboardWindow(n,15),s.id+' passt nicht auf 15 weisse Tasten');
-    assert.ok(L.PIANO_LEVELS.some(l=>l.n===s.level),s.id);
+    assert.strictEqual(s.ch.split(' ').length,L.barCount(L.PC(s.id)),s.id+': ein Akkord-Eintrag pro Takt'); assert.ok(s.l,s.id);
     // ganze Takte (Auftakt erlaubt): Länge ist ein Vielfaches des Takts bis auf einen Auftakt
     assert.ok(L.songLength(n)>=s.beats*2,s.id);
   }
-  assert.ok(L.SONGS.filter(s=>s.xmas).length>=5);
   eq(L.parseSong('C4 D4:2 R:1 E4:0.5').map(x=>[x.m,x.d,x.t]),[[60,1,0],[62,2,1],[64,0.5,4]]);
 });
 test('Rhythmus: Treffer, Toleranz, Extra-Tipps',()=>{
@@ -477,8 +462,8 @@ test('MIDI: Anschlag, Loslassen, anderes',()=>{
   eq(L.parseMidi([0x80,60,64]),{on:false,m:60,v:0}); assert.strictEqual(L.parseMidi([0xfe]),null); assert.strictEqual(L.parseMidi([0xb0,64,127]),null);
 });
 const lenOf=s=>s.trim().split(/\s+/).reduce((a,t)=>a+(+(t.split(':')[1]||1)),0);
-for(const p of L.PIECES) test(`Stück «${p.title}»: beide Hände gleich lang, ganze Takte, spielbar`,()=>{
-  const r=p.r||L.SONGS.find(s=>s.id===p.song).notes;
+for(const p of L.MELODIES) test(`Melodie «${p.title}»: beide Hände gleich lang, ganze Takte, spielbar`,()=>{
+  const r=p.r;
   assert.ok(Math.abs(lenOf(r)-lenOf(p.l))<1e-9,`${lenOf(r)} / ${lenOf(p.l)}`);
   const bars=(lenOf(r)-(p.up||0))/p.beats; assert.ok(p.id==='elise'||Math.abs(bars-Math.round(bars))<1e-9,'Takte '+bars);
   for(const part of [r,p.l]) for(const e of L.parsePart(part)){
@@ -502,7 +487,7 @@ const playable=(part,left,name)=>{
 };
 test('Fingersatz: jede Taste in Liedern und Stücken hat Hand und Finger, und er ist spielbar',()=>{
   for(const s of L.SONGS){playable(s.notes,false,s.title); assert.ok(L.parseSong(s.notes).every(n=>n.f>=1&&n.f<=5),s.id);}
-  for(const p of L.PIECES){if(p.r) playable(p.r,false,p.title); playable(p.l,true,p.title);}
+  for(const p of L.MELODIES){if(p.r) playable(p.r,false,p.title); playable(p.l,true,p.title);}
   eq(L.parseSong('C4/1 C4:2 D4/2 R C4').map(n=>n.f),[1,1,2,0]);
   eq(L.parsePart('C4/1 C4 D4/2').map(e=>[e.fs[0],e.same]),[[1,false],[1,true],[2,false]]);
 });
@@ -522,8 +507,8 @@ test('Hände verbinden, Fluss',()=>{
 });
 test('Band: Akkorde passen zu bekannten Liedern',()=>{
   const roots=(id,key)=>{const s=L.SONGS.find(x=>x.id===id); return L.harmonize(L.parseSong(s.notes),s.beats,key||'C',s.up||0).map(c=>L.deName(c.root)).join(' ');};
-  assert.ok(roots('twinkle').startsWith('C C F C F C G C')); assert.ok(/G C$|C$/.test(roots('stille'))); assert.ok(/F$/.test(roots('deck','F')));
-  const s=L.SONGS.find(x=>x.id==='wewish'); assert.strictEqual(L.harmonize(L.parseSong(s.notes),3,'C',1)[0].t,1);
+  assert.ok(roots('twinkle').startsWith('C C F C F C G C')); assert.ok(/G C$|C$/.test(roots('clair'))); assert.ok(/C$/.test(roots('entchen')));
+  const s=L.SONGS.find(x=>x.id==='mond'); assert.strictEqual(L.harmonize(L.parseSong(s.notes),4,'C',1)[0].t,1);
 });
 test('Band: Schläge im Lied, Bass tief, jeder Stil',()=>{
   const n=L.parseSong('C4 D4 E4:2 G4 F4 E4:2');
@@ -536,23 +521,57 @@ test('Im Takt: Treffer sofort finden, Takte ausschneiden',()=>{
   const p=L.parsePart('G4 C4:2 D4 E4:2 F4'); eq(L.cutBars(p,{beats:3,up:1},0,1).map(e=>e.t),[0,1,3]); eq(L.cutBars(p,{beats:3,up:1},1,2).map(e=>e.t),[0,2]);
 });
 for(const [who,set] of Object.entries(L.LESSONS)) for(const l of set) test(`Lektion ${l.id} «${l.title}»: Schritte vollständig, Takte ganz`,()=>{
-  assert.ok(l.goal&&l.icon&&l.steps.length>=4);
+  assert.ok(l.goal&&(l.icon||who==='grown')&&l.steps.length>=4);
   for(const s of l.steps){
     if(s.find){assert.ok(s.find.every(x=>'CDEFGAH'.includes(x))); continue;} if(s.read) continue;
     assert.ok(s.say&&!/ß/.test(s.say)); assert.ok(who==='grown'||s.say.length<=130,s.say);
     if(s.do) continue;
-    const p=s.piece?L.PIECES.find(x=>x.id===s.piece):s.song?L.SONGS.find(x=>x.id===s.song):null;
+    const p=s.piece?L.PC(s.piece):s.song?L.SONGS.find(x=>x.id===s.song):null;
     if(s.piece||s.song){assert.ok(p,JSON.stringify(s)); const n=L.parsePart(p.r||p.notes||L.SONGS.find(x=>x.id===p.song).notes);
       const cut=L.cutBars(n,p,...s.bars); assert.ok(cut.length,JSON.stringify(s)); assert.ok(s.bars[1]<=(L.songLength(n)-(p.up||0))/p.beats+.6,JSON.stringify(s));}
     else{const len=[s.r,s.l].filter(Boolean).map(lenOf); assert.ok(len[0]===Math.round(len[0]),s.say+len); if(len[1]) assert.strictEqual(len[0],len[1],s.say);}
   }
 });
-test('Kurs und Spickzettel: alle Verweise gibt es',()=>{
-  for(const u of L.COURSE) for(const x of u.items){const [k,id]=x.split(':');
-    assert.ok(k==='info'?L.INFOS[id]:k==='act'?L.PIANO_ACTS.some(a=>a.id===id):L.PIECES.some(p=>p.id===id),x);}
-  const ids=L.PIECES.map(p=>p.id); assert.strictEqual(new Set(ids).size,ids.length);
-  assert.ok(L.PIECES.every(p=>p.kid||L.COURSE.some(u=>u.items.includes('piece:'+p.id))));
-  assert.ok(!/ß/.test(JSON.stringify([L.PIECES,L.COURSE,L.INFOS,L.P145_FUNCS])));
+test('Der Weg: alle Verweise gibt es, jede Lektion einmal und in Reihenfolge, jede Melodie bis zu beiden Händen',()=>{
+  for(const [who,path] of [['kid',L.KID_PATH],['grown',L.COURSE]]){
+    const all=path.flatMap(u=>u.items); assert.strictEqual(new Set(all).size,all.length,'doppelt');
+    for(const x of all){const [k,id,g]=x.split(':');
+      assert.ok(k==='lesson'?L.LESSONS[who].some(l=>l.id===id):k==='info'?L.INFOS[id]:k==='act'?L.PIANO_ACTS.some(a=>a.id===id):k==='tune'&&L.PC(id)&&'rlb'.includes(g),x);}
+    eq(all.filter(x=>x.startsWith('lesson:')).map(x=>x.slice(7)),JSON.parse(JSON.stringify(L.LESSONS[who].map(l=>l.id))));
+    // rechts und links kommen vor beiden Händen
+    all.forEach((x,i)=>{const [k,id,g]=x.split(':'); if(k==='tune'&&g!=='b') assert.ok(all.indexOf(`tune:${id}:b`)>i,x+' ohne späteres Ziel beide Hände');});
+  }
+  const kid=L.KID_PATH.flatMap(u=>u.items), grown=L.COURSE.flatMap(u=>u.items);
+  for(const p of L.MELODIES) assert.ok((p.kid?kid:grown).includes(`tune:${p.id}:b`),p.id+' fehlt auf dem Weg');
+  const ids=L.MELODIES.map(p=>p.id); assert.strictEqual(new Set(ids).size,ids.length);
+  assert.ok(!/ß/.test(JSON.stringify([L.MELODIES,L.COURSE,L.KID_PATH,L.INFOS,L.P145_FUNCS,L.WAY,L.WAY_KID,L.WAY_GROWN])));
+  assert.ok(!/Weihnacht|Stille Nacht|Jingle/.test(JSON.stringify([L.MELODIES,L.COURSE,L.KID_PATH,L.LESSONS])));
+});
+for(const p of L.MELODIES) test(`Aufbau «${p.title}»: jede Stufe führt durch das ganze Stück`,()=>{
+  const n=L.barCount(p), way=L.wayOf(p); assert.ok(['r','l','b'].every(h=>way.includes(h)));
+  for(const h of way.filter(h=>h!=='mb')) for(const kid of [true,false]){
+    const st=L.buildWay(p,h,kid); assert.ok(st.length&&st.every(s=>s.say&&s.bars[0]<s.bars[1]&&s.bars[1]<=n),h);
+    eq([...st[st.length-1].bars],[0,n]);
+    const part={r:h==='l'?[]:L.parsePart(p.r),l:h==='r'?[]:L.parsePart(p.l)};
+    assert.ok(st.every(s=>L.joinHands(L.cutBars(part.r,p,...s.bars),L.cutBars(part.l,p,...s.bars)).length),h+' leerer Teil');
+  }
+  const e=L.easyLeft(p); if(e){assert.ok(e.every(x=>x.ms.length===1&&x.fs.length===1)); assert.ok(e.length<L.parsePart(p.l).length||L.parsePart(p.l).some(x=>x.ms.length>1));}
+});
+test('Weg: nächster Schritt, Ausgelassenes kommt später, Nebenher nie',()=>{
+  const U=[{items:['lesson:a','tune:x:r','lesson:b','tune:x:b']},{side:true,items:['act:y']}], nx=(...d)=>L.pathNext(U,x=>d.includes(x));
+  assert.strictEqual(nx(),'lesson:a'); assert.strictEqual(nx('lesson:a'),'tune:x:r'); assert.strictEqual(nx('lesson:a','lesson:b'),'tune:x:b');
+  assert.strictEqual(nx('lesson:a','lesson:b','tune:x:b'),'tune:x:r'); assert.strictEqual(nx('lesson:a','lesson:b','tune:x:b','tune:x:r'),null);
+});
+test('Stufen: beide Hände zählen auch für die Stufen davor, alte Lied-Ergebnisse für rechts',()=>{
+  const p=L.PC('twinkle'), b=t=>k=>t[k]||0;
+  assert.strictEqual(L.wayBest(p,'r',b({'song:twinkle:notes':80})),80); assert.strictEqual(L.wayBest(p,'l',b({'song:twinkle:notes':80})),0);
+  assert.strictEqual(L.wayBest(p,'l',b({'piece:twinkle:b':90})),90); assert.strictEqual(L.wayBest(p,'b',b({'piece:twinkle:r':90})),0);
+});
+test('Spielstand: Ergebnisse der früheren zweihändigen Fassungen gehören jetzt zum Lied',()=>{
+  const x=L.normalize({stars:1,known:{},tests:{'piece:ode2:b':{best:90},'piece:ode:b':{best:50},'piece:twinkle2:r':{best:70},'song:jingle:beat':{best:80}},
+    prefs:{flow:{'ode2:b':88},loop:{'entchen2:r:0-1':70}},log:[{t:'piano:ode2'},{t:'song:stille'}],stickers:['🎅']},'2026-12-31');
+  eq(x.tests,{'piece:ode:b':{best:90},'piece:twinkle:r':{best:70},'song:jingle:beat':{best:80}});
+  eq(x.prefs,{flow:{'ode:b':88},loop:{'entchen:r:0-1':70}}); eq(x.log.map(e=>e.t),['piano:ode','song:stille']); eq(x.stickers,['🎅']);
 });
 
 test('Akkorde: Namen, Symbole und Schreibweise',()=>{
@@ -592,7 +611,7 @@ test('Gehör: Melodien bleiben im Tonvorrat; Gleichmässigkeit',()=>{
   assert.strictEqual(L.evenPct(st,at(()=>0)),100); assert.ok(L.evenPct(st,at(i=>i%2*.1))<70); assert.strictEqual(L.evenPct(st.slice(0,6),at(()=>0)),null);
 });
 test('Training: alle Verweise gibt es, Reihenfolge und Auffrischung',()=>{
-  for(const a of L.TRAINING) for(const x of a.items){const [k,id,lv]=x.split(':'); if(k==='piece'){assert.ok(L.PIECES.some(p=>p.id===id),x); continue;}
+  for(const a of L.TRAINING) for(const x of a.items){const [k,id,lv]=x.split(':'); if(k==='piece'){assert.ok(L.PC(id),x); continue;}
     const act=L.PIANO_ACTS.find(p=>p.id===id); assert.ok(act&&(lv?act.levels[lv-1]:!act.levels),x);}
   const A=[{name:'a',items:['x','y','z']}], plan=(best,done,day)=>{const p=L.dailyPlan(A,x=>best[x]||0,x=>done.includes(x),day)[0]; return [p.x,p.done];};
   eq(plan({},[],'2026-12-30'),['x',false]); eq(plan({x:90},['x'],'2026-12-30'),['x',true]);

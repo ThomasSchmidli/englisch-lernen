@@ -8,7 +8,8 @@ Lern-App für Kinder der 1. bis 3. Klasse, auf iPad und Handy:
 - **Mathe:** 1. bis 3. Klasse – Zählen, Plus und Minus bis 1000, Einmaleins, Teilen, Geld, Uhr, Längen,
   Zahlenstrahl, Formen, Sachaufgaben; Üben mit Hilfe, Tests, Blitzrechnen und «Rechne auf Englisch».
 - **Klavier:** Tastatur auf dem Bildschirm mit echtem Klavierklang – Tasten finden, Noten lesen, Rhythmus,
-  Gehör, Akkorde und Lieder (auch Weihnachtslieder) mit Leuchttasten, Noten oder im Takt mit fallenden Noten.
+  Gehör, Akkorde und Lieder. Lektionen, Übungen und Lieder bilden einen durchgehenden Weg;
+  jede Melodie führt in Stufen zum Spielen mit beiden Händen (rechts, links, zusammen, mit Band).
   Alles geht auch auf dem echten E-Piano (Yamaha P-145BT): die App hört über das Mikrofon zu. Dazu Stücke mit beiden
   Händen, ein Kurs für Erwachsene mit eigenem Fortschritt (tägliches Training, Blattspiel, Akkorde, Begleiten mit Band,
   Improvisieren, Gehör, Technik, Takte als Schleife, Verlauf über Wochen und Monate) und ein Spickzettel zu den Funktionen des Klaviers.

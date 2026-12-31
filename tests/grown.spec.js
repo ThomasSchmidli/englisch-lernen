@@ -95,7 +95,7 @@ test('Technik: Gleichmässigkeit nach der Tonleiter',async({page})=>{
 });
 
 test('Takte als Schleife: Auswahl, schneller nach fehlerfreiem Durchgang, langsamer nach Fehlern',async({page})=>{
-  await page.evaluate(()=>go('ppiece:kanon')); await page.locator('[data-go="ploop:kanon"]').click();
+  await page.evaluate(()=>go('ppiece:kanon')); await page.locator('.freeprac summary').click(); await page.locator('[data-go="ploop:kanon"]').click();
   await page.locator('.chips .btn',{hasText:'Beide Hände'}).click(); await expect(page.locator('.chips .sun')).toHaveText(['Beide Hände','2 Takte']);
   await page.locator('.bars-pick .btn',{hasText:'Takte 3–4'}).click(); await expect(page.locator('#goal')).toHaveText('50 %');
   await page.evaluate(()=>{window.uhr=0; window.pnow=()=>uhr; const p=PC('kanon'), x=pieceParts(p); window.st=joinHands(x.r,x.l).filter(s=>[3,4].includes(barOf(p,s.t)));

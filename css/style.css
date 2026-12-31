@@ -476,12 +476,6 @@ body[data-page="pconnect"] .livechip{display:none}
 .top h2{min-width:0;hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:10 4 4;-webkit-hyphenate-limit-before:4;-webkit-hyphenate-limit-after:4;overflow-wrap:anywhere}
 
 /* Geführte Lektionen */
-.lpath{display:flex;gap:.6rem;overflow-x:auto;padding:.3rem .2rem .9rem;margin-bottom:.6rem;-webkit-overflow-scrolling:touch}
-.lstep{font:inherit;flex:0 0 6.2rem;display:flex;flex-direction:column;align-items:center;gap:.25rem;background:none;border:0;color:var(--ink);cursor:pointer;padding:.2rem}
-.lstep b{width:3.2rem;height:3.2rem;border-radius:50%;border:3px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;font-size:1.4rem}
-.lstep span{font-size:.85rem;font-weight:700;line-height:1.1;text-align:center}
-.lstep.done b{background:#7ed6a0;color:#1B2559} .lstep.now b{background:var(--sun);color:#1B2559;box-shadow:0 0 0 4px var(--soft)}
-.lstep:focus-visible{outline:4px solid var(--sun);outline-offset:2px;border-radius:12px}
 .part{font-size:1.5rem;font-weight:800;margin:1.2rem 0 0}
 .tutor{display:flex;align-items:center;gap:.7rem;width:100%;max-width:44rem;text-align:left}
 .tutor p{flex:1;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:.6rem .9rem;font-size:1.25rem;font-weight:700;line-height:1.3}
@@ -500,14 +494,14 @@ body[data-page="pconnect"] .livechip{display:none}
 .fnote.lh{background:var(--hl)} .fnote.lh.perfect{background:var(--grass)} .fnote.lh.good{background:var(--sun)}
 .combo{position:absolute;top:.5rem;left:0;right:0;text-align:center;font-weight:800;font-size:1.6rem;z-index:4;pointer-events:none;color:var(--grape-t)}
 .lanehint.count{font-size:4rem;color:var(--grape-t)}
-body[data-page="plesson"] .kb{height:clamp(96px,26vh,260px)} body[data-page="plesson"] .dots{margin-bottom:.5rem}
-@media (max-height:480px){body[data-page="plesson"] .dots{display:none} body[data-page="plesson"] .top{margin-bottom:.2rem}
-  body[data-page="plesson"] .pstage{gap:.1rem} .tutor p{font-size:1rem;padding:.3rem .6rem} .tutor.plain p{font-size:.95rem} .tutor .pia{font-size:1.8rem}
-  body[data-page="plesson"] .staff{max-height:27vh} body[data-page="plesson"] .staff.score{max-height:33vh} body[data-page="plesson"] .kb{height:24vh} .lbar .fb{font-size:.95rem} .kf{bottom:1.3rem!important}}
+body:is([data-page="plesson"],[data-page="pway"]) .kb{height:clamp(96px,26vh,260px)} body:is([data-page="plesson"],[data-page="pway"]) .dots{margin-bottom:.5rem}
+@media (max-height:480px){body:is([data-page="plesson"],[data-page="pway"]) .dots{display:none} body:is([data-page="plesson"],[data-page="pway"]) .top{margin-bottom:.2rem}
+  body:is([data-page="plesson"],[data-page="pway"]) .pstage{gap:.1rem} .tutor p{font-size:1rem;padding:.3rem .6rem} .tutor.plain p{font-size:.95rem} .tutor .pia{font-size:1.8rem}
+  body:is([data-page="plesson"],[data-page="pway"]) .staff{max-height:27vh} body:is([data-page="plesson"],[data-page="pway"]) .staff.score{max-height:33vh} body:is([data-page="plesson"],[data-page="pway"]) .kb{height:24vh} .lbar .fb{font-size:.95rem} .kf{bottom:1.3rem!important}}
 .lbar{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;max-width:44rem;min-height:3rem}
 .lbar .fb{flex:1;margin:0;min-height:0;text-align:left;font-size:1.15rem;line-height:1.2} .lbar .btn{white-space:nowrap}
-@media (max-width:360px){body[data-page="plesson"] .kb{height:24vh} .tutor{gap:.4rem} .tutor p{font-size:1rem;padding:.4rem .6rem} .tutor .pia{font-size:2rem} .lbar .btn{font-size:.85rem;padding:.3rem .5rem} .lbar .fb{font-size:.9rem}
-  body[data-page="plesson"] .staff{max-height:17vh} body[data-page="plesson"] .staff.score{max-height:32vh}}
+@media (max-width:360px){body:is([data-page="plesson"],[data-page="pway"]) .kb{height:24vh} body[data-page="pway"] .kb{height:22vh} .tutor{gap:.4rem} .tutor p{font-size:1rem;padding:.4rem .6rem} .tutor .pia{font-size:2rem} .lbar .btn{font-size:.85rem;padding:.3rem .5rem} .lbar .fb{font-size:.9rem}
+  body:is([data-page="plesson"],[data-page="pway"]) .staff{max-height:17vh} body:is([data-page="plesson"],[data-page="pway"]) .staff.score{max-height:32vh}}
 /* ---------- Hand und Finger: Platz auf kleinen Bildschirmen ---------- */
 .fguide{margin-top:1rem}
 .key.hasf .kl small{display:none}
@@ -516,9 +510,9 @@ body[data-page="plesson"] .kb{height:clamp(96px,26vh,260px)} body[data-page="ple
 @media (max-height:480px){
   .pstage>.hands,.pbar .hands{position:absolute;top:calc(env(safe-area-inset-top,0px) + .7rem);right:calc(env(safe-area-inset-right,0px) + 7rem);flex-direction:column;gap:.15rem;font-size:.8rem;max-width:9.5rem;text-align:center;z-index:5}
   .hands .hd{font-size:.8rem;padding:.05rem .5rem}
-  .kf,body[data-page="plesson"] .kf{width:1.35rem;height:1.35rem;font-size:.85rem;bottom:1.65rem!important} .key.black .kf{bottom:.3rem!important}
+  .kf,body:is([data-page="plesson"],[data-page="pway"]) .kf{width:1.35rem;height:1.35rem;font-size:.85rem;bottom:1.65rem!important} .key.black .kf{bottom:.3rem!important}
 }
-@media (max-width:360px){body[data-page="plesson"] .staff:not(.score){max-height:14vh} body[data-page="plesson"] .hands{font-size:.8rem} body[data-page="plesson"] .hd{font-size:.8rem;padding:.05rem .5rem}}
+@media (max-width:360px){body:is([data-page="plesson"],[data-page="pway"]) .staff:not(.score){max-height:14vh} body:is([data-page="plesson"],[data-page="pway"]) .hands{font-size:.8rem} body:is([data-page="plesson"],[data-page="pway"]) .hd{font-size:.8rem;padding:.05rem .5rem}}
 
 /* Erwachsene: Training, Bereiche, Begleiten */
 .plan{margin:.2rem 0 1rem} .plan h3{margin-top:0}
@@ -545,6 +539,10 @@ body[data-page="plesson"] .kb{height:clamp(96px,26vh,260px)} body[data-page="ple
 @media (max-height:480px){body[data-page="ptriad"] .pstage{gap:.1rem} body[data-page="ptriad"] .hint{margin:0} body[data-page="ptriad"] .kb{height:30vh} body[data-page="ptriad"] .top,body[data-page="pjamplay"] .top{margin-bottom:.2rem}}
 .unit .list{grid-template-columns:minmax(0,1fr)} .unit .tile .tx{min-width:0} .unit~.sec{margin-top:1.8rem}
 @media (min-width:520px){.unit .list.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Der Weg und der Aufbau einer Melodie */
+.progress.pathbar{margin:.8rem 0 1rem;width:100%;box-sizing:border-box} .part .sub{font-size:1rem;font-weight:700;color:var(--muted)} .unit.here{border-color:var(--sun)} .part~.panel.plan{margin-top:1.4rem}
+.ladder{list-style:none;margin:0 0 1.2rem;padding:0;display:grid;gap:.6rem} .tile.nextup{box-shadow:0 0 0 4px var(--sun)} .unit.freeprac{margin-top:.4rem} .list+.sec{margin-top:1.4rem}
+.pdots{display:flex;gap:.3rem;margin-top:.3rem} .pdots i{width:.7rem;height:.7rem;border-radius:50%;border:2px solid var(--muted)} .pdots i.on{background:#2FA866;border-color:#2FA866}
 .unit *{box-sizing:border-box}   /* in <details> greift die geerbte Einstellung nicht */
 /* Im Takt, Handy quer: Band, Noten und Tasten zusammen ohne Scrollen */
 @media (max-height:480px){.lane{height:128px} .lane~.kb,.lane~.kb[data-many]{height:30vh}}
@@ -575,11 +573,11 @@ body.grown[data-subject="piano"]{--bg:#F3F4F6; --card:#FFFFFF; --soft:#E9ECF1; -
 body.grown .btn{border-width:1px;border-radius:10px;box-shadow:none;font-weight:600;font-size:1.05rem} body.grown .btn.small{border-radius:9px;font-size:.95rem;min-height:40px} body.grown .btn:active{transform:none;box-shadow:none;background:var(--soft)}
 body.grown .btn.sun,body.grown .panel .btn.small.sun{background:var(--acc);border-color:var(--acc);color:#fff}
 body.grown :is(.panel,.unit,.tile){border-width:1px;border-radius:12px;box-shadow:none}
-body.grown .tile .icon{background:var(--soft)!important;border:0;border-radius:9px;color:var(--ink);box-shadow:none} body.grown :is(.tile .icon,.ui,.pi,.lstep b,.pia){filter:grayscale(1)}
+body.grown .tile .icon{background:var(--soft)!important;border:0;border-radius:9px;color:var(--ink);box-shadow:none} body.grown :is(.tile .icon,.ui,.pi,.pia){filter:grayscale(1)}
 body.grown :is(h2,h3,.sec,.part,.name,.unit summary b){font-weight:650;letter-spacing:-.01em} body.grown :is(.sec,.part){font-size:1.3rem} body.grown .top h2{font-size:1.2rem} body.grown .name{font-size:1.05rem} body.grown .unit summary b{font-size:1.1rem} body.grown .unit .ui{font-size:1.3rem}
 body.grown .planrow{border-radius:9px} body.grown .week span{border-width:1px;border-radius:7px} body.grown .week .on{background:var(--acc);border-color:var(--acc);color:#fff}
 body.grown .planrow.done .pi{color:var(--acc)}
-body.grown .lstep b{border-width:1px} body.grown .lstep.done b{background:var(--acc-soft);color:#1C2430} body.grown .lstep.now b{background:var(--acc);color:#fff;filter:none;box-shadow:none}
+body.grown .unit.here{border-color:var(--acc)} body.grown .tile.nextup{box-shadow:0 0 0 2px var(--acc)} body.grown .pdots i.on{background:var(--acc);border-color:var(--acc)}
 body.grown .livechip{border-width:1px} body.grown .kpi{border:0;border-radius:9px} body.grown .tutor p{border-width:1px;border-radius:12px;font-weight:500}
 body.grown .key.white{border:1px solid #8A93A3;border-radius:0 0 6px 6px;margin-right:-1px;box-shadow:none} body.grown .key.black{background:#1C2430;border-radius:0 0 5px 5px}
 body.grown .key.next{animation:none} body.grown .key.next.white,body.grown .key.hintk.white{background:#A9CBF2} body.grown .key.next.black,body.grown .key.hintk.black{background:#5B93D6}

@@ -23,6 +23,7 @@ function trainingHTML(){
 }
 EXTRA_END.push(key=>{
   if(!isGrown()||!/^(piano|piece):/.test(key)) return '';
+  if(key.startsWith('piece:')&&!planNow().some(p=>p.x==='piece:'+key.split(':')[1])) return '';   // dann geht es auf dem Weg weiter
   const next=planNow().find(p=>!p.done); if(!next) return '<p class="flow">Dein Training für heute ist komplett.</p>';
   const i=planItem(next.x); return `<p class="center"><button class="btn small" data-go="${i.go}">Weiter im Training: ${i.name} ›</button></p>`;
 });
@@ -48,7 +49,7 @@ function pianoStats(unit){
   const flow={}; Object.entries(data.prefs.flow||{}).forEach(([x,f])=>{const id=x.split(':')[0]; if(PC(id)&&f) flow[id]=Math.max(flow[id]||0,f);});
   const tempo=Object.entries(flow).sort((a,b)=>b[1]-a[1]);
   app.innerHTML=`${topbar('piano','Dein Verlauf')}
-  <div class="kpis three"><div class="kpi"><b>${now.min}</b><span>Minuten ${unit==='month'?'diesen Monat':'diese Woche'}</span></div><div class="kpi"><b>${now.days}</b><span>${now.days===1?'Übungstag':'Übungstage'}</span></div><div class="kpi"><b>${PIECES.filter(p=>pieceBest(p.id)>=75).length}</b><span>Stücke geschafft</span></div></div>
+  <div class="kpis three"><div class="kpi"><b>${now.min}</b><span>Minuten ${unit==='month'?'diesen Monat':'diese Woche'}</span></div><div class="kpi"><b>${now.days}</b><span>${now.days===1?'Übungstag':'Übungstage'}</span></div><div class="kpi"><b>${MELODIES.filter(p=>pieceBest(p.id)>=75).length}</b><span>Stücke geschafft</span></div></div>
   <div class="tabs"><button class="btn small${unit==='week'?' sun':''}" data-go="pstats" aria-pressed="${unit==='week'}">12 Wochen</button><button class="btn small${unit==='month'?' sun':''}" data-go="pstats:month" aria-pressed="${unit==='month'}">12 Monate</button></div>
   ${has?'':'<p class="lead small">Der Verlauf beginnt mit deinem nächsten Üben.</p>'}
   <div class="charts">${CHARTS.map(chart).join('')}</div>

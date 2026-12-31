@@ -1,7 +1,7 @@
 /* Anzeige und Ablauf der App: Navigation, Spiele, Tests, Sprachausgabe, Aufnahme, Spielstand.
    Reine Logik (Datum, Wiederholung, Sprachvergleich, Auswertung) liegt in js/logic.js. */
 /* Bei jeder Veröffentlichung erhöhen: wird unten auf der Startseite angezeigt */
-const VERSION='30';
+const VERSION='31';
 const PRAISE=['Super!','Toll!','Richtig!','Grossartig!','Genau!','Yes!'];
 
 /* Spielstand im Browser (Schlüssel nicht ändern, sonst beginnt der Spielstand bei null) */
@@ -146,7 +146,8 @@ function album(msg){
   <h3 class="sec">Spezial-Sticker <span class="sub">für bestandene Tests</span></h3>
   <div class="stks">${LEVELS.map(l=>{const [e,name]=LEVEL_STICKERS[l.n]; return cell(e,name,`<button class="stk lock" data-go="ltest:${l.n}" aria-label="Test ${l.name} bestehen"><span class="se">🔒</span><span class="sn">Englisch ${l.name}</span></button>`);}).join('')}
   ${MATH_LEVELS.map(l=>{const [e,name]=MATH_LEVEL_STICKERS[l.n]; return cell(e,name,`<button class="stk lock" data-go="mltest:${l.n}" aria-label="Mathe-Test ${l.name} bestehen"><span class="se">🔒</span><span class="sn">Mathe ${l.name}</span></button>`);}).join('')}
-  ${cell(XMAS_STICKER[0],XMAS_STICKER[1],`<button class="stk lock" data-go="piano" aria-label="Alle Weihnachtslieder spielen"><span class="se">🔒</span><span class="sn">Alle Weihnachts&shy;lieder</span></button>`)}</div>`;
+  ${cell(PIANO_STICKER[0],PIANO_STICKER[1],`<button class="stk lock" data-go="piano" aria-label="${PIANO_STICKER_N} Lieder mit beiden Händen spielen"><span class="se">🔒</span><span class="sn">${PIANO_STICKER_N} Lieder beidhändig</span></button>`)}
+  ${cell(XMAS_STICKER[0],XMAS_STICKER[1],'')}</div>`;
   let armed=null;
   app.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
     const e=b.dataset.buy, cost=+b.dataset.cost, st=ALL_STICKERS.find(x=>x.e===e);
@@ -430,8 +431,8 @@ function english(){
 /* Name eines Themas, einer Geschichte oder eines Gesprächs aus dem Schlüssel im Protokoll */
 function placeName(t){
   if(t.startsWith('math:')){const x=MT(t.slice(5)); return x?`${x.icon} ${x.name}`:t;}
-  if(t.startsWith('piano:')){const x=PA(t.slice(6))||PC(t.slice(6)); return x?`${x.icon} ${x.name||x.title}`:t;}
-  if(t.startsWith('song:')){const x=SG(t.slice(5)); return x?`${x.icon} ${x.title}`:t;}
+  if(t.startsWith('piano:')){const x=PA(t.slice(6))||PC(t.slice(6)); return x?`${x.icon} ${x.name||x.title}`:GONE_SONGS[t.slice(6)]||t;}
+  if(t.startsWith('song:')){const id=t.slice(5), x=SG(id); return x?`${x.icon} ${x.title}`:GONE_SONGS[id]||t;}
   if(t.startsWith('story:')){const x=S_(t.slice(6)); return x?`📚 ${x.title}`:t;}
   if(t.startsWith('dialogpro:')){const x=D_(t.slice(10)); return x?`💬 ${x.title} (Profi)`:t;}
   if(t.startsWith('dialog:')){const x=D_(t.slice(7)); return x?`💬 ${x.title}`:t;}
@@ -912,7 +913,7 @@ function noResult(back){
   <div class="end"><div class="trophy">🌱</div><h2>Diesmal ohne Ergebnis</h2><p>Alle Aufgaben wurden übersprungen. Darum zählt es nicht.</p>
   <div class="col"><button class="btn sun" data-go="${back}">Zurück</button></div></div>`;
 }
-const EXTRA_END=[]; // weitere Hinweise auf dem Ergebnis-Bildschirm (z. B. neuer Weihnachts-Sticker)
+const EXTRA_END=[]; // weitere Hinweise auf dem Ergebnis-Bildschirm (z. B. nächster Schritt auf dem Weg)
 /* Ergebnis eines Tests. again: Seite für «Nochmal» (Mathe, Klavier); sonst je nach Art des Tests */
 function testEnd(key,title,back,got,n,again,pctOnly){
   testRunning=false;
